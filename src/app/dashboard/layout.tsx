@@ -72,7 +72,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       let foundOwnerId: string | null = null;
       let foundRoleId: string | null = null;
-      let isResolved = false;
 
       // 1. Try to resolve as an employee first by checking the global lookup.
       const userLookupDocRef = doc(firestore, 'users', user.uid);
@@ -81,7 +80,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         const userLookupSnap = await getDoc(userLookupDocRef);
 
         if (userLookupSnap.exists()) {
-          // User is an employee, get their ownerId and roleId.
+          // User is an employee.
           const lookupData = userLookupSnap.data();
           foundOwnerId = lookupData.ownerId;
           
@@ -90,16 +89,37 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           
           if (employeeDocSnap.exists()) {
             foundRoleId = employeeDocSnap.data().roleId;
-            isResolved = true;
           }
         } else {
           // 2. If not found in lookup, assume they are an owner.
           // The owner's barbershop ID is their own UID.
           foundOwnerId = user.uid;
           foundRoleId = 'owner'; // Special hardcoded role for owners
-          isResolved = true;
         }
 
+        // 3. Based on the role found, fetch permissions.
+        if (foundOwnerId && foundRoleId) {
+          setUserData({ ownerId: foundOwnerId, roleId: foundRoleId });
+
+          if (foundRoleId === 'owner') {
+            // Owners have all permissions by default.
+            setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
+          } else {
+            // Fetch the specific role document for employees.
+            const roleDocRef = doc(firestore, `barbershops/${foundOwnerId}/roles`, foundRoleId);
+            const roleDocSnap = await getDoc(roleDocRef);
+            if (roleDocSnap.exists()) {
+              setRoleData(roleDocSnap.data() as { permissions: string[], name: string });
+            } else {
+              console.error(`Role document ${foundRoleId} not found for owner ${foundOwnerId}`);
+              setRoleData({ permissions: [], name: 'Rol no encontrado' });
+            }
+          }
+        } else {
+            console.warn(`User ${user.email} role could not be fully resolved.`);
+            setUserData(null);
+            setRoleData({ permissions: [], name: 'Invitado' }); // Fallback to a guest-like state
+        }
       } catch (e: any) {
         // This catch block handles potential permission errors from any of the getDoc calls.
         // We emit a detailed error for debugging.
@@ -108,43 +128,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             operation: 'get',
         });
         errorEmitter.emit('permission-error', permError);
+      } finally {
         setIsDataLoading(false);
-        return;
       }
-      
-      // 3. Based on the role found, fetch permissions.
-      if (isResolved && foundOwnerId && foundRoleId) {
-        setUserData({ ownerId: foundOwnerId, roleId: foundRoleId });
-
-        if (foundRoleId === 'owner') {
-          // Owners have all permissions by default.
-          setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
-        } else {
-          // Fetch the specific role document for employees.
-          const roleDocRef = doc(firestore, `barbershops/${foundOwnerId}/roles`, foundRoleId);
-          try {
-            const roleDocSnap = await getDoc(roleDocRef);
-            if (roleDocSnap.exists()) {
-              setRoleData(roleDocSnap.data() as { permissions: string[], name: string });
-            } else {
-              console.error(`Role document ${foundRoleId} not found for owner ${foundOwnerId}`);
-              setRoleData({ permissions: [], name: 'Rol no encontrado' });
-            }
-          } catch (e: any) {
-              const permError = new FirestorePermissionError({
-                path: roleDocRef.path,
-                operation: 'get',
-              });
-              errorEmitter.emit('permission-error', permError);
-          }
-        }
-      } else {
-        // This case should ideally not be reached if the user is properly authenticated and set up.
-        console.warn(`User ${user.email} is authenticated but could not be resolved to a role.`);
-        setUserData(null);
-        setRoleData({ permissions: [], name: 'Invitado' }); // Fallback to a guest-like state
-      }
-      setIsDataLoading(false);
     };
 
     fetchUserDataAndRole();
@@ -152,18 +138,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
 
   const handleLogout = async () => {
+    if (!auth) return;
     await signOut(auth)
     router.push('/')
   }
   
   const menuItems = React.useMemo(() => {
-    if (roleData?.permissions) {
-      // Always include the dashboard for any logged-in user
-      const allowedHrefs = new Set(['/dashboard', ...roleData.permissions]);
-      return allMenuItems.filter(item => allowedHrefs.has(item.href));
-    }
-     // Default to only showing the dashboard if no permissions are loaded
-    return [allMenuItems[0]];
+    if (!roleData) return [];
+    // Always include the dashboard for any logged-in user
+    const allowedHrefs = new Set(['/dashboard', ...roleData.permissions]);
+    return allMenuItems.filter(item => allowedHrefs.has(item.href));
   }, [roleData]);
 
 
@@ -174,7 +158,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [user, isUserLoading, router])
 
 
-  if (isUserLoading || isDataLoading) {
+  if (isUserLoading || isDataLoading || !user) {
     return (
         <div className="flex h-screen w-full items-center justify-center">
             <p>Cargando...</p>
@@ -246,7 +230,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold font-headline">
-            {allMenuItems.find((item) => pathname.startsWith(item.href))?.label}
+            {allMenuItems.find((item) => pathname === item.href)?.label}
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
