@@ -9,9 +9,10 @@ import {
   useFirestore,
   useUser,
   useMemoFirebase,
-  useAuth
+  useAuth,
+  setDocumentNonBlocking
 } from "@/firebase"
-import { collection, doc, setDoc } from "firebase/firestore"
+import { collection, doc } from "firebase/firestore"
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -72,43 +73,38 @@ export default function UsuariosPage() {
     defaultValues: { name: "", email: "", password: "", roleId: "" },
   })
 
-  // This is a workaround for client-side user creation.
-  // In a production app, this should be a secure server-side operation.
   async function onSubmit(values: z.infer<typeof userFormSchema>) {
-    if (!mainUser || !auth || !firestore) return;
-  
-    // Store admin credentials to re-login later
-    const adminEmail = mainUser.email;
-    // WARNING: Hardcoding password is insecure and just for MVP purposes.
-    const adminPassword = "password"; 
-  
-    if (!adminEmail) {
+    if (!mainUser || !auth || !firestore || !mainUser.email) {
       toast({
         variant: "destructive",
-        title: "Error de administrador",
-        description: "No se pudo identificar la sesión del administrador actual.",
+        title: "Error de Sesión",
+        description: "No se puede completar la operación. Por favor, recarga la página.",
       });
       return;
     }
   
+    // Store the current admin credentials.
+    // This is insecure and only for demonstration purposes.
+    const adminEmail = mainUser.email;
+    const adminPassword = "password"; 
+    let newUserCredential;
+  
     try {
-      // 1. Create the new user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-  
-      // After creation, Firebase automatically signs in as the new user.
-  
-      // 2. Save the new user's profile in Firestore
-      const usersSubCollection = collection(firestore, `barbershops/${mainUser.uid}/users`);
-      await setDoc(doc(usersSubCollection, userCredential.user.uid), {
+      // 1. Create the new user in Firebase Auth.
+      newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      
+      // 2. Save the new user's profile in Firestore.
+      const userDocRef = doc(firestore, `barbershops/${mainUser.uid}/users`, newUserCredential.user.uid);
+      setDocumentNonBlocking(userDocRef, {
         name: values.name,
         email: values.email,
         roleId: values.roleId,
         ownerId: mainUser.uid,
-      });
+      }, { merge: true });
   
       toast({
         title: "Usuario Creado con Éxito",
-        description: `${values.name} ha sido registrado y puede iniciar sesión.`,
+        description: `${values.name} ha sido registrado. Restaurando tu sesión...`,
       });
       form.reset();
   
@@ -128,23 +124,23 @@ export default function UsuariosPage() {
         });
       }
     } finally {
-      // 3. Re-login as the administrator
-      // This is necessary because createUserWithEmailAndPassword signs in the new user.
-      if (auth.currentUser?.email !== adminEmail) {
+      // 3. Re-login as the administrator if a new user was created.
+      // This is necessary because createUserWithEmailAndPassword automatically signs in the new user.
+      if (newUserCredential && auth.currentUser?.email !== adminEmail) {
         try {
           await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
         } catch (reloginError) {
-          console.error("Failed to re-login as admin:", reloginError);
+          console.error("Critical Error: Failed to re-login as admin:", reloginError);
           toast({
             variant: "destructive",
-            title: "Error de sesión",
-            description: "Se creó el usuario, pero no se pudo restaurar tu sesión. Por favor, recarga la página.",
+            title: "Error Crítico de Sesión",
+            description: "No se pudo restaurar tu sesión de administrador. Por favor, inicia sesión de nuevo.",
           });
         }
       }
     }
   }
-  
+
   const getRoleName = (roleId: string) => {
     return roles?.find(r => r.id === roleId)?.name || 'N/A';
   }
