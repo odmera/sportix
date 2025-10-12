@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "barber-1",
+      "description": "Avatar for Carlos",
+      "imageUrl": "https://picsum.photos/seed/barber1/100/100",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "barber-2",
+      "description": "Avatar for Miguel",
+      "imageUrl": "https://picsum.photos/seed/barber2/100/100",
+      "imageHint": "male face"
+    },
+    {
+      "id": "barber-3",
+      "description": "Avatar for Javier",
+      "imageUrl": "https://picsum.photos/seed/barber3/100/100",
+      "imageHint": "person smiling"
+    }
+  ]
 }
