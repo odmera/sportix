@@ -1,13 +1,13 @@
 {
   "entities": {
-    "Barbershop": {
-      "title": "Barbershop",
+    "UserProfile": {
+      "title": "User Profile & Barbershop",
       "type": "object",
-      "description": "Represents a barbershop in the system. The root collection for a user's data.",
+      "description": "Represents the root document for a user, containing their profile and barbershop settings. The document ID is the user's UID.",
       "properties": {
         "name": {
           "type": "string",
-          "description": "Name of the barbershop."
+          "description": "Name of the barbershop or user."
         },
         "logoUrl": {
           "type": "string",
@@ -30,7 +30,7 @@
     "Barber": {
       "title": "Barber",
       "type": "object",
-      "description": "Represents a barber who provides services.",
+      "description": "Represents a barber who provides services within a specific barbershop.",
       "properties": {
         "firstName": {
           "type": "string",
@@ -59,7 +59,7 @@
     "Service": {
       "title": "Service",
       "type": "object",
-      "description": "Represents a service offered by the barbershop.",
+      "description": "Represents a service offered by a specific barbershop.",
       "properties": {
         "name": {
           "type": "string",
@@ -78,7 +78,7 @@
     "Sale": {
       "title": "Sale",
       "type": "object",
-      "description": "Represents a sale transaction, typically for walk-in clients.",
+      "description": "Represents a sale transaction for a specific barbershop.",
       "properties": {
         "barberId": {
           "type": "string",
@@ -117,27 +117,27 @@
     ]
   },
   "firestore": {
-    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data is siloed under their own barbershop document. Subcollections for `barbers`, `services`, and `sales` are nested under each barbershop, ensuring that all data is clearly scoped and security rules can be easily applied to protect one user's data from another.",
+    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data (barbers, services, sales) is siloed within nested subcollections under their own barbershop document. Security rules can then easily enforce that a user can only access data within their own document tree.",
     "structure": {
-      "/barbershops/{barbershopId}": {
+      "/barbershops/{userId}": {
         "schema": {
-          "$ref": "#/entities/Barbershop"
+          "$ref": "#/entities/UserProfile"
         },
-        "description": "Stores high-level information about a single barbershop. The {barbershopId} will be the UID of the user who owns it."
+        "description": "Root document for a user's barbershop. The {userId} is the UID of the authenticated user."
       },
-      "/barbershops/{barbershopId}/barbers/{barberId}": {
+      "/barbershops/{userId}/barbers/{barberId}": {
         "schema": {
           "$ref": "#/entities/Barber"
         },
         "description": "Stores the barbers belonging to a specific barbershop."
       },
-      "/barbershops/{barbershopId}/services/{serviceId}": {
+      "/barbershops/{userId}/services/{serviceId}": {
         "schema": {
           "$ref": "#/entities/Service"
         },
         "description": "Stores the services offered by a specific barbershop."
       },
-      "/barbershops/{barbershopId}/sales/{saleId}": {
+      "/barbershops/{userId}/sales/{saleId}": {
         "schema": {
           "$ref": "#/entities/Sale"
         },
