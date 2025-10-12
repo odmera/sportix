@@ -75,7 +75,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const fetchUserDataAndRole = async () => {
       if (!user || !firestore) return;
       setIsDataLoading(true);
-      
+
       let userLookupDocRef;
       try {
         // 1. Try to resolve as an employee first by checking the global lookup.
