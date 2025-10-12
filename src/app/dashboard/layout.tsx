@@ -80,36 +80,40 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (ownerDocSnap.exists()) {
           foundOwnerId = user.uid;
           foundRoleId = 'owner'; // Assign a special 'owner' role.
+        } else {
+          // 2. If not an owner, look for the user in the global 'users' lookup collection.
+          const userLookupDocRef = doc(firestore, 'users', user.uid);
+          try {
+            const userLookupSnap = await getDoc(userLookupDocRef);
+            if (userLookupSnap.exists()) {
+              const lookupData = userLookupSnap.data();
+              foundOwnerId = lookupData.ownerId;
+              // Now get the roleId from the specific barbershop's user document
+              const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
+              const employeeDocSnap = await getDoc(employeeDocRef);
+              if (employeeDocSnap.exists()) {
+                foundRoleId = employeeDocSnap.data().roleId;
+              }
+            }
+          } catch(e: any) {
+              // Emit contextual error for debugging
+               const permError = new FirestorePermissionError({
+                  path: userLookupDocRef.path,
+                  operation: 'get',
+              });
+              errorEmitter.emit('permission-error', permError);
+              throw e; // re-throw to stop execution
+          }
         }
       } catch (e: any) {
         // This might fail if rules don't allow even a direct get.
         // We'll proceed to check if they are an employee.
         console.warn("Could not check for owner status directly, proceeding to check employee status.", e.message);
-      }
-
-      // 2. If not found as an owner, look for the user in the global 'users' lookup collection.
-      if (!foundOwnerId) {
-        const userLookupDocRef = doc(firestore, 'users', user.uid);
-        try {
-          const userLookupSnap = await getDoc(userLookupDocRef);
-          if (userLookupSnap.exists()) {
-            const lookupData = userLookupSnap.data();
-            foundOwnerId = lookupData.ownerId;
-            // Now get the roleId from the specific barbershop's user document
-            const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
-            const employeeDocSnap = await getDoc(employeeDocRef);
-            if (employeeDocSnap.exists()) {
-              foundRoleId = employeeDocSnap.data().roleId;
-            }
-          }
-        } catch(e: any) {
-            // Emit contextual error for debugging
-             const permError = new FirestorePermissionError({
-                path: userLookupDocRef.path,
-                operation: 'get',
-            });
-            errorEmitter.emit('permission-error', permError);
-        }
+        const permError = new FirestorePermissionError({
+            path: ownerDocRef.path,
+            operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permError);
       }
       
       // 3. If we found a role (either as owner or employee), fetch the role's permissions.
@@ -253,5 +257,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </SidebarProvider>
   )
 }
-
     
