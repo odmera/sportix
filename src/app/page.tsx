@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/icons'
 import { useAuth } from '@/firebase'
-import { signInWithEmailAndPassword } from 'firebase/auth'
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth'
 import { useState } from 'react'
 import { useToast } from '@/hooks/use-toast'
 
@@ -24,15 +24,32 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     try {
+      // First, try to sign in
       await signInWithEmailAndPassword(auth, email, password)
       router.push('/dashboard')
     } catch (error: any) {
-      console.error(error)
-      toast({
-        variant: "destructive",
-        title: "Error de autenticación",
-        description: "El correo electrónico o la contraseña son incorrectos.",
-      })
+      // If sign-in fails because the user doesn't exist, create a new user
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+        try {
+          await createUserWithEmailAndPassword(auth, email, password)
+          router.push('/dashboard')
+        } catch (signUpError: any) {
+          console.error(signUpError)
+          toast({
+            variant: "destructive",
+            title: "Error de registro",
+            description: signUpError.message,
+          })
+        }
+      } else {
+        // Handle other errors like wrong password
+        console.error(error)
+        toast({
+          variant: "destructive",
+          title: "Error de autenticación",
+          description: "El correo electrónico o la contraseña son incorrectos.",
+        })
+      }
     } finally {
       setLoading(false)
     }
