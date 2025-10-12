@@ -543,6 +543,7 @@ const SidebarMenuButton = React.forwardRef<
 >(
   (
     {
+      as,
       asChild = false,
       isActive = false,
       variant = "default",
