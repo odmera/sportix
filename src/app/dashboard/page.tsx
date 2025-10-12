@@ -1,3 +1,5 @@
+"use client"
+
 import { Banknote, Calendar, Scissors, Users } from 'lucide-react'
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts'
 import {
