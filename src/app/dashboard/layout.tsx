@@ -35,7 +35,7 @@ import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuth, useUser, useFirestore, useDoc, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase'
 import { signOut } from 'firebase/auth'
-import { doc, collection, query, where, getDocs, getDoc } from 'firebase/firestore'
+import { doc, collection, query, where, getDoc } from 'firebase/firestore'
 
 
 const allMenuItems = [
@@ -250,6 +250,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </SidebarProvider>
   )
 }
-    
-
     
