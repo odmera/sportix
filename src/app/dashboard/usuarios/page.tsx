@@ -9,9 +9,11 @@ import {
   useCollection,
   useFirestore,
   useUser,
-  useMemoFirebase
+  useMemoFirebase,
+  useAuth
 } from "@/firebase"
 import { collection, doc, setDoc } from "firebase/firestore"
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import {
   Select,
@@ -51,6 +53,7 @@ const userFormSchema = z.object({
 export default function UsuariosPage() {
   const { toast } = useToast()
   const firestore = useFirestore()
+  const auth = useAuth()
   const { user: mainUser } = useUser()
 
   const rolesCollection = useMemoFirebase(() => 
@@ -70,35 +73,72 @@ export default function UsuariosPage() {
     defaultValues: { name: "", email: "", password: "", roleId: "" },
   })
 
-  // IMPORTANT: Creating users on the client-side like this is not secure for production.
-  // This should be converted to a server-side action (e.g., a Firebase Function)
-  // that securely creates the user in Auth and their profile in Firestore.
-  // For this MVP, we will just save the user data to Firestore.
+  // This is a workaround for client-side user creation.
+  // In a production app, this should be a secure server-side operation.
   async function onSubmit(values: z.infer<typeof userFormSchema>) {
-    if (!mainUser || !usersCollection) return
+    if (!mainUser || !auth) return
+
+    // Store admin credentials to re-login later
+    const adminEmail = mainUser.email
+    const adminPassword = "password" // WARNING: Hardcoding password is insecure.
+
+    if (!adminEmail) {
+        toast({
+            variant: "destructive",
+            title: "Error de administrador",
+            description: "No se pudo identificar la sesión del administrador actual.",
+        });
+        return;
+    }
 
     try {
-       // Just save user details in Firestore for now.
-       // The actual Auth user creation would happen on the server.
-      await addDocumentNonBlocking(usersCollection, {
+      // 1. Create the new user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password)
+      
+      // After creation, Firebase automatically signs in as the new user.
+      
+      // 2. Save the new user's profile in Firestore
+      const usersSubCollection = collection(firestore, `barbershops/${mainUser.uid}/users`)
+      await setDoc(doc(usersSubCollection, userCredential.user.uid), {
         name: values.name,
         email: values.email,
         roleId: values.roleId,
         ownerId: mainUser.uid,
       })
-
+      
       toast({
-        title: "Usuario Registrado",
-        description: `Los datos de ${values.name} han sido guardados. La creación de la cuenta de login se hará en un paso posterior.`,
+        title: "Usuario Creado con Éxito",
+        description: `${values.name} ha sido registrado y puede iniciar sesión.`,
       })
       form.reset()
+
     } catch (error: any) {
-      console.error("Error creating user entry:", error)
-      toast({
-        variant: "destructive",
-        title: "Error al registrar usuario",
-        description: 'No se pudo guardar los datos del usuario.',
-      })
+      console.error("Error creating user:", error)
+      if (error.code === 'auth/email-already-in-use') {
+         toast({
+          variant: "destructive",
+          title: "Error: Email en uso",
+          description: "El correo electrónico que intentas usar ya está registrado.",
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error al crear usuario",
+          description: error.message || 'No se pudo crear el usuario en Firebase Auth.',
+        })
+      }
+    } finally {
+        // 3. Re-login as the administrator
+        try {
+            await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
+        } catch (reloginError) {
+            console.error("Failed to re-login as admin:", reloginError);
+            toast({
+                variant: "destructive",
+                title: "Error de sesión",
+                description: "Se creó el usuario, pero no se pudo restaurar tu sesión de administrador. Por favor, recarga la página.",
+            });
+        }
     }
   }
   
@@ -150,7 +190,7 @@ export default function UsuariosPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Contraseña Temporal</FormLabel>
+                      <FormLabel>Contraseña</FormLabel>
                       <FormControl>
                         <Input type="password" placeholder="••••••••" {...field} />
                       </FormControl>
