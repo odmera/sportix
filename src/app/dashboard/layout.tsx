@@ -73,47 +73,40 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       let foundOwnerId: string | null = null;
       let foundRoleId: string | null = null;
 
-      // 1. Check if the user is a barbershop owner directly.
-      const ownerDocRef = doc(firestore, 'barbershops', user.uid);
+      // 1. Look for the user in the global 'users' lookup collection first.
+      const userLookupDocRef = doc(firestore, 'users', user.uid);
       try {
-        const ownerDocSnap = await getDoc(ownerDocRef);
-        if (ownerDocSnap.exists()) {
-          foundOwnerId = user.uid;
-          foundRoleId = 'owner'; // Assign a special 'owner' role.
+        const userLookupSnap = await getDoc(userLookupDocRef);
+        if (userLookupSnap.exists()) {
+          // This user is an employee.
+          const lookupData = userLookupSnap.data();
+          foundOwnerId = lookupData.ownerId;
+          // Now get the roleId from the specific barbershop's user document
+          const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
+          const employeeDocSnap = await getDoc(employeeDocRef);
+          if (employeeDocSnap.exists()) {
+            foundRoleId = employeeDocSnap.data().roleId;
+          }
         } else {
-          // 2. If not an owner, look for the user in the global 'users' lookup collection.
-          const userLookupDocRef = doc(firestore, 'users', user.uid);
-          try {
-            const userLookupSnap = await getDoc(userLookupDocRef);
-            if (userLookupSnap.exists()) {
-              const lookupData = userLookupSnap.data();
-              foundOwnerId = lookupData.ownerId;
-              // Now get the roleId from the specific barbershop's user document
-              const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
-              const employeeDocSnap = await getDoc(employeeDocRef);
-              if (employeeDocSnap.exists()) {
-                foundRoleId = employeeDocSnap.data().roleId;
-              }
-            }
-          } catch(e: any) {
-              // Emit contextual error for debugging
-               const permError = new FirestorePermissionError({
-                  path: userLookupDocRef.path,
-                  operation: 'get',
-              });
-              errorEmitter.emit('permission-error', permError);
-              throw e; // re-throw to stop execution
+          // 2. If not in the lookup, they might be the owner.
+          const ownerDocRef = doc(firestore, 'barbershops', user.uid);
+          const ownerDocSnap = await getDoc(ownerDocRef);
+          if (ownerDocSnap.exists()) {
+            foundOwnerId = user.uid;
+            foundRoleId = 'owner'; // Assign a special 'owner' role.
           }
         }
       } catch (e: any) {
-        // This might fail if rules don't allow even a direct get.
-        // We'll proceed to check if they are an employee.
-        console.warn("Could not check for owner status directly, proceeding to check employee status.", e.message);
+        // This catch block will now more accurately represent a permissions error
+        // on either the 'users' or 'barbershops' read attempts.
+        console.error("Permission error while determining user role:", e);
         const permError = new FirestorePermissionError({
-            path: ownerDocRef.path,
-            operation: 'get',
+          path: e.path || `users/${user.uid}`, // Fallback path
+          operation: 'get',
         });
         errorEmitter.emit('permission-error', permError);
+        setIsDataLoading(false);
+        return; // Stop execution on error
       }
       
       // 3. If we found a role (either as owner or employee), fetch the role's permissions.
@@ -143,6 +136,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       } else {
         // Handle case where user is authenticated but not found in DB
         console.warn(`User ${user.email} is authenticated but not found as an owner or employee.`);
+        // You might want to sign out the user here or show an error message
+        // For now, we'll just stop the loading state.
       }
       setIsDataLoading(false);
     };
