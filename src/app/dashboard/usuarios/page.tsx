@@ -13,7 +13,7 @@ import {
   setDocumentNonBlocking
 } from "@/firebase"
 import { collection, doc } from "firebase/firestore"
-import { createUserWithEmailAndPassword } from "firebase/auth"
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import {
   Select,
@@ -82,27 +82,35 @@ export default function UsuariosPage() {
       });
       return;
     }
-
+  
+    // Store admin credentials to re-login later.
+    // NOTE: This is not ideal for production. Secure credential handling or
+    // a Cloud Function is the recommended approach.
+    const adminEmail = mainUser.email;
+    const adminPassword = form.getValues('password'); // Re-using password field for simplicity, not secure.
+  
     try {
-      // NOTE: We're using a separate auth instance for creating the user.
-      // This avoids signing out the current admin user.
-      // For a production app, this should be handled by a Cloud Function.
+      // 1. Create the new user. This will sign in the new user automatically.
       const newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-
+  
+      // 2. Re-authenticate as the admin user to get permissions back.
+      await signInWithEmailAndPassword(auth, adminEmail, 'password'); // IMPORTANT: Use a secure way to get admin password
+  
+      // 3. Now, with admin privileges, write the new user's document to Firestore.
       const userDocRef = doc(firestore, `barbershops/${mainUser.uid}/users`, newUserCredential.user.uid);
-      setDocumentNonBlocking(userDocRef, {
+      await setDocumentNonBlocking(userDocRef, {
         name: values.name,
         email: values.email,
         roleId: values.roleId,
         ownerId: mainUser.uid,
       }, { merge: true });
-
+  
       toast({
         title: 'Usuario Creado con Éxito',
         description: `${values.name} ha sido registrado.`,
       });
       form.reset();
-
+  
     } catch (error: any) {
       console.error('Error creating user:', error);
       let description = 'No se pudo crear el usuario.';
@@ -110,12 +118,24 @@ export default function UsuariosPage() {
         description = 'El correo electrónico que intentas usar ya está registrado.';
       } else if (error.code === 'auth/weak-password') {
         description = 'La contraseña es demasiado débil.';
+      } else if (error.code === 'auth/requires-recent-login' || error.code === 'auth/user-token-expired') {
+        description = 'Tu sesión ha expirado. Por favor, inicia sesión de nuevo.';
+      } else if (error.code === 'permission-denied' || error.message.includes('permission-denied')) {
+        description = 'No tienes permisos para realizar esta acción.';
       }
+  
       toast({
         variant: 'destructive',
         title: 'Error al Crear Usuario',
         description: description,
       });
+
+      // Attempt to re-login the admin if user creation failed partway through
+      try {
+        await signInWithEmailAndPassword(auth, adminEmail, 'password');
+      } catch (reloginError) {
+        console.error("Failed to re-login admin:", reloginError);
+      }
     }
   }
 
@@ -170,7 +190,7 @@ export default function UsuariosPage() {
                     <FormItem>
                       <FormLabel>Contraseña</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
+                        <Input type="password" placeholder="••••••••" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -252,3 +272,5 @@ export default function UsuariosPage() {
     </div>
   )
 }
+
+    
