@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   Boxes,
   Banknote,
@@ -31,6 +31,8 @@ import {
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useAuth, useUser } from '@/firebase'
+import { signOut } from 'firebase/auth'
 
 
 const menuItems = [
@@ -45,6 +47,28 @@ const menuItems = [
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const router = useRouter()
+  const { user, isUserLoading } = useUser()
+  const auth = useAuth()
+
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/')
+    }
+  }, [user, isUserLoading, router])
+
+  const handleLogout = async () => {
+    await signOut(auth)
+    router.push('/')
+  }
+
+  if (isUserLoading || !user) {
+    return (
+        <div className="flex h-screen w-full items-center justify-center">
+            <p>Cargando...</p>
+        </div>
+    )
+  }
 
   return (
     <SidebarProvider>
@@ -68,7 +92,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
-                  href={item.href}
                   isActive={pathname === item.href}
                   tooltip={item.label}
                 >
@@ -84,20 +107,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
             <Avatar>
-                <AvatarImage src="https://picsum.photos/seed/admin/40/40" alt="Admin" data-ai-hint="person face" />
-                <AvatarFallback>A</AvatarFallback>
+                <AvatarImage src={user.photoURL || `https://picsum.photos/seed/${user.uid}/40/40`} alt={user.displayName || "Admin"} data-ai-hint="person face" />
+                <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-                <span className="text-sm font-medium">Admin</span>
-                <span className="text-xs text-muted-foreground">admin@suite.com</span>
+                <span className="text-sm font-medium">{user.displayName || 'Admin'}</span>
+                <span className="text-xs text-muted-foreground">{user.email}</span>
             </div>
              <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button asChild variant="ghost" size="icon" className="ml-auto">
-                    <Link href="/">
+                  <Button variant="ghost" size="icon" className="ml-auto" onClick={handleLogout}>
                       <LogOut className="h-4 w-4" />
-                    </Link>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>

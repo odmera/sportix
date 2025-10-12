@@ -16,6 +16,17 @@ import {
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser } from "@/firebase"
+import { collection } from "firebase/firestore"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 const barberFormSchema = z.object({
   firstName: z.string().min(2, {
@@ -32,6 +43,11 @@ const barberFormSchema = z.object({
 
 export default function BarberosPage() {
   const { toast } = useToast()
+  const firestore = useFirestore()
+  const { user } = useUser()
+
+  const barbersCollection = user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null;
+  const { data: barbers, isLoading } = useCollection(barbersCollection);
   
   const form = useForm<z.infer<typeof barberFormSchema>>({
     resolver: zodResolver(barberFormSchema),
@@ -44,7 +60,10 @@ export default function BarberosPage() {
   })
 
   function onSubmit(values: z.infer<typeof barberFormSchema>) {
-    console.log(values)
+    if (!barbersCollection) return;
+    
+    addDocumentNonBlocking(barbersCollection, values);
+    
     toast({
       title: "Barbero Registrado",
       description: `${values.firstName} ${values.lastName} ha sido añadido a tu equipo.`,
@@ -132,10 +151,37 @@ export default function BarberosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-             {/* Aquí se mostrará la lista de barberos */}
-             <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                <p>La lista de barberos registrados aparecerá aquí.</p>
-            </div>
+             {isLoading && <p>Cargando barberos...</p>}
+             {barbers && barbers.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Teléfono</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {barbers.map((barber) => (
+                      <TableRow key={barber.id}>
+                        <TableCell className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8">
+                                <AvatarImage src={`https://picsum.photos/seed/${barber.id}/40/40`} alt={barber.firstName} data-ai-hint="man face" />
+                                <AvatarFallback>{barber.firstName.charAt(0)}{barber.lastName.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                           {barber.firstName} {barber.lastName}
+                        </TableCell>
+                        <TableCell>{barber.email}</TableCell>
+                        <TableCell>{barber.phone || '-'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                    <p>No hay barberos registrados todavía. Añade uno para empezar.</p>
+                </div>
+             )}
           </CardContent>
         </Card>
       </div>

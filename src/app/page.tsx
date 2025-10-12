@@ -1,20 +1,41 @@
 "use client"
 
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Scissors } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/icons'
+import { useAuth } from '@/firebase'
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { useState } from 'react'
+import { useToast } from '@/hooks/use-toast'
 
 export default function LoginPage() {
   const router = useRouter()
+  const auth = useAuth()
+  const { toast } = useToast()
+  const [email, setEmail] = useState('admin@suite.com')
+  const [password, setPassword] = useState('password')
+  const [loading, setLoading] = useState(false)
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    // In a real app, you'd perform authentication here
-    router.push('/dashboard')
+    setLoading(true)
+    try {
+      await signInWithEmailAndPassword(auth, email, password)
+      router.push('/dashboard')
+    } catch (error: any) {
+      console.error(error)
+      toast({
+        variant: "destructive",
+        title: "Error de autenticación",
+        description: "El correo electrónico o la contraseña son incorrectos.",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -31,19 +52,15 @@ export default function LoginPage() {
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="company">Empresa</Label>
-                <Input id="company" type="text" placeholder="Tu Barbería" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="username">Usuario</Label>
-                <Input id="username" type="text" placeholder="nombre.apellido" required />
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" placeholder="tu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Contraseña</Label>
-                <Input id="password" type="password" placeholder="••••••••" required />
+                <Input id="password" type="password" placeholder="••••••••" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                Iniciar Sesión
+              <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+                {loading ? 'Iniciando...' : 'Iniciar Sesión'}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </form>

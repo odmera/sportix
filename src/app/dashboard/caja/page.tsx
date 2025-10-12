@@ -23,7 +23,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
-import { barberPerformance } from "@/lib/placeholder-data"
 import {
   Table,
   TableBody,
@@ -33,42 +32,62 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser } from "@/firebase"
+import { collection, serverTimestamp } from "firebase/firestore"
+import { format } from "date-fns"
 
-const services = [
-  { id: '1', name: 'Corte de Caballero', price: 15.00 },
-  { id: '2', name: 'Afeitado Clásico', price: 12.00 },
-  { id: '3', name: 'Corte y Barba', price: 25.00 },
-  { id: '4', name: 'Corte Infantil', price: 10.00 },
-]
-
-// Sample data for recent transactions
-const recentTransactions = [
-  { id: 'txn1', barber: 'Carlos', service: 'Corte de Caballero', amount: 15.00, time: '15:30' },
-  { id: 'txn2', barber: 'Miguel', service: 'Afeitado Clásico', amount: 12.00, time: '15:15' },
-  { id: 'txn3', barber: 'Javier', service: 'Corte y Barba', amount: 25.00, time: '14:50' },
-]
 
 const walkInFormSchema = z.object({
-  barber: z.string({ required_error: "Por favor, selecciona un barbero." }),
-  service: z.string({ required_error: "Por favor, selecciona un servicio." }),
+  barberId: z.string({ required_error: "Por favor, selecciona un barbero." }),
+  serviceId: z.string({ required_error: "Por favor, selecciona un servicio." }),
   amount: z.coerce.number().min(0, { message: "El monto no puede ser negativo." }),
 })
 
 export default function CajaPage() {
   const { toast } = useToast()
+  const firestore = useFirestore()
+  const { user } = useUser()
+
+  const barbersCollection = user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null
+  const { data: barbers } = useCollection(barbersCollection)
+
+  const servicesCollection = user ? collection(firestore, `barbershops/${user.uid}/services`) : null
+  const { data: services } = useCollection(servicesCollection)
+
+  const salesCollection = user ? collection(firestore, `barbershops/${user.uid}/sales`) : null
+  const { data: recentTransactions } = useCollection(salesCollection)
   
   const form = useForm<z.infer<typeof walkInFormSchema>>({
     resolver: zodResolver(walkInFormSchema),
   })
 
   function onSubmit(values: z.infer<typeof walkInFormSchema>) {
-    console.log(values)
+    if (!salesCollection || !user) return
+
+    const saleData = {
+      ...values,
+      cashierId: user.uid,
+      dateTime: serverTimestamp()
+    }
+
+    addDocumentNonBlocking(salesCollection, saleData)
+    
     toast({
       title: "Venta Registrada",
       description: `Se ha registrado una venta de $${values.amount.toFixed(2)}.`,
     })
-    form.reset({ barber: '', service: '', amount: 0 });
+    form.reset({ barberId: '', serviceId: '', amount: 0 });
   }
+
+  const getBarberName = (barberId: string) => {
+    const barber = barbers?.find(b => b.id === barberId)
+    return barber ? `${barber.firstName} ${barber.lastName}` : 'N/A'
+  }
+
+  const getServiceName = (serviceId: string) => {
+    return services?.find(s => s.id === serviceId)?.name || 'N/A'
+  }
+
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -85,7 +104,7 @@ export default function CajaPage() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField
                   control={form.control}
-                  name="barber"
+                  name="barberId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Barbero</FormLabel>
@@ -96,9 +115,9 @@ export default function CajaPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {barberPerformance.map(barber => (
-                            <SelectItem key={barber.name} value={barber.name}>
-                              {barber.name}
+                          {barbers?.map(barber => (
+                            <SelectItem key={barber.id} value={barber.id}>
+                              {barber.firstName} {barber.lastName}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -109,14 +128,14 @@ export default function CajaPage() {
                 />
                  <FormField
                   control={form.control}
-                  name="service"
+                  name="serviceId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Servicio</FormLabel>
                       <Select
                         onValueChange={(value) => {
                           field.onChange(value);
-                          const selectedService = services.find(s => s.name === value);
+                          const selectedService = services?.find(s => s.id === value);
                           if (selectedService) {
                             form.setValue('amount', selectedService.price);
                           }
@@ -129,8 +148,8 @@ export default function CajaPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {services.map(service => (
-                            <SelectItem key={service.id} value={service.name}>
+                          {services?.map(service => (
+                            <SelectItem key={service.id} value={service.id}>
                               {service.name}
                             </SelectItem>
                           ))}
@@ -178,12 +197,12 @@ export default function CajaPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {recentTransactions.map((tx) => (
+                {recentTransactions?.map((tx) => (
                   <TableRow key={tx.id}>
-                    <TableCell>{tx.time}</TableCell>
-                    <TableCell className="font-medium">{tx.barber}</TableCell>
+                    <TableCell>{tx.dateTime ? format(tx.dateTime.toDate(), 'HH:mm') : '...'}</TableCell>
+                    <TableCell className="font-medium">{getBarberName(tx.barberId)}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{tx.service}</Badge>
+                      <Badge variant="secondary">{getServiceName(tx.serviceId)}</Badge>
                     </TableCell>
                     <TableCell className="text-right">${tx.amount.toFixed(2)}</TableCell>
                   </TableRow>

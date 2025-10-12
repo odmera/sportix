@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from 'react'
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -26,6 +25,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser } from "@/firebase"
+import { collection } from "firebase/firestore"
 
 const serviceFormSchema = z.object({
   name: z.string().min(3, {
@@ -36,18 +37,13 @@ const serviceFormSchema = z.object({
   }),
 })
 
-type Service = z.infer<typeof serviceFormSchema> & { id: string }
-
-const initialServices: Service[] = [
-  { id: '1', name: 'Corte de Caballero', price: 15.00 },
-  { id: '2', name: 'Afeitado Clásico', price: 12.00 },
-  { id: '3', name: 'Corte y Barba', price: 25.00 },
-  { id: '4', name: 'Corte Infantil', price: 10.00 },
-]
-
 export default function ServiciosPage() {
   const { toast } = useToast()
-  const [services, setServices] = useState<Service[]>(initialServices)
+  const firestore = useFirestore()
+  const { user } = useUser()
+  
+  const servicesCollection = user ? collection(firestore, `barbershops/${user.uid}/services`) : null
+  const { data: services, isLoading } = useCollection(servicesCollection)
 
   const form = useForm<z.infer<typeof serviceFormSchema>>({
     resolver: zodResolver(serviceFormSchema),
@@ -58,8 +54,10 @@ export default function ServiciosPage() {
   })
 
   function onSubmit(values: z.infer<typeof serviceFormSchema>) {
-    const newService = { ...values, id: crypto.randomUUID() }
-    setServices(prev => [newService, ...prev])
+    if (!servicesCollection) return
+
+    addDocumentNonBlocking(servicesCollection, values)
+    
     toast({
       title: "Servicio Añadido",
       description: `El servicio "${values.name}" ha sido agregado.`,
@@ -121,24 +119,31 @@ export default function ServiciosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-             <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Servicio</TableHead>
-                    <TableHead className="text-right">Precio</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {services.map((service) => (
-                    <TableRow key={service.id}>
-                      <TableCell className="font-medium">{service.name}</TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant="secondary">${service.price.toFixed(2)}</Badge>
-                      </TableCell>
+            {isLoading && <p>Cargando servicios...</p>}
+            {services && services.length > 0 ? (
+               <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Servicio</TableHead>
+                      <TableHead className="text-right">Precio</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {services.map((service) => (
+                      <TableRow key={service.id}>
+                        <TableCell className="font-medium">{service.name}</TableCell>
+                        <TableCell className="text-right">
+                          <Badge variant="secondary">${service.price.toFixed(2)}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+             ) : (
+                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                    <p>No has añadido ningún servicio todavía.</p>
+                </div>
+             )}
           </CardContent>
         </Card>
       </div>
