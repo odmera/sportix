@@ -75,12 +75,13 @@ export default function UsuariosPage() {
   // This is a workaround for client-side user creation.
   // In a production app, this should be a secure server-side operation.
   async function onSubmit(values: z.infer<typeof userFormSchema>) {
-    if (!mainUser || !auth) return;
-
+    if (!mainUser || !auth || !firestore) return;
+  
     // Store admin credentials to re-login later
     const adminEmail = mainUser.email;
-    const adminPassword = "password"; // WARNING: Hardcoding password is insecure.
-
+    // WARNING: Hardcoding password is insecure and just for MVP purposes.
+    const adminPassword = "password"; 
+  
     if (!adminEmail) {
       toast({
         variant: "destructive",
@@ -89,13 +90,13 @@ export default function UsuariosPage() {
       });
       return;
     }
-
+  
     try {
       // 1. Create the new user in Firebase Auth
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-
+  
       // After creation, Firebase automatically signs in as the new user.
-
+  
       // 2. Save the new user's profile in Firestore
       const usersSubCollection = collection(firestore, `barbershops/${mainUser.uid}/users`);
       await setDoc(doc(usersSubCollection, userCredential.user.uid), {
@@ -104,12 +105,13 @@ export default function UsuariosPage() {
         roleId: values.roleId,
         ownerId: mainUser.uid,
       });
-
+  
       toast({
         title: "Usuario Creado con Éxito",
         description: `${values.name} ha sido registrado y puede iniciar sesión.`,
       });
       form.reset();
+  
     } catch (error: any) {
       console.error("Error creating user:", error);
       if (error.code === 'auth/email-already-in-use') {
@@ -128,18 +130,17 @@ export default function UsuariosPage() {
     } finally {
       // 3. Re-login as the administrator
       // This is necessary because createUserWithEmailAndPassword signs in the new user.
-      try {
-        // Check if we are not already logged in as the admin
-        if (auth.currentUser?.email !== adminEmail) {
+      if (auth.currentUser?.email !== adminEmail) {
+        try {
           await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
+        } catch (reloginError) {
+          console.error("Failed to re-login as admin:", reloginError);
+          toast({
+            variant: "destructive",
+            title: "Error de sesión",
+            description: "Se creó el usuario, pero no se pudo restaurar tu sesión. Por favor, recarga la página.",
+          });
         }
-      } catch (reloginError) {
-        console.error("Failed to re-login as admin:", reloginError);
-        toast({
-          variant: "destructive",
-          title: "Error de sesión",
-          description: "Se creó el usuario, pero no se pudo restaurar tu sesión de administrador. Por favor, recarga la página.",
-        });
       }
     }
   }
