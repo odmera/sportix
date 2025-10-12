@@ -76,6 +76,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       // 1. Try to resolve as an employee first
       const userLookupDocRef = doc(firestore, 'users', user.uid);
+      const ownerDocRef = doc(firestore, 'barbershops', user.uid);
+
       try {
         const userLookupSnap = await getDoc(userLookupDocRef);
         if (userLookupSnap.exists()) {
@@ -97,7 +99,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       
       // 2. If not resolved as an employee, check if the user is an owner.
       if (!isResolved) {
-        const ownerDocRef = doc(firestore, 'barbershops', user.uid);
         try {
           const ownerDocSnap = await getDoc(ownerDocRef);
           if (ownerDocSnap.exists()) {
@@ -254,4 +255,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </SidebarProvider>
   )
 }
+    
+
     
