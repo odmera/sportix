@@ -85,17 +85,15 @@ export default function UsuariosPage() {
     }
 
     const adminEmail = mainUser.email;
-    const adminPassword = values.adminPassword; // Use the dedicated admin password field
+    const adminPassword = values.adminPassword;
 
     try {
-      // 1. Create the new user. This will sign in the new user automatically.
+      // 1. Create the new user. This signs in the new user automatically.
       const newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newUserId = newUserCredential.user.uid;
 
-      // 2. Re-authenticate as the admin user to regain permissions.
-      // This is a more secure way to handle re-authentication.
-      const credential = EmailAuthProvider.credential(adminEmail, adminPassword);
-      await reauthenticateWithCredential(mainUser, credential);
+      // 2. IMPORTANT: Sign back in as the admin user.
+      await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
 
       // 3. Now, with admin privileges restored, write the new user's document to Firestore.
       const userDocRef = doc(firestore, `barbershops/${mainUser.uid}/users`, newUserId);
@@ -121,8 +119,6 @@ export default function UsuariosPage() {
         description = 'La contraseña del nuevo usuario es demasiado débil.';
       } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
         description = 'Tu contraseña de administrador es incorrecta. No se pudo crear el usuario.';
-      } else if (error.code === 'auth/requires-recent-login') {
-        description = 'Tu sesión ha expirado. Por favor, inicia sesión de nuevo.';
       } else if (error.code === 'permission-denied') {
         description = 'No tienes permisos para realizar esta acción.';
       }
@@ -133,8 +129,7 @@ export default function UsuariosPage() {
         description: description,
       });
 
-      // It's good practice to try and sign the admin back in if anything fails
-      // after the new user was created, to avoid leaving the admin logged out.
+      // Attempt to sign the admin back in if they were logged out by an error.
       try {
         if (auth.currentUser?.email !== adminEmail) {
             await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
