@@ -33,9 +33,9 @@ import {
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAuth, useUser, useFirestore, useDoc, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase'
+import { useAuth, useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase'
 import { signOut } from 'firebase/auth'
-import { doc, collection, query, where, getDoc } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 
 
 const allMenuItems = [
@@ -54,6 +54,12 @@ interface UserData {
   roleId: string;
 }
 
+interface RoleData {
+    permissions: string[];
+    name: string;
+}
+
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -62,7 +68,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const firestore = useFirestore()
 
   const [userData, setUserData] = React.useState<UserData | null>(null);
-  const [roleData, setRoleData] = React.useState<{ permissions: string[], name: string } | null>(null);
+  const [roleData, setRoleData] = React.useState<RoleData | null>(null);
   const [isDataLoading, setIsDataLoading] = React.useState(true);
 
   React.useEffect(() => {
@@ -70,64 +76,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (!user || !firestore) return;
       setIsDataLoading(true);
 
-      let foundOwnerId: string | null = null;
-      let foundRoleId: string | null = null;
-
-      // 1. Try to resolve as an employee first by checking the global lookup.
-      const userLookupDocRef = doc(firestore, 'users', user.uid);
-      
       try {
+        // 1. Try to resolve as an employee first by checking the global lookup.
+        const userLookupDocRef = doc(firestore, 'users', user.uid);
         const userLookupSnap = await getDoc(userLookupDocRef);
 
         if (userLookupSnap.exists()) {
           // User is an employee.
           const lookupData = userLookupSnap.data();
-          foundOwnerId = lookupData.ownerId;
+          const ownerId = lookupData.ownerId;
           
-          const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
+          const employeeDocRef = doc(firestore, `barbershops/${ownerId}/users`, user.uid);
           const employeeDocSnap = await getDoc(employeeDocRef);
           
           if (employeeDocSnap.exists()) {
-            foundRoleId = employeeDocSnap.data().roleId;
-          }
-        } else {
-          // 2. If not found in lookup, assume they are an owner.
-          // The owner's barbershop ID is their own UID.
-          foundOwnerId = user.uid;
-          foundRoleId = 'owner'; // Special hardcoded role for owners
-        }
+            const roleId = employeeDocSnap.data().roleId;
+            setUserData({ ownerId, roleId });
 
-        // 3. Based on the role found, fetch permissions.
-        if (foundOwnerId && foundRoleId) {
-          setUserData({ ownerId: foundOwnerId, roleId: foundRoleId });
-
-          if (foundRoleId === 'owner') {
-            // Owners have all permissions by default.
-            setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
-          } else {
-            // Fetch the specific role document for employees.
-            const roleDocRef = doc(firestore, `barbershops/${foundOwnerId}/roles`, foundRoleId);
+            const roleDocRef = doc(firestore, `barbershops/${ownerId}/roles`, roleId);
             const roleDocSnap = await getDoc(roleDocRef);
+
             if (roleDocSnap.exists()) {
-              setRoleData(roleDocSnap.data() as { permissions: string[], name: string });
+              setRoleData(roleDocSnap.data() as RoleData);
             } else {
-              console.error(`Role document ${foundRoleId} not found for owner ${foundOwnerId}`);
+              console.error(`Role document ${roleId} not found for owner ${ownerId}`);
               setRoleData({ permissions: [], name: 'Rol no encontrado' });
             }
           }
         } else {
-            console.warn(`User ${user.email} role could not be fully resolved.`);
-            setUserData(null);
-            setRoleData({ permissions: [], name: 'Invitado' }); // Fallback to a guest-like state
+          // 2. If not found in lookup, assume they are an owner.
+          // The owner's barbershop ID is their own UID.
+          setUserData({ ownerId: user.uid, roleId: 'owner' });
+          // Owners have all permissions by default.
+          setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
         }
       } catch (e: any) {
         // This catch block handles potential permission errors from any of the getDoc calls.
-        // We emit a detailed error for debugging.
-         const permError = new FirestorePermissionError({
-            path: e.path || userLookupDocRef.path, // Try to get path from error, fallback to initial lookup
+        const permError = new FirestorePermissionError({
+            path: e.path || 'unknown path',
             operation: 'get',
         });
         errorEmitter.emit('permission-error', permError);
+        // Fallback to a safe state
+        setRoleData({ permissions: [], name: 'Error de Permisos' });
       } finally {
         setIsDataLoading(false);
       }
@@ -238,6 +229,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </SidebarProvider>
   )
 }
-    
-
     
