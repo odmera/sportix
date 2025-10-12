@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import {
-  addDocumentNonBlocking,
   useCollection,
   useFirestore,
   useUser,
@@ -129,8 +128,12 @@ export default function UsuariosPage() {
       }
     } finally {
         // 3. Re-login as the administrator
+        // This is necessary because createUserWithEmailAndPassword signs in the new user.
         try {
-            await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
+            // Check if we are not already logged in as the admin
+            if (auth.currentUser?.email !== adminEmail) {
+              await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
+            }
         } catch (reloginError) {
             console.error("Failed to re-login as admin:", reloginError);
             toast({
@@ -235,7 +238,7 @@ export default function UsuariosPage() {
             <CardDescription>
               Gestiona los empleados con acceso al sistema.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent>
              {isLoading && <p>Cargando usuarios...</p>}
              {users && users.length > 0 ? (
