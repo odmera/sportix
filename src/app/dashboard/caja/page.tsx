@@ -33,8 +33,8 @@ import {
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
 import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
-import { collection, serverTimestamp } from "firebase/firestore"
-import { format } from "date-fns"
+import { collection, serverTimestamp, query, where, orderBy, Timestamp } from "firebase/firestore"
+import { format, startOfDay, endOfDay } from "date-fns"
 
 
 const walkInFormSchema = z.object({
@@ -54,15 +54,33 @@ export default function CajaPage() {
   const servicesCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/services`) : null, [user, firestore])
   const { data: services } = useCollection(servicesCollection)
 
-  const salesCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/sales`) : null, [user, firestore])
-  const { data: recentTransactions } = useCollection(salesCollection)
+  const salesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    const salesCollection = collection(firestore, `barbershops/${user.uid}/sales`);
+    const todayStart = startOfDay(new Date());
+    const todayEnd = endOfDay(new Date());
+    return query(
+      salesCollection,
+      where('dateTime', '>=', Timestamp.fromDate(todayStart)),
+      where('dateTime', '<=', Timestamp.fromDate(todayEnd)),
+      orderBy('dateTime', 'desc')
+    );
+  }, [user, firestore]);
+  const { data: recentTransactions, isLoading } = useCollection(salesQuery);
   
   const form = useForm<z.infer<typeof walkInFormSchema>>({
     resolver: zodResolver(walkInFormSchema),
+    defaultValues: {
+        barberId: "",
+        serviceId: "",
+        amount: 0,
+    }
   })
 
   function onSubmit(values: z.infer<typeof walkInFormSchema>) {
-    if (!salesCollection || !user) return
+    if (!user) return
+
+    const salesCollection = collection(firestore, `barbershops/${user.uid}/sales`);
 
     const saleData = {
       ...values,
@@ -108,7 +126,7 @@ export default function CajaPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Barbero</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecciona un barbero" />
@@ -140,7 +158,7 @@ export default function CajaPage() {
                             form.setValue('amount', selectedService.price);
                           }
                         }}
-                        defaultValue={field.value}
+                        value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -181,34 +199,41 @@ export default function CajaPage() {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Transacciones Recientes</CardTitle>
+            <CardTitle className="font-headline">Transacciones de Hoy</CardTitle>
             <CardDescription>
-              Últimas ventas y servicios registrados en caja.
+              Últimas ventas y servicios registrados en caja hoy.
             </CardDescription>
           </CardHeader>
           <CardContent>
-             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Hora</TableHead>
-                  <TableHead>Barbero</TableHead>
-                  <TableHead>Servicio</TableHead>
-                  <TableHead className="text-right">Monto</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recentTransactions?.map((tx) => (
-                  <TableRow key={tx.id}>
-                    <TableCell>{tx.dateTime ? format(tx.dateTime.toDate(), 'HH:mm') : '...'}</TableCell>
-                    <TableCell className="font-medium">{getBarberName(tx.barberId)}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{getServiceName(tx.serviceId)}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">${tx.amount.toFixed(2)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+             {isLoading && <p>Cargando transacciones...</p>}
+             {recentTransactions && recentTransactions.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Hora</TableHead>
+                      <TableHead>Barbero</TableHead>
+                      <TableHead>Servicio</TableHead>
+                      <TableHead className="text-right">Monto</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {recentTransactions?.map((tx) => (
+                      <TableRow key={tx.id}>
+                        <TableCell>{tx.dateTime ? format(tx.dateTime.toDate(), 'HH:mm') : '...'}</TableCell>
+                        <TableCell className="font-medium">{getBarberName(tx.barberId)}</TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{getServiceName(tx.serviceId)}</Badge>
+                        </TableCell>
+                        <TableCell className="text-right">${tx.amount.toFixed(2)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                    <p>No se han registrado ventas hoy.</p>
+                </div>
+              )}
           </CardContent>
         </Card>
       </div>
