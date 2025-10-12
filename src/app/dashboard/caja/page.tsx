@@ -32,7 +32,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser } from "@/firebase"
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
 import { collection, serverTimestamp } from "firebase/firestore"
 import { format } from "date-fns"
 
@@ -48,13 +48,13 @@ export default function CajaPage() {
   const firestore = useFirestore()
   const { user } = useUser()
 
-  const barbersCollection = user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null
+  const barbersCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null, [user, firestore])
   const { data: barbers } = useCollection(barbersCollection)
 
-  const servicesCollection = user ? collection(firestore, `barbershops/${user.uid}/services`) : null
+  const servicesCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/services`) : null, [user, firestore])
   const { data: services } = useCollection(servicesCollection)
 
-  const salesCollection = user ? collection(firestore, `barbershops/${user.uid}/sales`) : null
+  const salesCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/sales`) : null, [user, firestore])
   const { data: recentTransactions } = useCollection(salesCollection)
   
   const form = useForm<z.infer<typeof walkInFormSchema>>({

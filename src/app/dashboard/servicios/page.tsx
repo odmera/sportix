@@ -25,7 +25,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser } from "@/firebase"
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
 import { collection } from "firebase/firestore"
 
 const serviceFormSchema = z.object({
@@ -42,7 +42,9 @@ export default function ServiciosPage() {
   const firestore = useFirestore()
   const { user } = useUser()
   
-  const servicesCollection = user ? collection(firestore, `barbershops/${user.uid}/services`) : null
+  const servicesCollection = useMemoFirebase(() => 
+    user ? collection(firestore, `barbershops/${user.uid}/services`) : null
+  , [user, firestore]);
   const { data: services, isLoading } = useCollection(servicesCollection)
 
   const form = useForm<z.infer<typeof serviceFormSchema>>({

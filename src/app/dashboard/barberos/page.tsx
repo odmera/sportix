@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useMemo } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -16,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser } from "@/firebase"
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
 import { collection } from "firebase/firestore"
 import {
   Table,
@@ -46,7 +47,9 @@ export default function BarberosPage() {
   const firestore = useFirestore()
   const { user } = useUser()
 
-  const barbersCollection = user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null;
+  const barbersCollection = useMemoFirebase(() =>
+    user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null
+  , [user, firestore]);
   const { data: barbers, isLoading } = useCollection(barbersCollection);
   
   const form = useForm<z.infer<typeof barberFormSchema>>({
