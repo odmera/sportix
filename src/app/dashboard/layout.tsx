@@ -74,47 +74,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       let foundRoleId: string | null = null;
       let isResolved = false;
 
-      // 1. Try to resolve as an employee first
+      // 1. Try to resolve as an employee first by checking the global lookup.
       const userLookupDocRef = doc(firestore, 'users', user.uid);
-      const ownerDocRef = doc(firestore, 'barbershops', user.uid);
-
+      
       try {
         const userLookupSnap = await getDoc(userLookupDocRef);
+
         if (userLookupSnap.exists()) {
+          // User is an employee, get their ownerId and roleId.
           const lookupData = userLookupSnap.data();
           foundOwnerId = lookupData.ownerId;
           
           const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
           const employeeDocSnap = await getDoc(employeeDocRef);
+          
           if (employeeDocSnap.exists()) {
             foundRoleId = employeeDocSnap.data().roleId;
             isResolved = true;
           }
+        } else {
+          // 2. If not found in lookup, assume they are an owner.
+          // The owner's barbershop ID is their own UID.
+          foundOwnerId = user.uid;
+          foundRoleId = 'owner'; // Special hardcoded role for owners
+          isResolved = true;
         }
+
       } catch (e: any) {
-        // This could be a permission error if rules are very strict.
-        // We will ignore it and proceed to check if the user is an owner.
-        console.warn("Could not check for employee status, proceeding to check owner status.", e.message);
-      }
-      
-      // 2. If not resolved as an employee, check if the user is an owner.
-      if (!isResolved) {
-        try {
-          const ownerDocSnap = await getDoc(ownerDocRef);
-          if (ownerDocSnap.exists()) {
-            foundOwnerId = user.uid;
-            foundRoleId = 'owner'; // Special role for owners
-            isResolved = true;
-          }
-        } catch (e: any) {
-           const permError = new FirestorePermissionError({
-              path: ownerDocRef.path,
-              operation: 'get',
-          });
-          errorEmitter.emit('permission-error', permError);
-          setIsDataLoading(false);
-          return;
-        }
+        // This catch block handles potential permission errors from any of the getDoc calls.
+        // We emit a detailed error for debugging.
+         const permError = new FirestorePermissionError({
+            path: e.path || userLookupDocRef.path, // Try to get path from error, fallback to initial lookup
+            operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permError);
+        setIsDataLoading(false);
+        return;
       }
       
       // 3. Based on the role found, fetch permissions.
@@ -122,8 +117,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setUserData({ ownerId: foundOwnerId, roleId: foundRoleId });
 
         if (foundRoleId === 'owner') {
+          // Owners have all permissions by default.
           setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
         } else {
+          // Fetch the specific role document for employees.
           const roleDocRef = doc(firestore, `barbershops/${foundOwnerId}/roles`, foundRoleId);
           try {
             const roleDocSnap = await getDoc(roleDocRef);
@@ -142,15 +139,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           }
         }
       } else {
+        // This case should ideally not be reached if the user is properly authenticated and set up.
         console.warn(`User ${user.email} is authenticated but could not be resolved to a role.`);
         setUserData(null);
-        setRoleData({ permissions: [], name: 'Invitado' });
+        setRoleData({ permissions: [], name: 'Invitado' }); // Fallback to a guest-like state
       }
       setIsDataLoading(false);
     };
 
     fetchUserDataAndRole();
   }, [user, firestore]);
+
 
   const handleLogout = async () => {
     await signOut(auth)
