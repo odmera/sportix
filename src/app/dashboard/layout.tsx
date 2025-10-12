@@ -32,9 +32,9 @@ import {
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAuth, useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase'
+import { useAuth, useUser, useFirestore, useDoc, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase'
 import { signOut } from 'firebase/auth'
-import { doc, collection, query, where, getDocs } from 'firebase/firestore'
+import { doc, collection, query, where, getDocs, getDoc } from 'firebase/firestore'
 
 
 const allMenuItems = [
@@ -61,27 +61,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const firestore = useFirestore()
 
   const [userData, setUserData] = React.useState<UserData | null>(null);
-  const [isUserDataLoading, setIsUserDataLoading] = React.useState(true);
+  const [roleData, setRoleData] = React.useState<{ permissions: string[], name: string } | null>(null);
+  const [isDataLoading, setIsDataLoading] = React.useState(true);
 
   React.useEffect(() => {
-    const fetchUserData = async () => {
+    const fetchUserDataAndRole = async () => {
       if (!user || !firestore) return;
 
-      setIsUserDataLoading(true);
-      // First, check if the user is an owner by looking for their document in the root.
-      const ownerDocRef = doc(firestore, 'barbershops', user.uid);
-      const ownerDocSnap = await getDocs(query(collection(firestore, `barbershops/${user.uid}/users`), where("email", "==", user.email)));
+      setIsDataLoading(true);
+      let foundOwnerId: string | null = null;
+      let foundRoleId: string | null = null;
 
-      if (!ownerDocSnap.empty) {
-        // This user is the owner, or at least has a user document under their own barbershop
-        const userDoc = ownerDocSnap.docs[0];
-        setUserData({ ownerId: user.uid, roleId: userDoc.data().roleId });
-      } else {
-        // If not found, they might be an employee. We need to query all barbershops.
+      try {
+        // Attempt to find user as an employee under any barbershop
         const barbershopsCollection = collection(firestore, 'barbershops');
         const barbershopsSnapshot = await getDocs(barbershopsCollection);
-        
-        let found = false;
+
         for (const barbershopDoc of barbershopsSnapshot.docs) {
           const ownerId = barbershopDoc.id;
           const usersCollectionRef = collection(firestore, `barbershops/${ownerId}/users`);
@@ -90,33 +85,70 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           if (!userSnapshot.empty) {
             const employeeData = userSnapshot.docs[0].data();
-            setUserData({ ownerId, roleId: employeeData.roleId });
-            found = true;
+            foundOwnerId = ownerId;
+            foundRoleId = employeeData.roleId;
             break;
           }
         }
-        if (!found) {
-            // Special case for the original owner who might not have a /users document for themselves
-            const directOwnerRef = doc(firestore, 'barbershops', user.uid);
-            // This is a simplification. Assuming owner has all roles.
-            // A better structure would be to always have a user doc for the owner too.
-            setUserData({ ownerId: user.uid, roleId: 'owner' }); // pseudo-role
+      } catch (e) {
+        const permError = new FirestorePermissionError({
+          path: 'barbershops',
+          operation: 'list',
+        });
+        errorEmitter.emit('permission-error', permError);
+        setIsDataLoading(false);
+        return;
+      }
+      
+      // If not found as an employee, check if the user is an owner.
+      if (!foundOwnerId) {
+        try {
+          const ownerDocRef = doc(firestore, 'barbershops', user.uid);
+          const ownerDocSnap = await getDoc(ownerDocRef);
+          if (ownerDocSnap.exists()) {
+             foundOwnerId = user.uid;
+             // Owners get a special "owner" role with all permissions
+             foundRoleId = 'owner';
+          }
+        } catch(e) {
+            const permError = new FirestorePermissionError({
+              path: `barbershops/${user.uid}`,
+              operation: 'get',
+            });
+            errorEmitter.emit('permission-error', permError);
+            setIsDataLoading(false);
+            return;
         }
       }
-      setIsUserDataLoading(false);
+
+      if (foundOwnerId && foundRoleId) {
+        setUserData({ ownerId: foundOwnerId, roleId: foundRoleId });
+
+        // If it's the owner, we grant all permissions and a role name without a DB call
+        if (foundRoleId === 'owner') {
+          setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
+        } else {
+          // For other roles, fetch the role document
+          try {
+            const roleDocRef = doc(firestore, `barbershops/${foundOwnerId}/roles`, foundRoleId);
+            const roleDocSnap = await getDoc(roleDocRef);
+            if (roleDocSnap.exists()) {
+              setRoleData(roleDocSnap.data() as { permissions: string[], name: string });
+            }
+          } catch(e) {
+            const permError = new FirestorePermissionError({
+              path: `barbershops/${foundOwnerId}/roles/${foundRoleId}`,
+              operation: 'get',
+            });
+            errorEmitter.emit('permission-error', permError);
+          }
+        }
+      }
+      setIsDataLoading(false);
     };
 
-    fetchUserData();
+    fetchUserDataAndRole();
   }, [user, firestore]);
-
-  const ownerId = userData?.ownerId;
-  const roleId = userData?.roleId;
-
-  const roleDocRef = useMemoFirebase(() => {
-    if (!ownerId || !roleId || roleId === 'owner') return null;
-    return doc(firestore, `barbershops/${ownerId}/roles`, roleId)
-  }, [ownerId, roleId, firestore])
-  const { data: roleData, isLoading: isRoleLoading } = useDoc<{ permissions: string[] }>(roleDocRef)
 
   const handleLogout = async () => {
     await signOut(auth)
@@ -124,10 +156,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
   
   const menuItems = React.useMemo(() => {
-    // Owner sees everything
-    if (roleId === 'owner') {
-       return allMenuItems;
-    }
     // If we have role data, filter the menu
     if (roleData?.permissions) {
       // Always allow the dashboard summary page
@@ -136,7 +164,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
     // Fallback while loading permissions, show nothing or just dashboard
     return [allMenuItems[0]];
-  }, [roleId, roleData]);
+  }, [roleData]);
 
 
   React.useEffect(() => {
@@ -146,7 +174,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [user, isUserLoading, router])
 
 
-  if (isUserLoading || isUserDataLoading || (roleId !== 'owner' && isRoleLoading)) {
+  if (isUserLoading || isDataLoading) {
     return (
         <div className="flex h-screen w-full items-center justify-center">
             <p>Cargando...</p>
@@ -196,7 +224,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </Avatar>
             <div className="flex flex-col">
                 <span className="text-sm font-medium">{user.displayName || user.email}</span>
-                <span className="text-xs text-muted-foreground">{roleData?.name || (roleId === 'owner' ? 'Propietario' : 'Usuario')}</span>
+                <span className="text-xs text-muted-foreground">{roleData?.name || 'Usuario'}</span>
             </div>
              <TooltipProvider>
               <Tooltip>
