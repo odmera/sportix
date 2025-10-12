@@ -74,51 +74,47 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       let foundRoleId: string | null = null;
       let userIsOwner = false;
 
-      // 1. Check if user is an owner by trying to read their own barbershop document.
-      const ownerDocRef = doc(firestore, 'barbershops', user.uid);
+      // 1. Check the global 'users' lookup collection first to see if the user is an employee.
+      const userLookupDocRef = doc(firestore, 'users', user.uid);
       try {
-        const ownerDocSnap = await getDoc(ownerDocRef);
-        if (ownerDocSnap.exists()) {
-          userIsOwner = true;
-          foundOwnerId = user.uid;
-          foundRoleId = 'owner'; // Special role for owners
-        }
+          const userLookupSnap = await getDoc(userLookupDocRef);
+          if (userLookupSnap.exists()) {
+              const lookupData = userLookupSnap.data();
+              foundOwnerId = lookupData.ownerId;
+              
+              // Now get the roleId from the specific barbershop's user document
+              const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
+              const employeeDocSnap = await getDoc(employeeDocRef);
+              if (employeeDocSnap.exists()) {
+                  foundRoleId = employeeDocSnap.data().roleId;
+              }
+          } else {
+            // 2. If not found in the lookup, they might be an owner.
+            const ownerDocRef = doc(firestore, 'barbershops', user.uid);
+            try {
+              const ownerDocSnap = await getDoc(ownerDocRef);
+              if (ownerDocSnap.exists()) {
+                userIsOwner = true;
+                foundOwnerId = user.uid;
+                foundRoleId = 'owner';
+              }
+            } catch (e: any) {
+               console.warn("Could not check for owner status directly.", e.message);
+               const permError = new FirestorePermissionError({
+                  path: ownerDocRef.path,
+                  operation: 'get',
+              });
+              errorEmitter.emit('permission-error', permError);
+            }
+          }
       } catch (e: any) {
-         // This can happen if rules deny reads on /barbershops/{userId} for non-owners.
-         // We can ignore this error for now and proceed to check if they are an employee.
-         console.warn("Could not check for owner status directly, proceeding to check employee status.", e.message);
          const permError = new FirestorePermissionError({
-            path: ownerDocRef.path,
+            path: userLookupDocRef.path,
             operation: 'get',
         });
         errorEmitter.emit('permission-error', permError);
-      }
-      
-      // 2. If not an owner, check the global 'users' lookup collection.
-      if (!userIsOwner) {
-          const userLookupDocRef = doc(firestore, 'users', user.uid);
-          try {
-              const userLookupSnap = await getDoc(userLookupDocRef);
-              if (userLookupSnap.exists()) {
-                  const lookupData = userLookupSnap.data();
-                  foundOwnerId = lookupData.ownerId;
-                  
-                  // Now get the roleId from the specific barbershop's user document
-                  const employeeDocRef = doc(firestore, `barbershops/${foundOwnerId}/users`, user.uid);
-                  const employeeDocSnap = await getDoc(employeeDocRef);
-                  if (employeeDocSnap.exists()) {
-                      foundRoleId = employeeDocSnap.data().roleId;
-                  }
-              }
-          } catch (e: any) {
-             const permError = new FirestorePermissionError({
-                path: userLookupDocRef.path,
-                operation: 'get',
-            });
-            errorEmitter.emit('permission-error', permError);
-            setIsDataLoading(false);
-            return;
-          }
+        setIsDataLoading(false);
+        return;
       }
       
       // 3. If we found a role (either as owner or employee), fetch the role's permissions.
@@ -147,6 +143,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
       } else {
         console.warn(`User ${user.email} is authenticated but not found in DB as owner or employee.`);
+        // Fallback for an authenticated user who is neither in the lookup nor has a barbershop doc.
+        // This could be the owner if the initial read fails due to rules.
+        setUserData({ ownerId: user.uid, roleId: 'owner' });
+        setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
       }
       setIsDataLoading(false);
     };
