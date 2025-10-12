@@ -1,143 +1,153 @@
 /**
- * @file Firebase Security Rules for Firestore.
- * @description This ruleset enforces a strict user-ownership model for barbershop data.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a strict user-ownership model for a barbershop management application.
  *
  * Data Structure:
- * All data is nested under /barbershops/{userId}, where {userId} is the UID of the authenticated user.
- * Each barbershop document contains subcollections for barbers, services, sales, and roles.
+ * All data is nested under `/barbershops/{userId}`, where `{userId}` is the UID of the user who owns the barbershop.
+ *   - `/barbershops/{userId}`: Contains the user's profile and barbershop settings.
+ *   - `/barbershops/{userId}/barbers/{barberId}`: Stores information about individual barbers.
+ *   - `/barbershops/{userId}/services/{serviceId}`: Stores the services offered by the barbershop.
+ *   - `/barbershops/{userId}/sales/{saleId}`: Stores sales transactions.
+ *   - `/barbershops/{userId}/roles/{roleId}`: Stores custom roles and permissions.
  *
  * Key Security Decisions:
- * - Users can only access data within their own barbershop document tree.
- * - Listing of roles is allowed only for the owner of the barbershop.
- * - All write operations require authentication and ownership validation.
+ * - User listing is disallowed.
+ * - All data access is restricted to the owner of the barbershop (the user with the matching UID).
+ *
+ * Denormalization for Authorization:
+ *  - The `Sale` entity requires `cashierId` which must match the authenticated user's UID to enforce that only the cashier creates the sale.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Root document for a user's barbershop.
+     * @description Allows the owner of a barbershop to manage their profile and settings.
      * @path /barbershops/{userId}
-     * @allow (create) User with UID 'userId' can create their own barbershop profile.
-     * @deny (create) User with UID 'otherUserId' cannot create a barbershop profile for 'userId'.
-     * @allow (get) User with UID 'userId' can get their own barbershop profile.
-     * @deny (get) User with UID 'otherUserId' cannot get the barbershop profile for 'userId'.
-     * @allow (update) User with UID 'userId' can update their own barbershop profile.
-     * @deny (update) User with UID 'otherUserId' cannot update the barbershop profile for 'userId'.
-     * @allow (delete) User with UID 'userId' can delete their own barbershop profile.
-     * @deny (delete) User with UID 'otherUserId' cannot delete the barbershop profile for 'userId'.
+     * @allow (create) User with UID 'user_abc' can create their profile at /barbershops/user_abc.
+     * @deny (create) User with UID 'user_def' cannot create a profile at /barbershops/user_abc.
+     * @allow (get) User with UID 'user_abc' can get their profile at /barbershops/user_abc.
+     * @allow (update) User with UID 'user_abc' can update their profile at /barbershops/user_abc.
+     * @allow (delete) User with UID 'user_abc' can delete their profile at /barbershops/user_abc.
+     * @deny (update) User with UID 'user_def' cannot update the profile at /barbershops/user_abc.
      * @principle Enforces document ownership for all operations.
      */
     match /barbershops/{userId} {
-      allow get: if true;
-      allow list: if false; // Listing all barbershops is not allowed.
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores the barbers belonging to a specific barbershop.
+     * @description Allows the owner of a barbershop to manage their barbers.
      * @path /barbershops/{userId}/barbers/{barberId}
-     * @allow (create) User with UID 'userId' can create a barber in their barbershop.
-     * @deny (create) User with UID 'otherUserId' cannot create a barber in 'userId' barbershop.
-     * @allow (get) User with UID 'userId' can get a barber in their barbershop.
-     * @deny (get) User with UID 'otherUserId' cannot get a barber in 'userId' barbershop.
-     * @allow (list) User with UID 'userId' can list barbers in their barbershop.
-     * @deny (list) User with UID 'otherUserId' cannot list barbers in 'userId' barbershop.
-     * @allow (update) User with UID 'userId' can update a barber in their barbershop.
-     * @deny (update) User with UID 'otherUserId' cannot update a barber in 'userId' barbershop.
-     * @allow (delete) User with UID 'userId' can delete a barber in their barbershop.
-     * @deny (delete) User with UID 'otherUserId' cannot delete a barber in 'userId' barbershop.
+     * @allow (create) User with UID 'user_abc' can create a barber at /barbershops/user_abc/barbers/barber_1.
+     * @deny (create) User with UID 'user_def' cannot create a barber at /barbershops/user_abc/barbers/barber_1.
+     * @allow (get) User with UID 'user_abc' can get a barber at /barbershops/user_abc/barbers/barber_1.
+     * @allow (list) User with UID 'user_abc' can list barbers at /barbershops/user_abc/barbers.
+     * @allow (update) User with UID 'user_abc' can update a barber at /barbershops/user_abc/barbers/barber_1.
+     * @allow (delete) User with UID 'user_abc' can delete a barber at /barbershops/user_abc/barbers/barber_1.
+     * @deny (update) User with UID 'user_def' cannot update the barber at /barbershops/user_abc/barbers/barber_1.
      * @principle Enforces document ownership for all operations.
      */
     match /barbershops/{userId}/barbers/{barberId} {
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores the services offered by a specific barbershop.
+     * @description Allows the owner of a barbershop to manage their services.
      * @path /barbershops/{userId}/services/{serviceId}
-     * @allow (create) User with UID 'userId' can create a service in their barbershop.
-     * @deny (create) User with UID 'otherUserId' cannot create a service in 'userId' barbershop.
-     * @allow (get) User with UID 'userId' can get a service in their barbershop.
-     * @deny (get) User with UID 'otherUserId' cannot get a service in 'userId' barbershop.
-     * @allow (list) User with UID 'userId' can list services in their barbershop.
-     * @deny (list) User with UID 'otherUserId' cannot list services in 'userId' barbershop.
-     * @allow (update) User with UID 'userId' can update a service in their barbershop.
-     * @deny (update) User with UID 'otherUserId' cannot update a service in 'userId' barbershop.
-     * @allow (delete) User with UID 'userId' can delete a service in their barbershop.
-     * @deny (delete) User with UID 'otherUserId' cannot delete a service in 'userId' barbershop.
+     * @allow (create) User with UID 'user_abc' can create a service at /barbershops/user_abc/services/service_1.
+     * @deny (create) User with UID 'user_def' cannot create a service at /barbershops/user_abc/services/service_1.
+     * @allow (get) User with UID 'user_abc' can get a service at /barbershops/user_abc/services/service_1.
+     * @allow (list) User with UID 'user_abc' can list services at /barbershops/user_abc/services.
+     * @allow (update) User with UID 'user_abc' can update a service at /barbershops/user_abc/services/service_1.
+     * @allow (delete) User with UID 'user_abc' can delete a service at /barbershops/user_abc/services/service_1.
+     * @deny (update) User with UID 'user_def' cannot update the service at /barbershops/user_abc/services/service_1.
      * @principle Enforces document ownership for all operations.
      */
     match /barbershops/{userId}/services/{serviceId} {
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores sales transactions for a specific barbershop.
+     * @description Allows the owner of a barbershop to manage their sales transactions.
      * @path /barbershops/{userId}/sales/{saleId}
-     * @allow (create) User with UID 'userId' can create a sale in their barbershop.
-     * @deny (create) User with UID 'otherUserId' cannot create a sale in 'userId' barbershop.
-     * @allow (get) User with UID 'userId' can get a sale in their barbershop.
-     * @deny (get) User with UID 'otherUserId' cannot get a sale in 'userId' barbershop.
-     * @allow (list) User with UID 'userId' can list sales in their barbershop.
-     * @deny (list) User with UID 'otherUserId' cannot list sales in 'userId' barbershop.
-     * @allow (update) User with UID 'userId' can update a sale in their barbershop.
-     * @deny (update) User with UID 'otherUserId' cannot update a sale in 'userId' barbershop.
-     * @allow (delete) User with UID 'userId' can delete a sale in their barbershop.
-     * @deny (delete) User with UID 'otherUserId' cannot delete a sale in 'userId' barbershop.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) User with UID 'user_abc' can create a sale at /barbershops/user_abc/sales/sale_1 if request.resource.data.cashierId == request.auth.uid.
+     * @deny (create) User with UID 'user_def' cannot create a sale at /barbershops/user_abc/sales/sale_1.
+     * @allow (get) User with UID 'user_abc' can get a sale at /barbershops/user_abc/sales/sale_1.
+     * @allow (list) User with UID 'user_abc' can list sales at /barbershops/user_abc/sales.
+     * @allow (update) User with UID 'user_abc' can update a sale at /barbershops/user_abc/sales/sale_1.
+     * @allow (delete) User with UID 'user_abc' can delete a sale at /barbershops/user_abc/sales/sale_1.
+     * @deny (update) User with UID 'user_def' cannot update the sale at /barbershops/user_abc/sales/sale_1.
+     * @principle Enforces document ownership for all operations and validates cashierId on create.
      */
     match /barbershops/{userId}/sales/{saleId} {
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.cashierId == request.auth.uid;
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores the custom roles and permissions for a specific barbershop.
+     * @description Allows the owner of a barbershop to manage their roles.
      * @path /barbershops/{userId}/roles/{roleId}
-     * @allow (create) User with UID 'userId' can create a role in their barbershop.
-     * @deny (create) User with UID 'otherUserId' cannot create a role in 'userId' barbershop.
-     * @allow (get) User with UID 'userId' can get a role in their barbershop.
-     * @deny (get) User with UID 'otherUserId' cannot get a role in 'userId' barbershop.
-     * @allow (list) User with UID 'userId' can list roles in their barbershop.
-     * @deny (list) User with UID 'otherUserId' cannot list roles in 'userId' barbershop.
-     * @allow (update) User with UID 'userId' can update a role in their barbershop.
-     * @deny (update) User with UID 'otherUserId' cannot update a role in 'userId' barbershop.
-     * @allow (delete) User with UID 'userId' can delete a role in their barbershop.
-     * @deny (delete) User with UID 'otherUserId' cannot delete a role in 'userId' barbershop.
+     * @allow (create) User with UID 'user_abc' can create a role at /barbershops/user_abc/roles/role_1.
+     * @deny (create) User with UID 'user_def' cannot create a role at /barbershops/user_abc/roles/role_1.
+     * @allow (get) User with UID 'user_abc' can get a role at /barbershops/user_abc/roles/role_1.
+     * @allow (list) User with UID 'user_abc' can list roles at /barbershops/user_abc/roles.
+     * @allow (update) User with UID 'user_abc' can update a role at /barbershops/user_abc/roles/role_1.
+     * @allow (delete) User with UID 'user_abc' can delete a role at /barbershops/user_abc/roles/role_1.
+     * @deny (update) User with UID 'user_def' cannot update the role at /barbershops/user_abc/roles/role_1.
      * @principle Enforces document ownership for all operations.
      */
     match /barbershops/{userId}/roles/{roleId} {
-      allow get: if isSignedIn() && isOwner(userId);
-      allow list: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isExistingOwner(userId);
-      allow delete: if isSignedIn() && isExistingOwner(userId);
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-        return isSignedIn() && isOwner(userId) && resource != null;
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
   }
 }

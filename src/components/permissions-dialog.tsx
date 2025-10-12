@@ -24,6 +24,7 @@ const menuItems = [
   { href: '/dashboard/servicios', label: 'Servicios' },
   { href: '/dashboard/caja', label: 'Caja' },
   { href: '/dashboard/inventario', label: 'Inventario' },
+  { href: '/dashboard/usuarios', label: 'Usuarios' },
   { href: '/dashboard/configuracion', label: 'Configuración' },
 ]
 

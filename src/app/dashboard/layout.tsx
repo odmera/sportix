@@ -12,6 +12,7 @@ import {
   Scissors,
   Settings,
   Users,
+  Building,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -42,6 +43,7 @@ const menuItems = [
   { href: '/dashboard/servicios', label: 'Servicios', icon: Scissors },
   { href: '/dashboard/caja', label: 'Caja', icon: Banknote },
   { href: '/dashboard/inventario', label: 'Inventario', icon: Boxes },
+  { href: '/dashboard/usuarios', label: 'Usuarios', icon: Building },
   { href: '/dashboard/configuracion', label: 'Configuración', icon: Settings },
 ]
 

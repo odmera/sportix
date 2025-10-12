@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -27,10 +28,40 @@
         "name"
       ]
     },
+    "User": {
+      "title": "User",
+      "type": "object",
+      "description": "Represents an employee user with access to the system.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email for login, matches Firebase Auth.",
+          "format": "email"
+        },
+        "roleId": {
+          "type": "string",
+          "description": "Reference to the Role document that defines user permissions."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The UID of the barbershop owner this user belongs to."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "roleId",
+        "ownerId"
+      ]
+    },
     "Barber": {
       "title": "Barber",
       "type": "object",
-      "description": "Represents a barber who provides services within a specific barbershop.",
+      "description": "Represents a barber who provides services within a specific barbershop. This is for contact info, not login.",
       "properties": {
         "firstName": {
           "type": "string",
@@ -169,6 +200,12 @@
           "$ref": "#/entities/Role"
         },
         "description": "Stores the custom roles and permissions for a specific barbershop."
+      },
+      "/barbershops/{userId}/users/{employeeId}": {
+        "schema": {
+          "$ref": "#/entities/User"
+        },
+        "description": "Stores employee users who have login access for a specific barbershop."
       }
     }
   }
