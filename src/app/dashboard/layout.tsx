@@ -65,18 +65,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <SidebarMenu>
             {menuItems.map((item) => (
               <SidebarMenuItem key={item.href}>
-                <Link href={item.href} legacyBehavior passHref>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    tooltip={item.label}
-                  >
-                    <a>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </Link>
+                <SidebarMenuButton
+                  as={Link}
+                  href={item.href}
+                  isActive={pathname === item.href}
+                  tooltip={item.label}
+                >
+                  <item.icon />
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
@@ -94,11 +91,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
              <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Link href="/">
-                    <Button variant="ghost" size="icon" className="ml-auto">
+                  <Button asChild variant="ghost" size="icon" className="ml-auto">
+                    <Link href="/">
                       <LogOut className="h-4 w-4" />
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>Cerrar Sesión</p>
