@@ -117,80 +117,32 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/barbershops/{barbershopId}",
-        "definition": {
-          "schema": {
-            "$ref": "#/entities/Barbershop"
-          },
-          "description": "Stores high-level information about a single barbershop. The {barbershopId} will be the UID of the user who owns it.",
-          "params": [
-            {
-              "name": "barbershopId",
-              "description": "Corresponds to the UID of the barbershop owner."
-            }
-          ]
-        }
+    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data is siloed under their own barbershop document. Subcollections for `barbers`, `services`, and `sales` are nested under each barbershop, ensuring that all data is clearly scoped and security rules can be easily applied to protect one user's data from another.",
+    "structure": {
+      "/barbershops/{barbershopId}": {
+        "schema": {
+          "$ref": "#/entities/Barbershop"
+        },
+        "description": "Stores high-level information about a single barbershop. The {barbershopId} will be the UID of the user who owns it."
       },
-      {
-        "path": "/barbershops/{barbershopId}/barbers/{barberId}",
-        "definition": {
-          "schema": {
-            "$ref": "#/entities/Barber"
-          },
-          "description": "Stores the barbers belonging to a specific barbershop.",
-          "params": [
-            {
-              "name": "barbershopId",
-              "description": "The ID of the parent barbershop."
-            },
-            {
-              "name": "barberId",
-              "description": "Unique identifier for the barber."
-            }
-          ]
-        }
+      "/barbershops/{barbershopId}/barbers/{barberId}": {
+        "schema": {
+          "$ref": "#/entities/Barber"
+        },
+        "description": "Stores the barbers belonging to a specific barbershop."
       },
-      {
-        "path": "/barbershops/{barbershopId}/services/{serviceId}",
-        "definition": {
-          "schema": {
-            "$ref": "#/entities/Service"
-          },
-          "description": "Stores the services offered by a specific barbershop.",
-          "params": [
-            {
-              "name": "barbershopId",
-              "description": "The ID of the parent barbershop."
-            },
-            {
-              "name": "serviceId",
-              "description": "Unique identifier for the service."
-            }
-          ]
-        }
+      "/barbershops/{barbershopId}/services/{serviceId}": {
+        "schema": {
+          "$ref": "#/entities/Service"
+        },
+        "description": "Stores the services offered by a specific barbershop."
       },
-      {
-        "path": "/barbershops/{barbershopId}/sales/{saleId}",
-        "definition": {
-          "schema": {
-            "$ref": "#/entities/Sale"
-          },
-          "description": "Stores sales transactions for a specific barbershop.",
-          "params": [
-            {
-              "name": "barbershopId",
-              "description": "The ID of the parent barbershop."
-            },
-            {
-              "name": "saleId",
-              "description": "Unique identifier for the sale."
-            }
-          ]
-        }
+      "/barbershops/{barbershopId}/sales/{saleId}": {
+        "schema": {
+          "$ref": "#/entities/Sale"
+        },
+        "description": "Stores sales transactions for a specific barbershop."
       }
-    ],
-    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data is siloed under their own barbershop document. Subcollections for `barbers`, `services`, and `sales` are nested under each barbershop, ensuring that all data is clearly scoped and security rules can be easily applied to protect one user's data from another."
+    }
   }
 }
