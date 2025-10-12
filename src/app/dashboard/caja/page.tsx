@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -32,9 +33,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
-import { collection, serverTimestamp, query, where, orderBy, Timestamp } from "firebase/firestore"
-import { format, startOfDay, endOfDay } from "date-fns"
+import { barberos, services as initialServices, recentTransactions as initialTransactions } from "@/lib/placeholder-data"
+import { format } from "date-fns"
 
 
 const walkInFormSchema = z.object({
@@ -45,28 +45,10 @@ const walkInFormSchema = z.object({
 
 export default function CajaPage() {
   const { toast } = useToast()
-  const firestore = useFirestore()
-  const { user } = useUser()
-
-  const barbersCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null, [user, firestore])
-  const { data: barbers } = useCollection(barbersCollection)
-
-  const servicesCollection = useMemoFirebase(() => user ? collection(firestore, `barbershops/${user.uid}/services`) : null, [user, firestore])
-  const { data: services } = useCollection(servicesCollection)
-
-  const salesQuery = useMemoFirebase(() => {
-    if (!user) return null;
-    const salesCollection = collection(firestore, `barbershops/${user.uid}/sales`);
-    const todayStart = startOfDay(new Date());
-    const todayEnd = endOfDay(new Date());
-    return query(
-      salesCollection,
-      where('dateTime', '>=', Timestamp.fromDate(todayStart)),
-      where('dateTime', '<=', Timestamp.fromDate(todayEnd)),
-      orderBy('dateTime', 'desc')
-    );
-  }, [user, firestore]);
-  const { data: recentTransactions, isLoading } = useCollection(salesQuery);
+  
+  const [services] = useState(initialServices);
+  const [recentTransactions] = useState(initialTransactions);
+  const isLoading = false;
   
   const form = useForm<z.infer<typeof walkInFormSchema>>({
     resolver: zodResolver(walkInFormSchema),
@@ -78,27 +60,15 @@ export default function CajaPage() {
   })
 
   function onSubmit(values: z.infer<typeof walkInFormSchema>) {
-    if (!user) return
-
-    const salesCollection = collection(firestore, `barbershops/${user.uid}/sales`);
-
-    const saleData = {
-      ...values,
-      cashierId: user.uid,
-      dateTime: serverTimestamp()
-    }
-
-    addDocumentNonBlocking(salesCollection, saleData)
-    
     toast({
-      title: "Venta Registrada",
+      title: "Venta Registrada (Demo)",
       description: `Se ha registrado una venta de $${values.amount.toFixed(2)}.`,
     })
     form.reset({ barberId: '', serviceId: '', amount: 0 });
   }
 
   const getBarberName = (barberId: string) => {
-    const barber = barbers?.find(b => b.id === barberId)
+    const barber = barberos.find(b => b.id === barberId)
     return barber ? `${barber.firstName} ${barber.lastName}` : 'N/A'
   }
 
@@ -133,7 +103,7 @@ export default function CajaPage() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {barbers?.map(barber => (
+                          {barberos?.map(barber => (
                             <SelectItem key={barber.id} value={barber.id}>
                               {barber.firstName} {barber.lastName}
                             </SelectItem>
@@ -219,7 +189,7 @@ export default function CajaPage() {
                   <TableBody>
                     {recentTransactions?.map((tx) => (
                       <TableRow key={tx.id}>
-                        <TableCell>{tx.dateTime ? format(tx.dateTime.toDate(), 'HH:mm') : '...'}</TableCell>
+                        <TableCell>{tx.dateTime ? format(new Date(tx.dateTime), 'HH:mm') : '...'}</TableCell>
                         <TableCell className="font-medium">{getBarberName(tx.barberId)}</TableCell>
                         <TableCell>
                           <Badge variant="secondary">{getServiceName(tx.serviceId)}</Badge>

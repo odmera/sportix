@@ -56,3 +56,23 @@ export const lowStockItems = [
   { name: 'Aceite para barba', stock: 3 },
   { name: 'Tónico capilar', stock: 8 },
 ];
+
+export const barberos = [
+  { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333' },
+  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666' },
+  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999' },
+];
+
+export const services = [
+    { id: '1', name: 'Corte de Caballero', price: 20.00 },
+    { id: '2', name: 'Afeitado Clásico', price: 15.00 },
+    { id: '3', name: 'Corte y Barba', price: 30.00 },
+    { id: '4', name: 'Tinte de Cabello', price: 40.00 },
+    { id: '5', name: 'Tratamiento Facial', price: 25.00 },
+];
+
+export const recentTransactions = [
+    { id: 'tx1', dateTime: new Date().toISOString(), barberId: '1', serviceId: '1', amount: 20.00 },
+    { id: 'tx2', dateTime: new Date().toISOString(), barberId: '2', serviceId: '2', amount: 15.00 },
+    { id: 'tx3', dateTime: new Date().toISOString(), barberId: '1', serviceId: '3', amount: 30.00 },
+];

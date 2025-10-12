@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { useMemo } from "react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -17,8 +17,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
-import { collection } from "firebase/firestore"
 import {
   Table,
   TableBody,
@@ -28,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { barberos as initialBarbers } from "@/lib/placeholder-data"
 
 const barberFormSchema = z.object({
   firstName: z.string().min(2, {
@@ -44,13 +43,8 @@ const barberFormSchema = z.object({
 
 export default function BarberosPage() {
   const { toast } = useToast()
-  const firestore = useFirestore()
-  const { user } = useUser()
-
-  const barbersCollection = useMemoFirebase(() =>
-    user ? collection(firestore, `barbershops/${user.uid}/barbers`) : null
-  , [user, firestore]);
-  const { data: barbers, isLoading } = useCollection(barbersCollection);
+  const [barbers, setBarbers] = useState(initialBarbers)
+  const isLoading = false;
   
   const form = useForm<z.infer<typeof barberFormSchema>>({
     resolver: zodResolver(barberFormSchema),
@@ -63,13 +57,9 @@ export default function BarberosPage() {
   })
 
   function onSubmit(values: z.infer<typeof barberFormSchema>) {
-    if (!barbersCollection) return;
-    
-    addDocumentNonBlocking(barbersCollection, values);
-    
     toast({
-      title: "Barbero Registrado",
-      description: `${values.firstName} ${values.lastName} ha sido añadido a tu equipo.`,
+      title: "Función no conectada",
+      description: `En un app real, ${values.firstName} sería añadido a la base de datos.`,
     })
     form.reset();
   }

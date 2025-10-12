@@ -3,6 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -25,8 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
-import { collection } from "firebase/firestore"
+import { services as initialServices } from "@/lib/placeholder-data"
 
 const serviceFormSchema = z.object({
   name: z.string().min(3, {
@@ -39,13 +39,8 @@ const serviceFormSchema = z.object({
 
 export default function ServiciosPage() {
   const { toast } = useToast()
-  const firestore = useFirestore()
-  const { user } = useUser()
-  
-  const servicesCollection = useMemoFirebase(() => 
-    user ? collection(firestore, `barbershops/${user.uid}/services`) : null
-  , [user, firestore]);
-  const { data: services, isLoading } = useCollection(servicesCollection)
+  const [services, setServices] = useState(initialServices);
+  const isLoading = false;
 
   const form = useForm<z.infer<typeof serviceFormSchema>>({
     resolver: zodResolver(serviceFormSchema),
@@ -56,20 +51,16 @@ export default function ServiciosPage() {
   })
 
   function onSubmit(values: z.infer<typeof serviceFormSchema>) {
-    if (!servicesCollection) return
-
-    addDocumentNonBlocking(servicesCollection, values)
-    
     toast({
-      title: "Servicio Añadido",
-      description: `El servicio "${values.name}" ha sido agregado.`,
+      title: "Función no conectada",
+      description: `En una app real, el servicio "${values.name}" sería añadido a la base de datos.`,
     })
     form.reset()
   }
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
-      <div className="md:col-span-1">
+      <div className="md-col-span-1">
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Añadir Nuevo Servicio</CardTitle>
