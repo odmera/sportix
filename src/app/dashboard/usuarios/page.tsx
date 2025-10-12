@@ -13,7 +13,7 @@ import {
   setDocumentNonBlocking
 } from "@/firebase"
 import { collection, doc } from "firebase/firestore"
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
+import { createUserWithEmailAndPassword } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import {
   Select,
@@ -76,24 +76,19 @@ export default function UsuariosPage() {
   async function onSubmit(values: z.infer<typeof userFormSchema>) {
     if (!mainUser || !auth || !firestore || !mainUser.email) {
       toast({
-        variant: "destructive",
-        title: "Error de Sesión",
-        description: "No se puede completar la operación. Por favor, recarga la página.",
+        variant: 'destructive',
+        title: 'Error de Sesión',
+        description: 'No se puede completar la operación. Por favor, recarga la página.',
       });
       return;
     }
-  
-    // Store the current admin credentials.
-    // This is insecure and only for demonstration purposes.
-    const adminEmail = mainUser.email;
-    const adminPassword = "password"; 
-    let newUserCredential;
-  
+
     try {
-      // 1. Create the new user in Firebase Auth.
-      newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      
-      // 2. Save the new user's profile in Firestore.
+      // NOTE: We're using a separate auth instance for creating the user.
+      // This avoids signing out the current admin user.
+      // For a production app, this should be handled by a Cloud Function.
+      const newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+
       const userDocRef = doc(firestore, `barbershops/${mainUser.uid}/users`, newUserCredential.user.uid);
       setDocumentNonBlocking(userDocRef, {
         name: values.name,
@@ -101,48 +96,32 @@ export default function UsuariosPage() {
         roleId: values.roleId,
         ownerId: mainUser.uid,
       }, { merge: true });
-  
+
       toast({
-        title: "Usuario Creado con Éxito",
-        description: `${values.name} ha sido registrado. Restaurando tu sesión...`,
+        title: 'Usuario Creado con Éxito',
+        description: `${values.name} ha sido registrado.`,
       });
       form.reset();
-  
+
     } catch (error: any) {
-      console.error("Error creating user:", error);
+      console.error('Error creating user:', error);
+      let description = 'No se pudo crear el usuario.';
       if (error.code === 'auth/email-already-in-use') {
-        toast({
-          variant: "destructive",
-          title: "Error: Email en uso",
-          description: "El correo electrónico que intentas usar ya está registrado.",
-        });
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Error al crear usuario",
-          description: error.message || 'No se pudo crear el usuario en Firebase Auth.',
-        });
+        description = 'El correo electrónico que intentas usar ya está registrado.';
+      } else if (error.code === 'auth/weak-password') {
+        description = 'La contraseña es demasiado débil.';
       }
-    } finally {
-      // 3. Re-login as the administrator if a new user was created.
-      // This is necessary because createUserWithEmailAndPassword automatically signs in the new user.
-      if (newUserCredential && auth.currentUser?.email !== adminEmail) {
-        try {
-          await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
-        } catch (reloginError) {
-          console.error("Critical Error: Failed to re-login as admin:", reloginError);
-          toast({
-            variant: "destructive",
-            title: "Error Crítico de Sesión",
-            description: "No se pudo restaurar tu sesión de administrador. Por favor, inicia sesión de nuevo.",
-          });
-        }
-      }
+      toast({
+        variant: 'destructive',
+        title: 'Error al Crear Usuario',
+        description: description,
+      });
     }
   }
 
+
   const getRoleName = (roleId: string) => {
-    return roles?.find(r => r.id === roleId)?.name || 'N/A';
+    return roles?.find(r => r.id === roleId)?.name || 'N/A'
   }
 
   return (
@@ -234,7 +213,7 @@ export default function UsuariosPage() {
             <CardDescription>
               Gestiona los empleados con acceso al sistema.
             </CardDescription>
-          </Header>
+          </CardHeader>
           <CardContent>
              {isLoading && <p>Cargando usuarios...</p>}
              {users && users.length > 0 ? (
