@@ -109,6 +109,27 @@
         "dateTime",
         "cashierId"
       ]
+    },
+    "Role": {
+      "title": "Role",
+      "type": "object",
+      "description": "Represents a user role within a barbershop, defining their permissions.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the role (e.g., 'Cajero', 'Administrador')."
+        },
+        "permissions": {
+          "type": "array",
+          "description": "A list of menu routes accessible to this role.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ]
     }
   },
   "auth": {
@@ -117,7 +138,7 @@
     ]
   },
   "firestore": {
-    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data (barbers, services, sales) is siloed within nested subcollections under their own barbershop document. Security rules can then easily enforce that a user can only access data within their own document tree.",
+    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data (barbers, services, sales, roles) is siloed within nested subcollections under their own barbershop document. Security rules can then easily enforce that a user can only access data within their own document tree.",
     "structure": {
       "/barbershops/{userId}": {
         "schema": {
@@ -142,6 +163,12 @@
           "$ref": "#/entities/Sale"
         },
         "description": "Stores sales transactions for a specific barbershop."
+      },
+      "/barbershops/{userId}/roles/{roleId}": {
+        "schema": {
+          "$ref": "#/entities/Role"
+        },
+        "description": "Stores the custom roles and permissions for a specific barbershop."
       }
     }
   }

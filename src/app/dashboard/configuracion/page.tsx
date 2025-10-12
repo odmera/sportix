@@ -1,13 +1,18 @@
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import Image from 'next/image';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -18,23 +23,45 @@ const colors = [
   { name: 'Forest', value: '120 39% 40%' },
 ]
 
+const roleFormSchema = z.object({
+  name: z.string().min(3, {
+    message: "El nombre del rol debe tener al menos 3 caracteres.",
+  }),
+})
+
 export default function ConfiguracionPage() {
   const { toast } = useToast()
+  const firestore = useFirestore()
+  const { user } = useUser()
+
   const [logo, setLogo] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%');
 
-  useEffect(() => {
-    const savedLogo = localStorage.getItem('barberia-logo');
-    const savedColor = localStorage.getItem('barberia-accent-color');
-    if (savedLogo) {
-      setLogo(savedLogo);
-    }
-    if (savedColor) {
-      setAccentColor(savedColor);
-      document.documentElement.style.setProperty('--accent', savedColor);
-    }
-  }, []);
+  const rolesCollection = useMemoFirebase(() =>
+    user ? collection(firestore, `barbershops/${user.uid}/roles`) : null
+  , [user, firestore]);
+  const { data: roles, isLoading: isLoadingRoles } = useCollection(rolesCollection);
+
+  const roleForm = useForm<z.infer<typeof roleFormSchema>>({
+    resolver: zodResolver(roleFormSchema),
+    defaultValues: {
+      name: "",
+    },
+  })
+
+  // TODO: Connect to Firestore
+  // useEffect(() => {
+  //   const savedLogo = localStorage.getItem('barberia-logo');
+  //   const savedColor = localStorage.getItem('barberia-accent-color');
+  //   if (savedLogo) {
+  //     setLogo(savedLogo);
+  //   }
+  //   if (savedColor) {
+  //     setAccentColor(savedColor);
+  //     document.documentElement.style.setProperty('--accent', savedColor);
+  //   }
+  // }, []);
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files[0]) {
@@ -54,15 +81,27 @@ export default function ConfiguracionPage() {
   }
 
   const handleSaveChanges = () => {
-    if (logo) {
-      localStorage.setItem('barberia-logo', logo);
-    }
-    localStorage.setItem('barberia-accent-color', accentColor);
+    // if (logo) {
+    //   localStorage.setItem('barberia-logo', logo);
+    // }
+    // localStorage.setItem('barberia-accent-color', accentColor);
     toast({
       title: "Configuración Guardada",
       description: "Tus cambios de personalización han sido guardados.",
     });
   };
+
+  function onRoleSubmit(values: z.infer<typeof roleFormSchema>) {
+    if (!rolesCollection) return;
+
+    addDocumentNonBlocking(rolesCollection, values);
+    
+    toast({
+      title: "Rol Creado",
+      description: `El rol "${values.name}" ha sido creado.`,
+    })
+    roleForm.reset();
+  }
 
 
   return (
@@ -86,7 +125,7 @@ export default function ConfiguracionPage() {
                     <Button variant="outline" size="sm" onClick={() => {
                         setLogo(null);
                         setLogoFile(null);
-                        localStorage.removeItem('barberia-logo');
+                        // localStorage.removeItem('barberia-logo');
                     }}>
                         Quitar logo
                     </Button>
@@ -122,6 +161,56 @@ export default function ConfiguracionPage() {
             </div>
         </CardContent>
       </Card>
+
+       <Card className="md:col-span-2">
+        <CardHeader>
+          <CardTitle className="font-headline">Roles y Permisos</CardTitle>
+          <CardDescription>
+            Crea roles para tu equipo y asigna permisos a cada uno.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+           <div>
+             <h3 className="font-medium mb-4">Crear Nuevo Rol</h3>
+              <form onSubmit={roleForm.handleSubmit(onRoleSubmit)} className="space-y-4">
+                 <Input 
+                   {...roleForm.register("name")}
+                   placeholder="Ej: Cajero, Gerente"
+                 />
+                 {roleForm.formState.errors.name && <p className="text-sm text-destructive">{roleForm.formState.errors.name.message}</p>}
+                 <Button type="submit" className="w-full">Crear Rol</Button>
+               </form>
+           </div>
+           <div>
+              <h3 className="font-medium mb-4">Roles Existentes</h3>
+               {isLoadingRoles ? (
+                <p>Cargando roles...</p>
+              ) : roles && roles.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Nombre del Rol</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {roles.map((role) => (
+                      <TableRow key={role.id}>
+                        <TableCell>{role.name}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="outline" size="sm" disabled>Editar Permisos</Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center p-4 border-2 border-dashed rounded-lg">No hay roles creados.</p>
+              )}
+           </div>
+        </CardContent>
+      </Card>
+
       <div className="md:col-span-2 flex justify-end">
          <Button onClick={handleSaveChanges}>Guardar Cambios</Button>
       </div>
