@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "Barbershop": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Barbershop",
+      "type": "object",
+      "description": "Represents a barbershop in the system. Each user will be attached to a Barbershop.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Barbershop entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the barbershop."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "URL of the barbershop's logo.",
+          "format": "uri"
+        },
+        "primaryColor": {
+          "type": "string",
+          "description": "The primary color used for branding in the Barbershop (e.g., for UI)."
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "The accent color used for branding in the Barbershop (e.g., for UI)."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user (barber, cashier, or administrator) of the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "barbershopId": {
+          "type": "string",
+          "description": "Reference to Barbershop. (Relationship: Barbershop 1:N User)"
+        },
+        "username": {
+          "type": "string",
+          "description": "Username for login."
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (barber, cashier, administrator).",
+          "format": "string"
+        }
+      },
+      "required": [
+        "id",
+        "barbershopId",
+        "username",
+        "role"
+      ]
+    },
+    "Appointment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Appointment",
+      "type": "object",
+      "description": "Represents a scheduled appointment for a client.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Appointment entity."
+        },
+        "barbershopId": {
+          "type": "string",
+          "description": "Reference to Barbershop. (Relationship: Barbershop 1:N Appointment)"
+        },
+        "barberId": {
+          "type": "string",
+          "description": "Reference to User (Barber). (Relationship: User 1:N Appointment)"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Date and time the appointment is scheduled to begin.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "Date and time the appointment is scheduled to end.",
+          "format": "date-time"
+        },
+        "serviceIds": {
+          "type": "array",
+          "description": "References to Services. (Relationship: Service N:N Appointment)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "barbershopId",
+        "barberId",
+        "startTime",
+        "endTime"
+      ]
+    },
+    "Service": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Service",
+      "type": "object",
+      "description": "Represents a service offered by the barbershop.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Service entity."
+        },
+        "barbershopId": {
+          "type": "string",
+          "description": "Reference to Barbershop. (Relationship: Barbershop 1:N Service)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the service."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the service."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the service."
+        }
+      },
+      "required": [
+        "id",
+        "barbershopId",
+        "name",
+        "price"
+      ]
+    },
+    "InventoryItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryItem",
+      "type": "object",
+      "description": "Represents an item in the barbershop's inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InventoryItem entity."
+        },
+        "barbershopId": {
+          "type": "string",
+          "description": "Reference to Barbershop. (Relationship: Barbershop 1:N InventoryItem)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the inventory item."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Current quantity of the item in stock."
+        },
+        "unitCost": {
+          "type": "number",
+          "description": "The cost per unit."
+        }
+      },
+      "required": [
+        "id",
+        "barbershopId",
+        "name",
+        "quantity"
+      ]
+    },
+    "Sale": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Sale",
+      "type": "object",
+      "description": "Represents a sale transaction.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Sale entity."
+        },
+        "barbershopId": {
+          "type": "string",
+          "description": "Reference to Barbershop. (Relationship: Barbershop 1:N Sale)"
+        },
+        "cashierId": {
+          "type": "string",
+          "description": "Reference to User (Cashier). (Relationship: User 1:N Sale)"
+        },
+        "dateTime": {
+          "type": "string",
+          "description": "Date and time of the sale.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total amount of the sale."
+        },
+        "serviceIds": {
+          "type": "array",
+          "description": "References to Services included in the sale. (Relationship: Sale 1:N Service)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "barbershopId",
+        "cashierId",
+        "dateTime",
+        "totalAmount"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/barbershops/{barbershopId}",
+        "definition": {
+          "entityName": "Barbershop",
+          "schema": {
+            "$ref": "#/backend/entities/Barbershop"
+          },
+          "description": "Stores barbershop information.",
+          "params": [
+            {
+              "name": "barbershopId",
+              "description": "Unique identifier for the barbershop."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/barbershops/{barbershopId}/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user information. Includes denormalized 'barbershopId' for authorization independence.",
+          "params": [
+            {
+              "name": "barbershopId",
+              "description": "Unique identifier for the barbershop."
+            },
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/barbershops/{barbershopId}/services/{serviceId}",
+        "definition": {
+          "entityName": "Service",
+          "schema": {
+            "$ref": "#/backend/entities/Service"
+          },
+          "description": "Stores services offered by the barbershop. Includes denormalized 'barbershopId' for authorization independence.",
+          "params": [
+            {
+              "name": "barbershopId",
+              "description": "Unique identifier for the barbershop."
+            },
+            {
+              "name": "serviceId",
+              "description": "Unique identifier for the service."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/barbershops/{barbershopId}/appointments/{appointmentId}",
+        "definition": {
+          "entityName": "Appointment",
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
+          "description": "Stores appointments for the barbershop. Includes denormalized 'barbershopId' and 'barberId' for authorization independence.",
+          "params": [
+            {
+              "name": "barbershopId",
+              "description": "Unique identifier for the barbershop."
+            },
+            {
+              "name": "appointmentId",
+              "description": "Unique identifier for the appointment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/barbershops/{barbershopId}/inventory/{inventoryItemId}",
+        "definition": {
+          "entityName": "InventoryItem",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryItem"
+          },
+          "description": "Stores inventory items for the barbershop. Includes denormalized 'barbershopId' for authorization independence.",
+          "params": [
+            {
+              "name": "barbershopId",
+              "description": "Unique identifier for the barbershop."
+            },
+            {
+              "name": "inventoryItemId",
+              "description": "Unique identifier for the inventory item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/barbershops/{barbershopId}/sales/{saleId}",
+        "definition": {
+          "entityName": "Sale",
+          "schema": {
+            "$ref": "#/backend/entities/Sale"
+          },
+          "description": "Stores sales transactions for the barbershop. Includes denormalized 'barbershopId' and 'cashierId' for authorization independence.",
+          "params": [
+            {
+              "name": "barbershopId",
+              "description": "Unique identifier for the barbershop."
+            },
+            {
+              "name": "saleId",
+              "description": "Unique identifier for the sale."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the Barbería Suite application, focusing on secure access control, scalability, and ease of maintenance. The key principle is Authorization Independence, achieved through denormalization. This eliminates the need for `get()` calls in security rules, which simplifies the rules and makes operations atomic.\n\n**Authentication:** Firebase Authentication handles user authentication with email/password and anonymous sign-in.\n\n**Role-Based Access Control:** Roles are stored in the `users` collection, and security rules use `request.auth.uid` to enforce access control based on the user's role and the data they are trying to access. Each barbershop has its own space.\n\n**Data Structure Explanation:**\n\n*   `/barbershops/{barbershopId}`: Stores barbershop details. Each barbershop is isolated from others.\n*   `/barbershops/{barbershopId}/users/{userId}`: Stores user details, including their role within the barbershop. The `barbershopId` is denormalized into the user document.\n*   `/barbershops/{barbershopId}/services/{serviceId}`: Stores services offered by the barbershop. The `barbershopId` is present in each service document, ensuring authorization independence.\n*   `/barbershops/{barbershopId}/appointments/{appointmentId}`: Stores appointments for the barbershop. The `barbershopId` and `barberId` are denormalized into each appointment document.\n*   `/barbershops/{barbershopId}/inventory/{inventoryItemId}`: Stores inventory items for the barbershop. The `barbershopId` is denormalized into each inventory item.\n*   `/barbershops/{barbershopId}/sales/{saleId}`: Stores sales transactions for the barbershop. The `barbershopId` and `cashierId` are denormalized into each sale document.\n\n**Authorization Independence (Denormalization):** The `barbershopId` is included in every document within a barbershop's subcollections (users, services, appointments, inventory, sales). This allows security rules to verify that the user has access to the barbershop's data without needing to perform additional reads. For example, when creating a new service, the security rules can directly check if the user has permission to write to the `/barbershops/{barbershopId}/services` collection based on their role within that barbershop.\n\n**QAPs (Rules are not Filters):**\n\nThe structure supports secure `list` operations because each collection contains homogeneous data with the same security requirements. For example, listing services for a barbershop only requires checking if the user has access to that barbershop.\n\n**Invariants:**\n\nThe structure supports the integrity of ownership. The `barbershopId` links all data to a specific barbershop. Timestamps (e.g., in `Sale`) can be enforced using security rules to prevent modification of historical data. Denormalized data (e.g., `barbershopId` in subcollections) is enforced by security rules on create and update operations.\n\nThis design ensures that security rules are simple, efficient, and easy to debug, while also providing a scalable and maintainable data structure for the Barbería Suite application."
+  }
+}
