@@ -12,8 +12,6 @@ import {
   useMemoFirebase
 } from "@/firebase"
 import { collection, doc, setDoc } from "firebase/firestore"
-import { createUserWithEmailAndPassword } from "firebase/auth"
-import { useAuth } from "@/firebase"
 import { useToast } from "@/hooks/use-toast"
 import {
   Select,
@@ -53,7 +51,6 @@ const userFormSchema = z.object({
 export default function UsuariosPage() {
   const { toast } = useToast()
   const firestore = useFirestore()
-  const auth = useAuth()
   const { user: mainUser } = useUser()
 
   const rolesCollection = useMemoFirebase(() => 
@@ -73,22 +70,17 @@ export default function UsuariosPage() {
     defaultValues: { name: "", email: "", password: "", roleId: "" },
   })
 
+  // IMPORTANT: Creating users on the client-side like this is not secure for production.
+  // This should be converted to a server-side action (e.g., a Firebase Function)
+  // that securely creates the user in Auth and their profile in Firestore.
+  // For this MVP, we will just save the user data to Firestore.
   async function onSubmit(values: z.infer<typeof userFormSchema>) {
-    if (!mainUser) return
+    if (!mainUser || !usersCollection) return
 
     try {
-      // This needs a secondary auth instance, we can't create users with the main one
-      // This is a simplified approach for the MVP. In production, this would be a server-side action.
-      const tempApp = initializeFirebase()
-      const tempAuth = tempApp.auth
-      const userCredential = await createUserWithEmailAndPassword(tempAuth, values.email, values.password)
-      const newUserId = userCredential.user.uid
-
-      const usersCollection = collection(firestore, `barbershops/${mainUser.uid}/users`)
-
-      // Save user details in Firestore
-      const userDocRef = doc(usersCollection, newUserId)
-      await setDoc(userDocRef, {
+       // Just save user details in Firestore for now.
+       // The actual Auth user creation would happen on the server.
+      await addDocumentNonBlocking(usersCollection, {
         name: values.name,
         email: values.email,
         roleId: values.roleId,
@@ -96,18 +88,16 @@ export default function UsuariosPage() {
       })
 
       toast({
-        title: "Usuario Creado",
-        description: `El usuario ${values.name} ha sido creado y puede iniciar sesión.`,
+        title: "Usuario Registrado",
+        description: `Los datos de ${values.name} han sido guardados. La creación de la cuenta de login se hará en un paso posterior.`,
       })
       form.reset()
     } catch (error: any) {
-      console.error("Error creating user:", error)
+      console.error("Error creating user entry:", error)
       toast({
         variant: "destructive",
-        title: "Error al crear usuario",
-        description: error.message === 'Firebase: Error (auth/email-already-in-use).' 
-          ? 'El correo electrónico ya está en uso.' 
-          : 'No se pudo crear el usuario.',
+        title: "Error al registrar usuario",
+        description: 'No se pudo guardar los datos del usuario.',
       })
     }
   }
@@ -115,10 +105,6 @@ export default function UsuariosPage() {
   const getRoleName = (roleId: string) => {
     return roles?.find(r => r.id === roleId)?.name || 'N/A'
   }
-
-  // Need to import this to avoid build errors
-  const { initializeFirebase } = require('@/firebase');
-
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -164,7 +150,7 @@ export default function UsuariosPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Contraseña</FormLabel>
+                      <FormLabel>Contraseña Temporal</FormLabel>
                       <FormControl>
                         <Input type="password" placeholder="••••••••" {...field} />
                       </FormControl>
