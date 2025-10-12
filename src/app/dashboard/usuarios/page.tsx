@@ -13,7 +13,7 @@ import {
   setDocumentNonBlocking
 } from "@/firebase"
 import { collection, doc } from "firebase/firestore"
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth"
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
 import { useToast } from "@/hooks/use-toast"
 import {
   Select,
@@ -83,19 +83,19 @@ export default function UsuariosPage() {
       });
       return;
     }
-
+  
     const adminEmail = mainUser.email;
     const adminPassword = values.adminPassword;
-
+  
     try {
       // 1. Create the new user. This signs in the new user automatically.
       const newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const newUserId = newUserCredential.user.uid;
-
+  
       // 2. IMPORTANT: Sign back in as the admin user.
       await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
-
-      // 3. Now, with admin privileges restored, write the new user's document to Firestore.
+  
+      // 3. Now, with admin privileges restored, write the new user's document to the specific barbershop.
       const userDocRef = doc(firestore, `barbershops/${mainUser.uid}/users`, newUserId);
       setDocumentNonBlocking(userDocRef, {
         name: values.name,
@@ -104,12 +104,20 @@ export default function UsuariosPage() {
         ownerId: mainUser.uid,
       }, { merge: true });
 
+      // 4. Create a document in the global 'users' lookup collection.
+      const userLookupDocRef = doc(firestore, 'users', newUserId);
+      setDocumentNonBlocking(userLookupDocRef, {
+        ownerId: mainUser.uid,
+        email: values.email,
+      }, { merge: true });
+
+  
       toast({
         title: 'Usuario Creado con Éxito',
         description: `${values.name} ha sido registrado.`,
       });
       form.reset();
-
+  
     } catch (error: any) {
       console.error('Error creating user:', error);
       let description = 'No se pudo crear el usuario.';
@@ -122,13 +130,13 @@ export default function UsuariosPage() {
       } else if (error.code === 'permission-denied') {
         description = 'No tienes permisos para realizar esta acción.';
       }
-
+  
       toast({
         variant: 'destructive',
         title: 'Error al Crear Usuario',
         description: description,
       });
-
+  
       // Attempt to sign the admin back in if they were logged out by an error.
       try {
         if (auth.currentUser?.email !== adminEmail) {
@@ -291,3 +299,5 @@ export default function UsuariosPage() {
     </div>
   )
 }
+
+    

@@ -58,6 +58,26 @@
         "ownerId"
       ]
     },
+    "UserEmployeeLookup": {
+      "title": "User Employee Lookup",
+      "type": "object",
+      "description": "A lookup document to quickly find which barbershop an employee belongs to. The document ID is the employee's UID.",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "The UID of the barbershop owner this employee belongs to."
+        },
+        "email": {
+          "type": "string",
+          "description": "The employee's email for easy reference.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "ownerId",
+        "email"
+      ]
+    },
     "Barber": {
       "title": "Barber",
       "type": "object",
@@ -169,7 +189,7 @@
     ]
   },
   "firestore": {
-    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data (barbers, services, sales, roles) is siloed within nested subcollections under their own barbershop document. Security rules can then easily enforce that a user can only access data within their own document tree.",
+    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data (barbers, services, sales, roles) is siloed within nested subcollections under their own barbershop document. Security rules can then easily enforce that a user can only access data within their own document tree. A new top-level `users` collection is added as a lookup table to quickly associate an employee's UID with their barbershop owner's UID, avoiding insecure collection group queries on login.",
     "structure": {
       "/barbershops/{userId}": {
         "schema": {
@@ -206,7 +226,15 @@
           "$ref": "#/entities/User"
         },
         "description": "Stores employee users who have login access for a specific barbershop."
+      },
+      "/users/{employeeId}": {
+        "schema": {
+          "$ref": "#/entities/UserEmployeeLookup"
+        },
+        "description": "A global lookup to find which barbershop an employee belongs to. The {employeeId} is the employee's UID."
       }
     }
   }
 }
+
+    
