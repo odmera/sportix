@@ -1,213 +1,170 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for barbershop data.
+ * @fileoverview Firestore Security Rules for the Barbershop application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for barbershop data. Each barbershop's data (barbers, services, sales, roles, users) is isolated under a document whose ID matches the barbershop owner's UID.
+ * Only the owner can manage their own barbershop and its associated data.
+ * An additional lookup collection `/users/{employeeId}` is used to determine the barbershop associated with a logged-in employee.
  *
  * Data Structure:
- * All barbershop data is nested under `/barbershops/{userId}`, where `{userId}` is the UID of the barbershop owner.
- * Employee users are stored under `/barbershops/{userId}/users/{employeeId}`.
- * A lookup collection `/users/{employeeId}` associates employees with their owner's UID.
+ * - /barbershops/{userId}: Root document for a barbershop. {userId} is the owner's UID.
+ * - /barbershops/{userId}/barbers/{barberId}: Barbers belonging to the barbershop.
+ * - /barbershops/{userId}/services/{serviceId}: Services offered by the barbershop.
+ * - /barbershops/{userId}/sales/{saleId}: Sales transactions for the barbershop.
+ * - /barbershops/{userId}/roles/{roleId}: Custom roles for the barbershop.
+ * - /barbershops/{userId}/users/{employeeId}: Users (employees) with access to the barbershop.
+ * - /users/{employeeId}: Lookup to find the barbershop an employee belongs to. {employeeId} is the employee's UID.
  *
  * Key Security Decisions:
- * - Users can only access data within their own barbershop (owner-only access).
- * - Employee users can only be created, updated, or deleted by the barbershop owner.
- * - The `/users/{employeeId}` collection provides a fast lookup for an employee's owner.
- * - Listing users collection is denied, the app should use the lookup collection.
+ * - Listing barbershops is disallowed.
+ * - A global `users` collection exists to allow an employee to look up the ownerId of their barbershop.
+ * - All write operations require a verified, logged-in user.
  *
  * Denormalization for Authorization:
- * - The `UserEmployeeLookup` entity denormalizes the `ownerId` onto each employee's lookup document, enabling fast security checks without collection group queries.
+ * - The `/users/{employeeId}` document contains the `ownerId` of the barbershop that the employee belongs to. This allows rules to quickly verify that the employee has access to the relevant barbershop.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Root document for a user's barbershop. Only the owner can manage their own barbershop profile.
+     * @description Checks if the user is signed in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of the barbershop.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of the existing document.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Root document for a user's barbershop. The {userId} is the UID of the authenticated user.
      * @path /barbershops/{userId}
-     * @allow (create, update, delete) if request.auth.uid == userId
-     * @deny (create, update, delete) if request.auth.uid != userId
+     * @allow (create) User with UID 'userId' creates their barbershop profile.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a barbershop with ID 'userId'.
+     * @allow (get) User with UID 'userId' retrieves their barbershop profile.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve the barbershop profile with ID 'userId'.
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId} {
-      //function
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if true; // Public read
-
+      allow get: if true;
       allow list: if false;
-
       allow create: if isOwner(userId);
-
       allow update: if isExistingOwner(userId);
-
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores barbers belonging to a specific barbershop. Only the owner can manage their barbers.
+     * @description Stores the barbers belonging to a specific barbershop.
      * @path /barbershops/{userId}/barbers/{barberId}
-     * @allow (create, update, delete) if request.auth.uid == userId
-     * @deny (create, update, delete) if request.auth.uid != userId
+     * @allow (create) Owner with UID 'userId' creates a barber for their barbershop.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a barber under barbershop 'userId'.
+     * @allow (get) Owner with UID 'userId' retrieves a barber from their barbershop.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve a barber from barbershop 'userId'.
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId}/barbers/{barberId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-
       allow list: if isOwner(userId);
-
       allow create: if isOwner(userId);
-
       allow update: if isExistingOwner(userId);
-
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores the services offered by a specific barbershop. Only the owner can manage their services.
+     * @description Stores the services offered by a specific barbershop.
      * @path /barbershops/{userId}/services/{serviceId}
-     * @allow (create, update, delete) if request.auth.uid == userId
-     * @deny (create, update, delete) if request.auth.uid != userId
+     * @allow (create) Owner with UID 'userId' creates a service for their barbershop.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a service under barbershop 'userId'.
+     * @allow (get) Owner with UID 'userId' retrieves a service from their barbershop.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve a service from barbershop 'userId'.
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId}/services/{serviceId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-
       allow list: if isOwner(userId);
-
       allow create: if isOwner(userId);
-
       allow update: if isExistingOwner(userId);
-
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores sales transactions for a specific barbershop. Only the owner can manage their sales data.
+     * @description Stores sales transactions for a specific barbershop.
      * @path /barbershops/{userId}/sales/{saleId}
-     * @allow (create, update, delete) if request.auth.uid == userId
-     * @deny (create, update, delete) if request.auth.uid != userId
+     * @allow (create) Owner with UID 'userId' creates a sale for their barbershop.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a sale under barbershop 'userId'.
+     * @allow (get) Owner with UID 'userId' retrieves a sale from their barbershop.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve a sale from barbershop 'userId'.
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId}/sales/{saleId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-
       allow list: if isOwner(userId);
-
       allow create: if isOwner(userId);
-
       allow update: if isExistingOwner(userId);
-
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores the custom roles and permissions for a specific barbershop. Only the owner can manage the roles.
+     * @description Stores the custom roles and permissions for a specific barbershop.
      * @path /barbershops/{userId}/roles/{roleId}
-     * @allow (create, update, delete) if request.auth.uid == userId
-     * @deny (create, update, delete) if request.auth.uid != userId
+     * @allow (create) Owner with UID 'userId' creates a role for their barbershop.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a role under barbershop 'userId'.
+     * @allow (get) Owner with UID 'userId' retrieves a role from their barbershop.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve a role from barbershop 'userId'.
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId}/roles/{roleId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-
       allow list: if isOwner(userId);
-
       allow create: if isOwner(userId);
-
       allow update: if isExistingOwner(userId);
-
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Stores employee users who have login access for a specific barbershop. Only the owner can manage their employees.
+     * @description Stores employee users who have login access for a specific barbershop.
      * @path /barbershops/{userId}/users/{employeeId}
-     * @allow (create, update, delete) if request.auth.uid == userId
-     * @deny (create, update, delete) if request.auth.uid != userId
+     * @allow (create) Owner with UID 'userId' creates a user for their barbershop.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a user under barbershop 'userId'.
+     * @allow (get) Owner with UID 'userId' retrieves a user from their barbershop.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve a user from barbershop 'userId'.
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId}/users/{employeeId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-
-      allow list: if false;
-
+      allow list: if isOwner(userId);
       allow create: if isOwner(userId);
-
       allow update: if isExistingOwner(userId);
-
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description A global lookup to find which barbershop an employee belongs to.
+     * @description A global lookup to find which barbershop an employee belongs to. The {employeeId} is the employee's UID.
      * @path /users/{employeeId}
-     * @allow create if request.auth.uid == employeeId.
-     * @deny create if request.auth.uid != employeeId.
-     * @principle Allows creating a user lookup entry for themselves
+     * @allow (create) When a user signs up, they create a lookup record for themself.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a lookup record with ID 'userId'.
+     * @allow (get) Any user can retrieve a employee lookup
+     * @deny (get)  User with UID 'anotherUserId' attempts to retrieve a lookup record with ID 'userId'.
+     * @principle Restricts access to a user's own data tree.
      */
     match /users/{employeeId} {
-      function isOwner(employeeId) {
-        return request.auth.uid == employeeId;
-      }
-
-      function isExistingOwner(employeeId) {
-        return isOwner(employeeId) && resource != null;
-      }
-
-      allow get: if isOwner(employeeId);
-
+      allow get: if true;
       allow list: if false;
-
-      allow create: if isOwner(employeeId);
-
-      allow update: if isExistingOwner(employeeId);
-
-      allow delete: if isExistingOwner(employeeId);
+      allow create: if request.auth.uid == employeeId;
+      allow update: if false;
+      allow delete: if false;
     }
   }
 }

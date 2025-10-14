@@ -73,63 +73,46 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   React.useEffect(() => {
     const fetchUserDataAndRole = async () => {
-        if (!user || !firestore) return;
-        setIsDataLoading(true);
-    
-        try {
-            // Step 1: Check if the user is an employee by looking in the global /users collection.
-            const userLookupDocRef = doc(firestore, 'users', user.uid);
-            const userLookupSnap = await getDoc(userLookupDocRef);
-    
-            if (userLookupSnap.exists()) {
-                // User is an employee.
-                const lookupData = userLookupSnap.data();
-                const ownerId = lookupData.ownerId;
-    
-                // Now get the employee's specific data from the barbershop's subcollection.
-                const employeeDocRef = doc(firestore, `barbershops/${ownerId}/users`, user.uid);
-                const employeeDocSnap = await getDoc(employeeDocRef);
-    
-                if (employeeDocSnap.exists()) {
-                    const roleId = employeeDocSnap.data().roleId;
-                    setUserData({ ownerId, roleId });
-    
-                    // Finally, get the role's permissions.
-                    const roleDocRef = doc(firestore, `barbershops/${ownerId}/roles`, roleId);
-                    const roleDocSnap = await getDoc(roleDocRef);
-    
-                    if (roleDocSnap.exists()) {
-                        setRoleData(roleDocSnap.data() as RoleData);
-                    } else {
-                        console.error(`Role document ${roleId} not found for owner ${ownerId}`);
-                        setRoleData({ permissions: [], name: 'Rol no encontrado' });
-                    }
-                } else {
-                    throw new Error(`Employee record not found in barbershop ${ownerId} for user ${user.uid}`);
-                }
-            } else {
-                // Step 2: If user is not in the global lookup, they must be an owner.
-                setUserData({ ownerId: user.uid, roleId: 'owner' });
-                // Owners have all permissions by default.
-                setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
-            }
-        } catch (e: any) {
-            // This catch block will now only handle actual permission errors,
-            // not expected "not found" cases.
-            console.error("An unexpected error occurred while fetching user data:", e);
-            const permError = new FirestorePermissionError({
-                path: e.path || 'unknown path during role fetch',
-                operation: 'get',
-            });
-            errorEmitter.emit('permission-error', permError);
-            setRoleData({ permissions: [], name: 'Error de Permisos' });
-        } finally {
-            setIsDataLoading(false);
+      if (!user || !firestore) return;
+      setIsDataLoading(true);
+
+      try {
+        const userLookupDocRef = doc(firestore, 'users', user.uid);
+        const userLookupSnap = await getDoc(userLookupDocRef);
+
+        if (userLookupSnap.exists()) {
+          const { ownerId, roleId } = userLookupSnap.data() as { ownerId: string; roleId: string };
+          setUserData({ ownerId, roleId });
+
+          const roleDocRef = doc(firestore, `barbershops/${ownerId}/roles`, roleId);
+          const roleDocSnap = await getDoc(roleDocRef);
+
+          if (roleDocSnap.exists()) {
+            setRoleData(roleDocSnap.data() as RoleData);
+          } else {
+            // Handle case where role is not found
+            setRoleData({ permissions: [], name: 'Rol no encontrado' });
+          }
+        } else {
+          // User is not in the global lookup, assume they are an owner.
+          setUserData({ ownerId: user.uid, roleId: 'owner' });
+          setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
         }
+      } catch (e: any) {
+        console.error("An unexpected error occurred while fetching user data:", e);
+        const permError = new FirestorePermissionError({
+            path: e.path || 'unknown path',
+            operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permError);
+        setRoleData({ permissions: [], name: 'Error de Permisos' });
+      } finally {
+        setIsDataLoading(false);
+      }
     };
-    
+
     fetchUserDataAndRole();
-}, [user, firestore]);
+  }, [user, firestore]);
 
 
   const handleLogout = async () => {
