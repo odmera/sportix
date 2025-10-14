@@ -1,21 +1,11 @@
 "use client"
 
 import { useState } from 'react'
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -27,16 +17,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-const productFormSchema = z.object({
-  name: z.string().min(3, {
-    message: "El nombre del producto debe tener al menos 3 caracteres.",
-  }),
-  stock: z.coerce.number().int().min(0, {
-    message: "El stock no puede ser negativo.",
-  }),
-})
-
-type Product = z.infer<typeof productFormSchema> & { id: string }
+interface Product {
+  id: string;
+  name: string;
+  stock: number;
+}
 
 const initialProducts: Product[] = [
     { id: '1', name: 'Cera para peinar', stock: 5 },
@@ -50,22 +35,16 @@ export default function InventarioPage() {
   const { toast } = useToast()
   const [products, setProducts] = useState<Product[]>(initialProducts)
 
-  const form = useForm<z.infer<typeof productFormSchema>>({
-    resolver: zodResolver(productFormSchema),
-    defaultValues: {
-      name: "",
-      stock: 0,
-    },
-  })
-
-  function onSubmit(values: z.infer<typeof productFormSchema>) {
-    const newProduct = { ...values, id: crypto.randomUUID() }
-    setProducts(prev => [newProduct, ...prev])
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    
     toast({
-      title: "Producto Añadido",
-      description: `El producto "${values.name}" ha sido agregado al inventario.`,
+      title: "Producto Añadido (Demo)",
+      description: `El producto "${name}" ha sido agregado al inventario.`,
     })
-    form.reset()
+    event.currentTarget.reset();
   }
 
   return (
@@ -79,37 +58,17 @@ export default function InventarioPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nombre del Producto</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: Cera de Cabello" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="stock"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cantidad en Stock</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="0" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <form onSubmit={onSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nombre del Producto</Label>
+                  <Input id="name" name="name" placeholder="Ej: Cera de Cabello" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="stock">Cantidad en Stock</Label>
+                  <Input id="stock" name="stock" type="number" placeholder="0" required />
+                </div>
                 <Button type="submit" className="w-full">Añadir a Inventario</Button>
               </form>
-            </Form>
           </CardContent>
         </Card>
       </div>
