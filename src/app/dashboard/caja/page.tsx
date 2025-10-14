@@ -1,19 +1,7 @@
 "use client"
 
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
 import { useState } from "react"
-
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import {
   Select,
   SelectContent,
@@ -22,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -37,34 +26,32 @@ import { barberos, services as initialServices, recentTransactions as initialTra
 import { format } from "date-fns"
 
 
-const walkInFormSchema = z.object({
-  barberId: z.string({ required_error: "Por favor, selecciona un barbero." }),
-  serviceId: z.string({ required_error: "Por favor, selecciona un servicio." }),
-  amount: z.coerce.number().min(0, { message: "El monto no puede ser negativo." }),
-})
-
 export default function CajaPage() {
   const { toast } = useToast()
   
   const [services] = useState(initialServices);
   const [recentTransactions] = useState(initialTransactions);
+  const [selectedServicePrice, setSelectedServicePrice] = useState(0);
   const isLoading = false;
   
-  const form = useForm<z.infer<typeof walkInFormSchema>>({
-    resolver: zodResolver(walkInFormSchema),
-    defaultValues: {
-        barberId: "",
-        serviceId: "",
-        amount: 0,
-    }
-  })
-
-  function onSubmit(values: z.infer<typeof walkInFormSchema>) {
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const amount = parseFloat(formData.get('amount') as string);
+    
     toast({
       title: "Venta Registrada (Demo)",
-      description: `Se ha registrado una venta de $${values.amount.toFixed(2)}.`,
+      description: `Se ha registrado una venta de $${amount.toFixed(2)}.`,
     })
-    form.reset({ barberId: '', serviceId: '', amount: 0 });
+    event.currentTarget.reset();
+    setSelectedServicePrice(0);
+  }
+
+  const handleServiceChange = (serviceId: string) => {
+    const service = services.find(s => s.id === serviceId);
+    if (service) {
+      setSelectedServicePrice(service.price);
+    }
   }
 
   const getBarberName = (barberId: string) => {
@@ -75,7 +62,6 @@ export default function CajaPage() {
   const getServiceName = (serviceId: string) => {
     return services?.find(s => s.id === serviceId)?.name || 'N/A'
   }
-
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -88,81 +74,43 @@ export default function CajaPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="barberId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Barbero</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecciona un barbero" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {barberos?.map(barber => (
-                            <SelectItem key={barber.id} value={barber.id}>
-                              {barber.firstName} {barber.lastName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="serviceId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Servicio</FormLabel>
-                      <Select
-                        onValueChange={(value) => {
-                          field.onChange(value);
-                          const selectedService = services?.find(s => s.id === value);
-                          if (selectedService) {
-                            form.setValue('amount', selectedService.price);
-                          }
-                        }}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecciona un servicio" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {services?.map(service => (
-                            <SelectItem key={service.id} value={service.id}>
-                              {service.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Monto ($)</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="0.00" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full">Registrar Venta</Button>
-              </form>
-            </Form>
+            <form onSubmit={onSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label>Barbero</Label>
+                <Select name="barberId" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona un barbero" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {barberos?.map(barber => (
+                      <SelectItem key={barber.id} value={barber.id}>
+                        {barber.firstName} {barber.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Servicio</Label>
+                <Select name="serviceId" onValueChange={handleServiceChange} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona un servicio" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {services?.map(service => (
+                      <SelectItem key={service.id} value={service.id}>
+                        {service.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="amount">Monto ($)</Label>
+                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : undefined} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required />
+              </div>
+              <Button type="submit" className="w-full">Registrar Venta</Button>
+            </form>
           </CardContent>
         </Card>
       </div>

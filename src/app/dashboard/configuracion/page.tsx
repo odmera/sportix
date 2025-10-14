@@ -1,20 +1,16 @@
 
 "use client"
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { addDocumentNonBlocking, useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PermissionsDialog } from '@/components/permissions-dialog';
+import { roles as initialRoles } from '@/lib/placeholder-data';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -25,12 +21,6 @@ const colors = [
   { name: 'Forest', value: '120 39% 40%' },
 ]
 
-const roleFormSchema = z.object({
-  name: z.string().min(3, {
-    message: "El nombre del rol debe tener al menos 3 caracteres.",
-  }),
-})
-
 interface Role {
   id: string;
   name: string;
@@ -39,44 +29,17 @@ interface Role {
 
 export default function ConfiguracionPage() {
   const { toast } = useToast()
-  const firestore = useFirestore()
-  const { user } = useUser()
 
   const [logo, setLogo] = useState<string | null>(null);
-  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%');
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
-
-  const rolesCollection = useMemoFirebase(() =>
-    user ? collection(firestore, `barbershops/${user.uid}/roles`) : null
-  , [user, firestore]);
-  const { data: roles, isLoading: isLoadingRoles } = useCollection(rolesCollection);
-
-  const roleForm = useForm<z.infer<typeof roleFormSchema>>({
-    resolver: zodResolver(roleFormSchema),
-    defaultValues: {
-      name: "",
-    },
-  })
-
-  // TODO: Connect to Firestore
-  // useEffect(() => {
-  //   const savedLogo = localStorage.getItem('barberia-logo');
-  //   const savedColor = localStorage.getItem('barberia-accent-color');
-  //   if (savedLogo) {
-  //     setLogo(savedLogo);
-  //   }
-  //   if (savedColor) {
-  //     setAccentColor(savedColor);
-  //     document.documentElement.style.setProperty('--accent', savedColor);
-  //   }
-  // }, []);
+  const [roles, setRoles] = useState<Role[]>(initialRoles);
+  const isLoadingRoles = false;
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files[0]) {
       const file = event.target.files[0];
-      setLogoFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
         setLogo(e.target?.result as string);
@@ -91,26 +54,22 @@ export default function ConfiguracionPage() {
   }
 
   const handleSaveChanges = () => {
-    // if (logo) {
-    //   localStorage.setItem('barberia-logo', logo);
-    // }
-    // localStorage.setItem('barberia-accent-color', accentColor);
     toast({
       title: "Configuración Guardada",
       description: "Tus cambios de personalización han sido guardados.",
     });
   };
 
-  function onRoleSubmit(values: z.infer<typeof roleFormSchema>) {
-    if (!rolesCollection) return;
-
-    addDocumentNonBlocking(rolesCollection, { name: values.name, permissions: [] });
+  function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
     
     toast({
       title: "Rol Creado",
-      description: `El rol "${values.name}" ha sido creado.`,
+      description: `El rol "${name}" ha sido creado.`,
     })
-    roleForm.reset();
+    event.currentTarget.reset();
   }
 
   const openPermissionsDialog = (role: Role) => {
@@ -138,11 +97,7 @@ export default function ConfiguracionPage() {
                       <AvatarFallback className="rounded-md">BS</AvatarFallback>
                   </Avatar>
                   {logo && (
-                      <Button variant="outline" size="sm" onClick={() => {
-                          setLogo(null);
-                          setLogoFile(null);
-                          // localStorage.removeItem('barberia-logo');
-                      }}>
+                      <Button variant="outline" size="sm" onClick={() => setLogo(null)}>
                           Quitar logo
                       </Button>
                   )}
@@ -188,12 +143,12 @@ export default function ConfiguracionPage() {
           <CardContent className="grid gap-6 md:grid-cols-2">
             <div>
               <h3 className="font-medium mb-4">Crear Nuevo Rol</h3>
-                <form onSubmit={roleForm.handleSubmit(onRoleSubmit)} className="space-y-4">
+                <form onSubmit={onRoleSubmit} className="space-y-4">
                   <Input 
-                    {...roleForm.register("name")}
+                    name="name"
                     placeholder="Ej: Cajero, Gerente"
+                    required
                   />
-                  {roleForm.formState.errors.name && <p className="text-sm text-destructive">{roleForm.formState.errors.name.message}</p>}
                   <Button type="submit" className="w-full">Crear Rol</Button>
                 </form>
             </div>
@@ -210,7 +165,7 @@ export default function ConfiguracionPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {(roles as Role[]).map((role) => (
+                      {roles.map((role) => (
                         <TableRow key={role.id}>
                           <TableCell>{role.name}</TableCell>
                           <TableCell className="text-right">
@@ -235,6 +190,11 @@ export default function ConfiguracionPage() {
         role={selectedRole}
         isOpen={isPermissionsDialogOpen}
         onClose={() => setIsPermissionsDialogOpen(false)}
+        onSave={(updatedRole) => {
+          // This part is for local state update simulation
+          setRoles(roles.map(r => r.id === updatedRole.id ? updatedRole : r));
+          setIsPermissionsDialogOpen(false);
+        }}
       />
     </>
   )

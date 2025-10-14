@@ -23,7 +23,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
-  SidebarInset,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -33,9 +32,6 @@ import {
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { useAuth, useUser, useFirestore, errorEmitter, FirestorePermissionError } from '@/firebase'
-import { signOut } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
 
 
 const allMenuItems = [
@@ -49,94 +45,41 @@ const allMenuItems = [
   { href: '/dashboard/configuracion', label: 'Configuración', icon: Settings },
 ]
 
-interface UserData {
-  ownerId: string;
-  roleId: string;
+// Mock user data as Firebase is removed
+const mockUser = {
+  uid: 'mock-admin-uid',
+  email: 'admin@suite.com',
+  displayName: 'Admin User',
+  photoURL: `https://picsum.photos/seed/mock-admin-uid/40/40`,
 }
 
-interface RoleData {
-    permissions: string[];
-    name: string;
+// Mock role data - assuming admin has all permissions
+const mockRole = {
+  name: 'Propietario',
+  permissions: allMenuItems.map(item => item.href)
 }
 
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, isUserLoading } = useUser()
-  const auth = useAuth()
-  const firestore = useFirestore()
-
-  const [userData, setUserData] = React.useState<UserData | null>(null);
-  const [roleData, setRoleData] = React.useState<RoleData | null>(null);
-  const [isDataLoading, setIsDataLoading] = React.useState(true);
-
-  React.useEffect(() => {
-    const fetchUserDataAndRole = async () => {
-      if (!user || !firestore) return;
-      setIsDataLoading(true);
-
-      try {
-        const userLookupDocRef = doc(firestore, 'users', user.uid);
-        const userLookupSnap = await getDoc(userLookupDocRef);
-
-        if (userLookupSnap.exists()) {
-          const { ownerId, roleId } = userLookupSnap.data() as { ownerId: string; roleId: string };
-          setUserData({ ownerId, roleId });
-
-          const roleDocRef = doc(firestore, `barbershops/${ownerId}/roles`, roleId);
-          const roleDocSnap = await getDoc(roleDocRef);
-
-          if (roleDocSnap.exists()) {
-            setRoleData(roleDocSnap.data() as RoleData);
-          } else {
-            // Handle case where role is not found
-            setRoleData({ permissions: [], name: 'Rol no encontrado' });
-          }
-        } else {
-          // User is not in the global lookup, assume they are an owner.
-          setUserData({ ownerId: user.uid, roleId: 'owner' });
-          setRoleData({ permissions: allMenuItems.map(item => item.href), name: 'Propietario' });
-        }
-      } catch (e: any) {
-        console.error("An unexpected error occurred while fetching user data:", e);
-        const permError = new FirestorePermissionError({
-            path: e.path || 'unknown path',
-            operation: 'get',
-        });
-        errorEmitter.emit('permission-error', permError);
-        setRoleData({ permissions: [], name: 'Error de Permisos' });
-      } finally {
-        setIsDataLoading(false);
-      }
-    };
-
-    fetchUserDataAndRole();
-  }, [user, firestore]);
+  
+  // Since we removed Firebase, we'll use mock data.
+  const user = mockUser;
+  const roleData = mockRole;
+  const isDataLoading = false; // No data is being loaded from a remote source
+  const isUserLoading = false;
 
 
   const handleLogout = async () => {
-    if (!auth) return;
-    await signOut(auth)
+    // Simulate logout and redirect to login page
     router.push('/')
   }
   
-  const menuItems = React.useMemo(() => {
-    if (!roleData) return [];
-    // Always include the dashboard for any logged-in user
-    const allowedHrefs = new Set(['/dashboard', ...roleData.permissions]);
-    return allMenuItems.filter(item => allowedHrefs.has(item.href));
-  }, [roleData]);
+  // All menu items are available for the mock admin user
+  const menuItems = allMenuItems;
 
-
-  React.useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/')
-    }
-  }, [user, isUserLoading, router])
-
-
-  if (isUserLoading || isDataLoading || !user) {
+  if (isUserLoading || isDataLoading) {
     return (
         <div className="flex h-screen w-full items-center justify-center">
             <p>Cargando...</p>
@@ -181,7 +124,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
             <Avatar>
-                <AvatarImage src={user.photoURL || `https://picsum.photos/seed/${user.uid}/40/40`} alt={user.displayName || "Admin"} data-ai-hint="person face" />
+                <AvatarImage src={user.photoURL} alt={user.displayName || "Admin"} data-ai-hint="person face" />
                 <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">

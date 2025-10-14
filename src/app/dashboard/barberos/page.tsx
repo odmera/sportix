@@ -1,19 +1,8 @@
 "use client"
 
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
+import { useForm, useFormState } from "react-hook-form"
 import { useState } from "react"
-
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
@@ -27,41 +16,25 @@ import {
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { barberos as initialBarbers } from "@/lib/placeholder-data"
+import { Label } from "@/components/ui/label"
 
-const barberFormSchema = z.object({
-  firstName: z.string().min(2, {
-    message: "El nombre debe tener al menos 2 caracteres.",
-  }),
-  lastName: z.string().min(2, {
-    message: "El apellido debe tener al menos 2 caracteres.",
-  }),
-  email: z.string().email({
-    message: "Por favor, introduce un email válido.",
-  }),
-  phone: z.string().optional(),
-})
 
 export default function BarberosPage() {
   const { toast } = useToast()
   const [barbers, setBarbers] = useState(initialBarbers)
   const isLoading = false;
   
-  const form = useForm<z.infer<typeof barberFormSchema>>({
-    resolver: zodResolver(barberFormSchema),
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      email: "",
-      phone: "",
-    },
-  })
 
-  function onSubmit(values: z.infer<typeof barberFormSchema>) {
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const firstName = formData.get('firstName') as string;
+
     toast({
       title: "Función no conectada",
-      description: `En un app real, ${values.firstName} sería añadido a la base de datos.`,
+      description: `En un app real, ${firstName} sería añadido a la base de datos.`,
     })
-    form.reset();
+    event.currentTarget.reset();
   }
 
   return (
@@ -75,63 +48,25 @@ export default function BarberosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="firstName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nombre</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: Juan" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="lastName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Apellido</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: Pérez" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input type="email" placeholder="juan.perez@email.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Teléfono (Opcional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="+1 234 567 890" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full">Registrar Barbero</Button>
-              </form>
-            </Form>
+            <form onSubmit={onSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">Nombre</Label>
+                <Input id="firstName" name="firstName" placeholder="Ej: Juan" required />
+              </div>
+               <div className="space-y-2">
+                <Label htmlFor="lastName">Apellido</Label>
+                <Input id="lastName" name="lastName" placeholder="Ej: Pérez" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" name="email" type="email" placeholder="juan.perez@email.com" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone">Teléfono (Opcional)</Label>
+                <Input id="phone" name="phone" placeholder="+1 234 567 890" />
+              </div>
+              <Button type="submit" className="w-full">Registrar Barbero</Button>
+            </form>
           </CardContent>
         </Card>
       </div>

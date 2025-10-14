@@ -1,19 +1,7 @@
 
 "use client"
 
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
-import {
-  useCollection,
-  useFirestore,
-  useUser,
-  useMemoFirebase,
-  useAuth,
-  setDocumentNonBlocking
-} from "@/firebase"
-import { collection, doc } from "firebase/firestore"
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
+import { useState } from "react"
 import { useToast } from "@/hooks/use-toast"
 import {
   Select,
@@ -23,15 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Table,
@@ -42,117 +23,26 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-
-const userFormSchema = z.object({
-  name: z.string().min(2, { message: "El nombre debe tener al menos 2 caracteres." }),
-  email: z.string().email({ message: "Por favor, introduce un email válido." }),
-  password: z.string().min(6, { message: "La contraseña debe tener al menos 6 caracteres." }),
-  adminPassword: z.string().min(6, { message: "Tu contraseña debe tener al menos 6 caracteres." }),
-  roleId: z.string({ required_error: "Por favor, selecciona un rol." }),
-})
+import { roles as initialRoles, users as initialUsers } from "@/lib/placeholder-data"
 
 export default function UsuariosPage() {
   const { toast } = useToast()
-  const firestore = useFirestore()
-  const auth = useAuth()
-  const { user: mainUser } = useUser()
+  
+  const [roles] = useState(initialRoles);
+  const [users, setUsers] = useState(initialUsers);
+  const isLoading = false;
 
-  const rolesCollection = useMemoFirebase(() => 
-    mainUser ? collection(firestore, `barbershops/${mainUser.uid}/roles`) : null, 
-    [mainUser, firestore]
-  )
-  const { data: roles } = useCollection(rolesCollection)
-
-  const usersCollection = useMemoFirebase(() => 
-    mainUser ? collection(firestore, `barbershops/${mainUser.uid}/users`) : null,
-    [mainUser, firestore]
-  )
-  const { data: users, isLoading } = useCollection(usersCollection)
-
-  const form = useForm<z.infer<typeof userFormSchema>>({
-    resolver: zodResolver(userFormSchema),
-    defaultValues: { name: "", email: "", password: "", adminPassword: "", roleId: "" },
-  })
-
-  async function onSubmit(values: z.infer<typeof userFormSchema>) {
-    if (!mainUser || !auth || !firestore || !mainUser.email) {
-      toast({
-        variant: 'destructive',
-        title: 'Error de Sesión',
-        description: 'No se puede completar la operación. Por favor, recarga la página.',
-      });
-      return;
-    }
-  
-    const adminEmail = mainUser.email;
-    const adminPassword = values.adminPassword;
-  
-    try {
-      // 1. Create the new user. This signs in the new user automatically.
-      const newUserCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      const newUserId = newUserCredential.user.uid;
-  
-      // 2. IMPORTANT: Sign back in as the admin user.
-      await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
-  
-      // 3. Now, with admin privileges restored, write the new user's document to the specific barbershop.
-      const userDocRef = doc(firestore, `barbershops/${mainUser.uid}/users`, newUserId);
-      setDocumentNonBlocking(userDocRef, {
-        name: values.name,
-        email: values.email,
-        roleId: values.roleId,
-        ownerId: mainUser.uid,
-      }, { merge: true });
-
-      // 4. Create a document in the global 'users' lookup collection.
-      const userLookupDocRef = doc(firestore, 'users', newUserId);
-      setDocumentNonBlocking(userLookupDocRef, {
-        ownerId: mainUser.uid,
-        email: values.email,
-      }, { merge: true });
-
-  
-      toast({
-        title: 'Usuario Creado con Éxito',
-        description: `${values.name} ha sido registrado.`,
-      });
-      form.reset();
-  
-    } catch (error: any) {
-      console.error('Error creating user:', error);
-      let description = 'No se pudo crear el usuario.';
-      if (error.code === 'auth/email-already-in-use') {
-        description = 'El correo electrónico que intentas usar ya está registrado.';
-      } else if (error.code === 'auth/weak-password') {
-        description = 'La contraseña del nuevo usuario es demasiado débil.';
-      } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-        description = 'Tu contraseña de administrador es incorrecta. No se pudo crear el usuario.';
-      } else if (error.code === 'permission-denied') {
-        description = 'No tienes permisos para realizar esta acción.';
-      }
-  
-      toast({
-        variant: 'destructive',
-        title: 'Error al Crear Usuario',
-        description: description,
-      });
-  
-      // Attempt to sign the admin back in if they were logged out by an error.
-      try {
-        if (auth.currentUser?.email !== adminEmail) {
-            await signInWithEmailAndPassword(auth, adminEmail, adminPassword);
-        }
-      } catch (reloginError) {
-        console.error("Failed to re-login admin after error:", reloginError);
-        toast({
-            variant: 'destructive',
-            title: 'Error de Sesión',
-            description: 'Se produjo un error al restaurar tu sesión. Por favor, recarga la página.',
-        });
-      }
-    }
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    
+    toast({
+      title: 'Usuario Creado (Demo)',
+      description: `${name} ha sido registrado.`,
+    });
+    event.currentTarget.reset();
   }
-
 
   const getRoleName = (roleId: string) => {
     return roles?.find(r => r.id === roleId)?.name || 'N/A'
@@ -169,87 +59,36 @@ export default function UsuariosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nombre Completo del Empleado</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: Juan Pérez" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email del Empleado</FormLabel>
-                      <FormControl>
-                        <Input type="email" placeholder="juan.perez@email.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Contraseña para el Empleado</FormLabel>
-                      <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="adminPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tu Contraseña de Administrador</FormLabel>
-                      <FormControl>
-                        <Input type="password" placeholder="••••••••" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="roleId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Rol</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecciona un rol" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {roles?.map(role => (
-                            <SelectItem key={role.id} value={role.id}>
-                              {role.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full">Registrar Usuario</Button>
-              </form>
-            </Form>
+            <form onSubmit={onSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nombre Completo del Empleado</Label>
+                <Input id="name" name="name" placeholder="Ej: Juan Pérez" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email del Empleado</Label>
+                <Input id="email" name="email" type="email" placeholder="juan.perez@email.com" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">Contraseña para el Empleado</Label>
+                <Input id="password" name="password" type="password" placeholder="••••••••" required />
+              </div>
+              <div className="space-y-2">
+                <Label>Rol</Label>
+                <Select name="roleId" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona un rol" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {roles?.map(role => (
+                      <SelectItem key={role.id} value={role.id}>
+                        {role.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full">Registrar Usuario</Button>
+            </form>
           </CardContent>
         </Card>
       </div>
@@ -299,5 +138,3 @@ export default function UsuariosPage() {
     </div>
   )
 }
-
-    

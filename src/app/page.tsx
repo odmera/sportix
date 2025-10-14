@@ -7,35 +7,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/icons'
-import { useAuth } from '@/firebase'
-import { signInWithEmailAndPassword } from 'firebase/auth'
 import { useState } from 'react'
-import { useToast } from '@/hooks/use-toast'
 
 export default function LoginPage() {
   const router = useRouter()
-  const auth = useAuth()
-  const { toast } = useToast()
-  const [email, setEmail] = useState('admin@suite.com')
-  const [password, setPassword] = useState('password')
   const [loading, setLoading] = useState(false)
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    try {
-      await signInWithEmailAndPassword(auth, email, password)
+    // Simulate a successful login
+    setTimeout(() => {
       router.push('/dashboard')
-    } catch (error: any) {
-        console.error(error)
-        toast({
-          variant: "destructive",
-          title: "Error de autenticación",
-          description: "El correo electrónico o la contraseña son incorrectos.",
-        })
-    } finally {
-      setLoading(false)
-    }
+    }, 500)
   }
 
   return (
@@ -53,11 +37,11 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" placeholder="tu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                <Input id="email" type="email" placeholder="tu@email.com" required defaultValue="admin@suite.com" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Contraseña</Label>
-                <Input id="password" type="password" placeholder="••••••••" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input id="password" type="password" placeholder="••••••••" required defaultValue="password" />
               </div>
               <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
                 {loading ? 'Iniciando...' : 'Iniciar Sesión'}

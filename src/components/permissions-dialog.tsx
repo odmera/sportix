@@ -13,8 +13,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { useFirestore, useUser, setDocumentNonBlocking } from "@/firebase"
-import { doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 
 const menuItems = [
@@ -38,12 +36,11 @@ interface PermissionsDialogProps {
   role: Role | null
   isOpen: boolean
   onClose: () => void
+  onSave: (role: Role) => void;
 }
 
-export function PermissionsDialog({ role, isOpen, onClose }: PermissionsDialogProps) {
+export function PermissionsDialog({ role, isOpen, onClose, onSave }: PermissionsDialogProps) {
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([])
-  const firestore = useFirestore()
-  const { user } = useUser()
   const { toast } = useToast()
 
   useEffect(() => {
@@ -63,12 +60,14 @@ export function PermissionsDialog({ role, isOpen, onClose }: PermissionsDialogPr
   }
 
   const handleSaveChanges = () => {
-    if (!role || !user) return
+    if (!role) return
 
-    const roleRef = doc(firestore, `barbershops/${user.uid}/roles`, role.id)
+    const updatedRole = { ...role, permissions: selectedPermissions };
     
-    setDocumentNonBlocking(roleRef, { permissions: selectedPermissions }, { merge: true });
-
+    // In a real app, you would save this to your backend.
+    // Here we just call the onSave prop to update the parent state.
+    onSave(updatedRole);
+    
     toast({
       title: "Permisos Guardados",
       description: `Los permisos para el rol "${role.name}" han sido actualizados.`,
@@ -92,6 +91,8 @@ export function PermissionsDialog({ role, isOpen, onClose }: PermissionsDialogPr
                 id={item.href}
                 checked={selectedPermissions.includes(item.href)}
                 onCheckedChange={(checked) => handlePermissionChange(item.href, checked)}
+                // The main dashboard is always visible
+                disabled={item.href === '/dashboard'}
               />
               <Label
                 htmlFor={item.href}

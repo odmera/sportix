@@ -1,19 +1,7 @@
 "use client"
 
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { z } from "zod"
 import { useState } from "react"
-
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
@@ -27,35 +15,23 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { services as initialServices } from "@/lib/placeholder-data"
-
-const serviceFormSchema = z.object({
-  name: z.string().min(3, {
-    message: "El nombre del servicio debe tener al menos 3 caracteres.",
-  }),
-  price: z.coerce.number().min(0, {
-    message: "El precio no puede ser negativo.",
-  }),
-})
+import { Label } from "@/components/ui/label"
 
 export default function ServiciosPage() {
   const { toast } = useToast()
   const [services, setServices] = useState(initialServices);
   const isLoading = false;
 
-  const form = useForm<z.infer<typeof serviceFormSchema>>({
-    resolver: zodResolver(serviceFormSchema),
-    defaultValues: {
-      name: "",
-      price: 0,
-    },
-  })
-
-  function onSubmit(values: z.infer<typeof serviceFormSchema>) {
+  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    
     toast({
       title: "Función no conectada",
-      description: `En una app real, el servicio "${values.name}" sería añadido a la base de datos.`,
+      description: `En una app real, el servicio "${name}" sería añadido a la base de datos.`,
     })
-    form.reset()
+    event.currentTarget.reset();
   }
 
   return (
@@ -69,37 +45,17 @@ export default function ServiciosPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nombre del Servicio</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ej: Corte de Barba" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="price"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Precio ($)</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.01" placeholder="0.00" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full">Añadir Servicio</Button>
-              </form>
-            </Form>
+            <form onSubmit={onSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nombre del Servicio</Label>
+                <Input id="name" name="name" placeholder="Ej: Corte de Barba" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="price">Precio ($)</Label>
+                <Input id="price" name="price" type="number" step="0.01" placeholder="0.00" required />
+              </div>
+              <Button type="submit" className="w-full">Añadir Servicio</Button>
+            </form>
           </CardContent>
         </Card>
       </div>
