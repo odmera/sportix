@@ -108,7 +108,7 @@ export default function NegociosPage() {
                 <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Establecimiento</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label htmlFor="nombre">Nombre de la Barbería</Label>
+                        <Label htmlFor="nombre">Nombre del Establecimiento</Label>
                         <Input id="nombre" name="nombre" placeholder="Ej: Barbería Don Pepe" required />
                     </div>
                     <div className="space-y-2">
