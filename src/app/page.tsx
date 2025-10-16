@@ -10,13 +10,14 @@ import { Logo } from '@/components/icons'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
+import Link from 'next/link'
 
 export default function LoginPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [email, setEmail] = useState('admin@suite.com')
-  const [password, setPassword] = useState('password')
+  const [email, setEmail] = useState('odmera77@hotmail.com')
+  const [password, setPassword] = useState('123456')
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -41,7 +42,7 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4">
       <div className="w-full max-w-md">
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
@@ -80,6 +81,12 @@ export default function LoginPage() {
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </form>
+             <div className="mt-4 text-center text-sm">
+              ¿No tienes una cuenta?{' '}
+              <Link href="/signup" className="underline">
+                Regístrate aquí
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </div>

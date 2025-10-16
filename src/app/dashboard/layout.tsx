@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { createClient } from '@/lib/supabase/client'
 
 
 const allMenuItems = [
@@ -64,16 +65,31 @@ const mockRole = {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
+  const supabase = createClient()
   
   // Since we removed Firebase, we'll use mock data.
-  const user = mockUser;
+  const [user, setUser] = React.useState<any>(null)
   const roleData = mockRole;
   const isDataLoading = false; // No data is being loaded from a remote source
-  const isUserLoading = false;
+  const [isUserLoading, setIsUserLoading] = React.useState(true);
+
+
+  React.useEffect(() => {
+    const checkUser = async () => {
+      const { data } = await supabase.auth.getUser();
+      if (data.user) {
+        setUser(data.user);
+      } else {
+        router.push('/');
+      }
+      setIsUserLoading(false);
+    };
+    checkUser();
+  }, [router, supabase.auth]);
 
 
   const handleLogout = async () => {
-    // Simulate logout and redirect to login page
+    await supabase.auth.signOut();
     router.push('/')
   }
   
