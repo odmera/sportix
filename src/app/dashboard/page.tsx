@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { salesData, appointments, barberPerformance, lowStockItems } from '@/lib/placeholder-data'
+import { salesData, appointments, professionalPerformance, lowStockItems } from '@/lib/placeholder-data'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
 
 export default function DashboardPage() {
@@ -61,11 +61,11 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Barberos Activos</CardTitle>
+            <CardTitle className="text-sm font-medium">Profesionales Activos</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-headline">+{barberPerformance.length}</div>
+            <div className="text-2xl font-bold font-headline">+{professionalPerformance.length}</div>
             <p className="text-xs text-muted-foreground">En turno ahora mismo</p>
           </CardContent>
         </Card>
@@ -93,22 +93,22 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Rendimiento de Barberos</CardTitle>
-            <CardDescription>Servicios completados hoy por cada barbero.</CardDescription>
+            <CardTitle className="font-headline">Rendimiento de Profesionales</CardTitle>
+            <CardDescription>Servicios completados hoy por cada profesional.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {barberPerformance.map((barber) => (
-                <div key={barber.name} className="flex items-center">
+              {professionalPerformance.map((professional) => (
+                <div key={professional.name} className="flex items-center">
                   <Avatar className="h-9 w-9">
-                    <AvatarImage src={barber.avatar} alt={barber.name} data-ai-hint="man portrait"/>
-                    <AvatarFallback>{barber.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={professional.avatar} alt={professional.name} data-ai-hint="person portrait"/>
+                    <AvatarFallback>{professional.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div className="ml-4 space-y-1">
-                    <p className="text-sm font-medium leading-none">{barber.name}</p>
-                    <p className="text-sm text-muted-foreground">{barber.services} servicios</p>
+                    <p className="text-sm font-medium leading-none">{professional.name}</p>
+                    <p className="text-sm text-muted-foreground">{professional.services} servicios</p>
                   </div>
-                  <div className="ml-auto font-medium">+{((barber.services / totalAppointments) * 100).toFixed(0)}%</div>
+                  <div className="ml-auto font-medium">+{((professional.services / totalAppointments) * 100).toFixed(0)}%</div>
                 </div>
               ))}
             </div>
@@ -129,7 +129,7 @@ export default function DashboardPage() {
                   <TableHead>Cliente</TableHead>
                   <TableHead>Hora</TableHead>
                   <TableHead>Servicio</TableHead>
-                  <TableHead>Barbero</TableHead>
+                  <TableHead>Profesional</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -142,7 +142,7 @@ export default function DashboardPage() {
                     </TableCell>
                     <TableCell className="flex items-center gap-2">
                        <Avatar className="h-6 w-6">
-                        <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="man face"/>
+                        <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="person face"/>
                         <AvatarFallback>{appointment.barber.charAt(0)}</AvatarFallback>
                       </Avatar>
                       {appointment.barber}

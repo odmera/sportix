@@ -22,7 +22,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
-import { barberos, services as initialServices, recentTransactions as initialTransactions } from "@/lib/placeholder-data"
+import { profesionales, services as initialServices, recentTransactions as initialTransactions } from "@/lib/placeholder-data"
 import { format } from "date-fns"
 
 
@@ -54,9 +54,9 @@ export default function CajaPage() {
     }
   }
 
-  const getBarberName = (barberId: string) => {
-    const barber = barberos.find(b => b.id === barberId)
-    return barber ? `${barber.firstName} ${barber.lastName}` : 'N/A'
+  const getProfessionalName = (professionalId: string) => {
+    const professional = profesionales.find(b => b.id === professionalId)
+    return professional ? `${professional.firstName} ${professional.lastName}` : 'N/A'
   }
 
   const getServiceName = (serviceId: string) => {
@@ -76,15 +76,15 @@ export default function CajaPage() {
           <CardContent>
             <form onSubmit={onSubmit} className="space-y-6">
               <div className="space-y-2">
-                <Label>Barbero</Label>
-                <Select name="barberId" required>
+                <Label>Profesional</Label>
+                <Select name="professionalId" required>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un barbero" />
+                    <SelectValue placeholder="Selecciona un profesional" />
                   </SelectTrigger>
                   <SelectContent>
-                    {barberos?.map(barber => (
-                      <SelectItem key={barber.id} value={barber.id}>
-                        {barber.firstName} {barber.lastName}
+                    {profesionales?.map(professional => (
+                      <SelectItem key={professional.id} value={professional.id}>
+                        {professional.firstName} {professional.lastName}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -129,7 +129,7 @@ export default function CajaPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Hora</TableHead>
-                      <TableHead>Barbero</TableHead>
+                      <TableHead>Profesional</TableHead>
                       <TableHead>Servicio</TableHead>
                       <TableHead className="text-right">Monto</TableHead>
                     </TableRow>
@@ -138,7 +138,7 @@ export default function CajaPage() {
                     {recentTransactions?.map((tx) => (
                       <TableRow key={tx.id}>
                         <TableCell>{tx.dateTime ? format(new Date(tx.dateTime), 'HH:mm') : '...'}</TableCell>
-                        <TableCell className="font-medium">{getBarberName(tx.barberId)}</TableCell>
+                        <TableCell className="font-medium">{getProfessionalName(tx.barberId)}</TableCell>
                         <TableCell>
                           <Badge variant="secondary">{getServiceName(tx.serviceId)}</Badge>
                         </TableCell>

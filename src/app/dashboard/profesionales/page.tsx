@@ -15,13 +15,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { barberos as initialBarbers } from "@/lib/placeholder-data"
+import { profesionales as initialProfessionals } from "@/lib/placeholder-data"
 import { Label } from "@/components/ui/label"
 
 
-export default function BarberosPage() {
+export default function ProfesionalesPage() {
   const { toast } = useToast()
-  const [barbers, setBarbers] = useState(initialBarbers)
+  const [professionals, setProfessionals] = useState(initialProfessionals)
   const isLoading = false;
   
 
@@ -42,7 +42,7 @@ export default function BarberosPage() {
       <div className="md:col-span-1">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Registrar Nuevo Barbero</CardTitle>
+            <CardTitle className="font-headline">Registrar Nuevo Profesional</CardTitle>
             <CardDescription>
               Añade un nuevo miembro a tu equipo.
             </CardDescription>
@@ -65,7 +65,7 @@ export default function BarberosPage() {
                 <Label htmlFor="phone">Teléfono (Opcional)</Label>
                 <Input id="phone" name="phone" placeholder="+1 234 567 890" />
               </div>
-              <Button type="submit" className="w-full">Registrar Barbero</Button>
+              <Button type="submit" className="w-full">Registrar Profesional</Button>
             </form>
           </CardContent>
         </Card>
@@ -73,14 +73,14 @@ export default function BarberosPage() {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Lista de Barberos</CardTitle>
+            <CardTitle className="font-headline">Lista de Profesionales</CardTitle>
             <CardDescription>
               Gestiona los miembros de tu equipo.
             </CardDescription>
           </CardHeader>
           <CardContent>
-             {isLoading && <p>Cargando barberos...</p>}
-             {barbers && barbers.length > 0 ? (
+             {isLoading && <p>Cargando profesionales...</p>}
+             {professionals && professionals.length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -90,24 +90,24 @@ export default function BarberosPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {barbers.map((barber) => (
-                      <TableRow key={barber.id}>
+                    {professionals.map((professional) => (
+                      <TableRow key={professional.id}>
                         <TableCell className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
-                                <AvatarImage src={`https://picsum.photos/seed/${barber.id}/40/40`} alt={barber.firstName} data-ai-hint="man face" />
-                                <AvatarFallback>{barber.firstName.charAt(0)}{barber.lastName.charAt(0)}</AvatarFallback>
+                                <AvatarImage src={`https://picsum.photos/seed/${professional.id}/40/40`} alt={professional.firstName} data-ai-hint="person face" />
+                                <AvatarFallback>{professional.firstName.charAt(0)}{professional.lastName.charAt(0)}</AvatarFallback>
                             </Avatar>
-                           {barber.firstName} {barber.lastName}
+                           {professional.firstName} {professional.lastName}
                         </TableCell>
-                        <TableCell>{barber.email}</TableCell>
-                        <TableCell>{barber.phone || '-'}</TableCell>
+                        <TableCell>{professional.email}</TableCell>
+                        <TableCell>{professional.phone || '-'}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No hay barberos registrados todavía. Añade uno para empezar.</p>
+                    <p>No hay profesionales registrados todavía. Añade uno para empezar.</p>
                 </div>
              )}
           </CardContent>

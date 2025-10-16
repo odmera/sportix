@@ -47,7 +47,7 @@ export default function AgendaPage() {
                   <TableHead>Hora</TableHead>
                   <TableHead>Cliente</TableHead>
                   <TableHead>Servicio</TableHead>
-                  <TableHead>Barbero</TableHead>
+                  <TableHead>Profesional</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -60,7 +60,7 @@ export default function AgendaPage() {
                     </TableCell>
                     <TableCell className="flex items-center gap-2">
                       <Avatar className="h-6 w-6">
-                        <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="man face" />
+                        <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="person face" />
                         <AvatarFallback>{appointment.barber.charAt(0)}</AvatarFallback>
                       </Avatar>
                       {appointment.barber}

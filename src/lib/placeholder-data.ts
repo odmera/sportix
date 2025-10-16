@@ -45,7 +45,7 @@ export const appointments = [
   },
 ];
 
-export const barberPerformance = [
+export const professionalPerformance = [
   { name: 'Carlos', services: 12, avatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl },
   { name: 'Miguel', services: 9, avatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl },
   { name: 'Javier', services: 7, avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl },
@@ -57,7 +57,7 @@ export const lowStockItems = [
   { name: 'Tónico capilar', stock: 8 },
 ];
 
-export const barberos = [
+export const profesionales = [
   { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333' },
   { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666' },
   { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999' },
@@ -79,8 +79,8 @@ export const recentTransactions = [
 
 export const roles = [
     { id: '1', name: 'Cajero', permissions: ['/dashboard', '/dashboard/caja'] },
-    { id: '2', name: 'Gerente', permissions: ['/dashboard', '/dashboard/caja', '/dashboard/barberos', '/dashboard/servicios', '/dashboard/inventario'] },
-    { id: '3', name: 'Admin', permissions: ['/dashboard', '/dashboard/agenda', '/dashboard/barberos', '/dashboard/servicios', '/dashboard/caja', '/dashboard/inventario', '/dashboard/usuarios', '/dashboard/configuracion'] },
+    { id: '2', name: 'Gerente', permissions: ['/dashboard', '/dashboard/caja', '/dashboard/profesionales', '/dashboard/servicios', '/dashboard/inventario'] },
+    { id: '3', name: 'Admin', permissions: ['/dashboard', '/dashboard/agenda', '/dashboard/profesionales', '/dashboard/servicios', '/dashboard/caja', '/dashboard/inventario', '/dashboard/usuarios', '/dashboard/configuracion'] },
 ];
 
 export const users = [

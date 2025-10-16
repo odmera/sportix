@@ -40,7 +40,7 @@ import { createClient } from '@/lib/supabase/client'
 const allMenuItems = [
   { href: '/dashboard', label: 'Resumen', icon: LayoutDashboard },
   { href: '/dashboard/agenda', label: 'Agenda', icon: Calendar },
-  { href: '/dashboard/barberos', label: 'Barberos', icon: Users },
+  { href: '/dashboard/profesionales', label: 'Profesionales', icon: Users },
   { href: '/dashboard/servicios', label: 'Servicios', icon: Scissors },
   { href: '/dashboard/caja', label: 'Caja', icon: Banknote },
   { href: '/dashboard/inventario', label: 'Inventario', icon: Boxes },
