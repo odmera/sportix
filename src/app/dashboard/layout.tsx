@@ -29,6 +29,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
   SidebarFooter,
+  SidebarInset,
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -46,18 +47,9 @@ const allMenuItems = [
   { href: '/dashboard/configuracion', label: 'Configuración', icon: Settings },
 ]
 
-// Mock user data as Firebase is removed
-const mockUser = {
-  uid: 'mock-admin-uid',
-  email: 'admin@suite.com',
-  displayName: 'Admin User',
-  photoURL: `https://picsum.photos/seed/mock-admin-uid/40/40`,
-}
-
-// Mock role data - assuming admin has all permissions
+// Mock role data
 const mockRole = {
   name: 'Propietario',
-  permissions: allMenuItems.map(item => item.href)
 }
 
 
@@ -68,7 +60,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   
   const [user, setUser] = React.useState<any>(null)
   const roleData = mockRole;
-  const isDataLoading = false; // No data is being loaded from a remote source
+  const isDataLoading = false;
   const [isUserLoading, setIsUserLoading] = React.useState(true);
 
 
@@ -104,6 +96,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <p>Cargando...</p>
         </div>
     )
+  }
+  
+  if (!user) {
+    // This can happen briefly while redirecting.
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+          <p>Redirigiendo...</p>
+      </div>
+    );
   }
 
   return (
@@ -143,7 +144,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
             <Avatar>
-                <AvatarImage src={user.photoURL} alt={user.displayName || "Admin"} data-ai-hint="person face" />
+                <AvatarImage src={user.photoURL || ''} alt={user.displayName || "Admin"} data-ai-hint="person face" />
                 <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
@@ -178,4 +179,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </SidebarProvider>
   )
 }
-    
