@@ -1,140 +1,142 @@
 
 "use client"
 
-import { useState } from "react"
-import { useToast } from "@/hooks/use-toast"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { roles as initialRoles, users as initialUsers } from "@/lib/placeholder-data"
+import { useRouter } from 'next/navigation'
+import { ArrowRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { useState } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/hooks/use-toast'
+import { Textarea } from '@/components/ui/textarea'
 
 export default function UsuariosPage() {
+  const router = useRouter()
   const { toast } = useToast()
-  
-  const [roles] = useState(initialRoles);
-  const [users, setUsers] = useState(initialUsers);
-  const isLoading = false;
+  const [loading, setLoading] = useState(false)
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const name = formData.get('name') as string;
+  const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setLoading(true)
+
+    const formData = new FormData(e.currentTarget)
+    const email = formData.get('correo') as string
+    const password = formData.get('contrasena') as string
+    const barbershopName = formData.get('nombre') as string
     
-    toast({
-      title: 'Usuario Creado (Demo)',
-      description: `${name} ha sido registrado.`,
-    });
-    event.currentTarget.reset();
-  }
+    const supabase = createClient()
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email,
+      password,
+    })
 
-  const getRoleName = (roleId: string) => {
-    return roles?.find(r => r.id === roleId)?.name || 'N/A'
+    if (authError) {
+      toast({
+        variant: "destructive",
+        title: "Error en el registro",
+        description: authError.message,
+      })
+      setLoading(false)
+      return
+    }
+
+    if (authData.user) {
+        // Here you would save the barbershop data to your 'barbershops' table
+        // associated with the new user's ID (authData.user.id)
+        
+        toast({
+            title: "Registro Exitoso",
+            description: `¡Bienvenido! Se ha creado tu cuenta y la barbería "${barbershopName}".`,
+        })
+
+        // For now, we'll just simulate success and reset the form
+        e.currentTarget.reset();
+    }
+
+    setLoading(false)
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <div className="md:col-span-1">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Registrar Nuevo Usuario</CardTitle>
-            <CardDescription>
-              Crea una cuenta para un nuevo empleado.
-            </CardDescription>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4">
+      <div className="w-full max-w-2xl">
+        <Card className="shadow-2xl">
+          <CardHeader className="text-center">
+            <CardTitle className="font-headline text-3xl font-bold">Crear Nuevo Establecimiento y Propietario</CardTitle>
+            <CardDescription>Regístrate un nuevo negocio en el sistema.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={onSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nombre Completo del Empleado</Label>
-                <Input id="name" name="name" placeholder="Ej: Juan Pérez" required />
+            <form onSubmit={handleSignup} className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="space-y-4">
+                    <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Propietario</h3>
+                    <div className="space-y-2">
+                        <Label htmlFor="nombres">Nombres</Label>
+                        <Input id="nombres" name="nombres" placeholder="Ej: Liam" required />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="apellidos">Apellidos</Label>
+                        <Input id="apellidos" name="apellidos" placeholder="Ej: Mera" required />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="identificacion">Identificación</Label>
+                        <Input id="identificacion" name="identificacion" placeholder="Cédula o RUC" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="telefono">Teléfono</Label>
+                        <Input id="telefono" name="telefono" placeholder="Ej: 0991234567" required />
+                    </div>
+                </div>
+
+                 <div className="space-y-4">
+                    <h3 className="text-lg font-medium font-headline border-b pb-2">Credenciales de Acceso</h3>
+                    <div className="space-y-2">
+                        <Label htmlFor="correo">Correo Electrónico</Label>
+                        <Input id="correo" name="correo" type="email" placeholder="tu@email.com" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="contrasena">Contraseña</Label>
+                        <Input id="contrasena" name="contrasena" type="password" placeholder="••••••••" required minLength={6} />
+                    </div>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email del Empleado</Label>
-                <Input id="email" name="email" type="email" placeholder="juan.perez@email.com" required />
+
+               <div className="space-y-4 pt-4">
+                <h3 className="text-lg font-medium font-headline border-b pb-2">Información de la Barbería</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                        <Label htmlFor="nombre">Nombre de la Barbería</Label>
+                        <Input id="nombre" name="nombre" placeholder="Ej: Barbería Don Pepe" required />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="direccion">Dirección</Label>
+                        <Input id="direccion" name="direccion" placeholder="Ej: Av. Siempre Viva 123" required />
+                    </div>
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="slogan">Slogan (Opcional)</Label>
+                    <Input id="slogan" name="slogan" placeholder="Ej: Los mejores cortes de la ciudad" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="descripcion">Descripción (Opcional)</Label>
+                    <Textarea id="descripcion" name="descripcion" placeholder="Describe brevemente tu negocio..." />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="imagen">URL del Logo (Opcional)</Label>
+                    <Input id="imagen" name="imagen" placeholder="https://ejemplo.com/logo.png" />
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Contraseña para el Empleado</Label>
-                <Input id="password" name="password" type="password" placeholder="••••••••" required />
-              </div>
-              <div className="space-y-2">
-                <Label>Rol</Label>
-                <Select name="roleId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un rol" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roles?.map(role => (
-                      <SelectItem key={role.id} value={role.id}>
-                        {role.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button type="submit" className="w-full">Registrar Usuario</Button>
+
+
+              <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
+                {loading ? 'Creando cuenta...' : 'Crear Cuenta y Establecimiento'}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </form>
           </CardContent>
         </Card>
       </div>
-      <div className="md:col-span-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Lista de Usuarios</CardTitle>
-            <CardDescription>
-              Gestiona los empleados con acceso al sistema.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-             {isLoading && <p>Cargando usuarios...</p>}
-             {users && users.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nombre</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Rol</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {users.map((user) => (
-                      <TableRow key={user.id}>
-                        <TableCell className="flex items-center gap-2">
-                            <Avatar className="h-8 w-8">
-                                <AvatarImage src={`https://picsum.photos/seed/${user.id}/40/40`} alt={user.name} data-ai-hint="person face" />
-                                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                           {user.name}
-                        </TableCell>
-                        <TableCell>{user.email}</TableCell>
-                        <TableCell>{getRoleName(user.roleId)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No has registrado ningún usuario todavía.</p>
-                </div>
-             )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    </main>
   )
 }

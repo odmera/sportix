@@ -29,7 +29,6 @@ import {
   SidebarProvider,
   SidebarTrigger,
   SidebarFooter,
-  SidebarInset,
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -43,7 +42,7 @@ const allMenuItems = [
   { href: '/dashboard/servicios', label: 'Servicios', icon: Scissors },
   { href: '/dashboard/caja', label: 'Caja', icon: Banknote },
   { href: '/dashboard/inventario', label: 'Inventario', icon: Boxes },
-  { href: '/dashboard/usuarios', label: 'Usuarios', icon: Building },
+  { href: '/dashboard/usuarios', label: 'Usuarios', icon: Building, adminOnly: true },
   { href: '/dashboard/configuracion', label: 'Configuración', icon: Settings },
 ]
 
@@ -67,7 +66,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter()
   const supabase = createClient()
   
-  // Since we removed Firebase, we'll use mock data.
   const [user, setUser] = React.useState<any>(null)
   const roleData = mockRole;
   const isDataLoading = false; // No data is being loaded from a remote source
@@ -93,8 +91,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/')
   }
   
-  // All menu items are available for the mock admin user
-  const menuItems = allMenuItems;
+  const menuItems = allMenuItems.filter(item => {
+    if (item.adminOnly) {
+      return user?.email === 'odmera77@hotmail.com';
+    }
+    return true;
+  });
 
   if (isUserLoading || isDataLoading) {
     return (

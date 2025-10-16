@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useRouter } from 'next/navigation'
@@ -81,12 +82,6 @@ export default function LoginPage() {
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </form>
-             <div className="mt-4 text-center text-sm">
-              ¿No tienes una cuenta?{' '}
-              <Link href="/signup" className="underline">
-                Regístrate aquí
-              </Link>
-            </div>
           </CardContent>
         </Card>
       </div>
