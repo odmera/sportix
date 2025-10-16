@@ -16,6 +16,7 @@ export default function NegociosPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const supabase = createClient()
 
   const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -24,11 +25,8 @@ export default function NegociosPage() {
     const formData = new FormData(e.currentTarget)
     const email = formData.get('correo') as string
     const password = formData.get('contrasena') as string
-    const barbershopName = formData.get('nombre') as string
     
-    // In a real app, you would collect all fields.
-    // For now we just focus on creating the user.
-    const supabase = createClient()
+    // 1. Create the user in Supabase Auth
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
@@ -37,7 +35,7 @@ export default function NegociosPage() {
     if (authError) {
       toast({
         variant: "destructive",
-        title: "Error en el registro",
+        title: "Error en el registro de usuario",
         description: authError.message,
       })
       setLoading(false)
@@ -45,16 +43,38 @@ export default function NegociosPage() {
     }
 
     if (authData.user) {
-        // Here you would save the barbershop data to your 'barbershops' table
-        // associated with the new user's ID (authData.user.id)
+        const establishmentData = {
+          owner_id: authData.user.id,
+          name: formData.get('nombre') as string,
+          address: formData.get('direccion') as string,
+          slogan: formData.get('slogan') as string,
+          description: formData.get('descripcion') as string,
+          logo_url: formData.get('imagen') as string,
+          owner_first_name: formData.get('nombres') as string,
+          owner_last_name: formData.get('apellidos') as string,
+          owner_identification: formData.get('identificacion') as string,
+          owner_phone: formData.get('telefono') as string,
+        };
         
-        toast({
-            title: "Registro Exitoso",
-            description: `¡Bienvenido! Se ha creado la cuenta de propietario y la barbería "${barbershopName}".`,
-        })
-
-        // For now, we'll just simulate success and reset the form
-        e.currentTarget.reset();
+        // 2. Insert the establishment data into the 'establishments' table
+        const { error: dbError } = await supabase
+            .from('establishments')
+            .insert([establishmentData]);
+        
+        if (dbError) {
+            toast({
+                variant: "destructive",
+                title: "Error al guardar el establecimiento",
+                description: dbError.message,
+            });
+            // Consider deleting the user if the establishment creation fails
+        } else {
+            toast({
+                title: "Registro Exitoso",
+                description: `Se ha creado la cuenta y el establecimiento "${establishmentData.name}".`,
+            })
+            e.currentTarget.reset();
+        }
     }
 
     setLoading(false)
