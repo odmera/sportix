@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -16,6 +17,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { services as initialServices } from "@/lib/placeholder-data"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { cn } from "@/lib/utils"
 
 export default function ServiciosPage() {
   const { toast } = useToast()
@@ -50,9 +53,24 @@ export default function ServiciosPage() {
                 <Label htmlFor="name">Nombre del Servicio</Label>
                 <Input id="name" name="name" placeholder="Ej: Corte de Barba" required />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="price">Precio ($)</Label>
-                <Input id="price" name="price" type="number" step="0.01" placeholder="0.00" required />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="price">Precio ($)</Label>
+                  <Input id="price" name="price" type="number" step="0.01" placeholder="25.00" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="duration">Duración (min)</Label>
+                  <Input id="duration" name="duration" type="number" placeholder="Ej: 30" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="enabled" className="text-base">Habilitado</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Indica si el servicio está activo y disponible para la venta.
+                    </p>
+                  </div>
+                  <Switch id="enabled" name="enabled" defaultChecked />
               </div>
               <Button type="submit" className="w-full">Añadir Servicio</Button>
             </form>
@@ -74,6 +92,7 @@ export default function ServiciosPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Servicio</TableHead>
+                      <TableHead>Estado</TableHead>
                       <TableHead className="text-right">Precio</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -81,6 +100,9 @@ export default function ServiciosPage() {
                     {services.map((service) => (
                       <TableRow key={service.id}>
                         <TableCell className="font-medium">{service.name}</TableCell>
+                        <TableCell>
+                          <Badge variant={service.id === '3' ? 'destructive' : 'default'} className={cn(service.id === '3' ? '' : 'bg-green-600')}>{service.id === '3' ? 'Inactivo' : 'Activo'}</Badge>
+                        </TableCell>
                         <TableCell className="text-right">
                           <Badge variant="secondary">${service.price.toFixed(2)}</Badge>
                         </TableCell>
