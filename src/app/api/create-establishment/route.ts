@@ -23,19 +23,20 @@ export async function POST(request: Request) {
         telefono: owner_phone
     } = await request.json();
 
-    const { error } = await supabaseAdmin.rpc('create_establishment_with_owner', {
-        p_email: email,
-        p_password: password,
-        p_owner_first_name: ownerFirstName,
-        p_owner_last_name: ownerLastName,
-        p_owner_identification: owner_identification,
-        p_owner_phone: owner_phone,
-        p_establishment_name: establishmentName,
-        p_address: direccion,
-        p_slogan: slogan,
-        p_description: descripcion,
-        p_logo_url: logo_url
-    });
+    // The parameters must be passed as an array in the correct order defined in the SP.
+    const { error } = await supabaseAdmin.rpc('create_establishment_with_owner', [
+        email,
+        password,
+        ownerFirstName,
+        ownerLastName,
+        owner_identification,
+        owner_phone,
+        establishmentName,
+        direccion,
+        slogan,
+        descripcion,
+        logo_url
+    ]);
 
     if (error) {
         console.error('Error calling stored procedure:', error);
