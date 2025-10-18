@@ -66,48 +66,67 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
-  const [isDataLoading, setIsDataLoading] = React.useState(true);
-  const [isUserLoading, setIsUserLoading] = React.useState(true);
+  const [isLoading, setIsLoading] = React.useState(true);
 
 
   React.useEffect(() => {
-    const checkUserAndGetPermissions = async () => {
-      setIsUserLoading(true);
+    const fetchUserAndPermissions = async () => {
+      setIsLoading(true);
       const { data: { user: authUser } } = await supabase.auth.getUser();
       
       if (authUser) {
         setUser(authUser);
 
-        // Call the RPC function to get role and permissions
-        const { data, error } = await supabase.rpc('get_user_role_and_permissions', {
+        // 1. Fetch user's role_id and role_name
+        const { data: roleData, error: roleError } = await supabase.rpc('get_user_role', {
           p_user_id: authUser.id
-        });
+        }).single();
 
-        if (error) {
-          console.error("Error fetching user role and permissions:", error);
-        } else if (data) {
-          setRoleName(data.role_name);
-          const dynamicMenuItems = data.permissions.map((p: any) => ({
-            href: p.path,
-            label: p.label,
-            icon: iconMap[p.icon] || LayoutDashboard,
-          })).filter((item: MenuItem) => {
-             // Admin only logic
-            if (item.href === '/dashboard/negocios') {
-              return authUser?.email === 'odmera77@hotmail.com';
-            }
-            return true;
-          });
-          setMenuItems(dynamicMenuItems);
+        if (roleError) {
+          console.error("Error fetching user role:", roleError);
+          toast({ variant: "destructive", title: "Error", description: "No se pudo determinar tu rol." });
+          setIsLoading(false);
+          return;
         }
+
+        if (roleData) {
+            setRoleName(roleData.role_name);
+
+            // 2. Fetch permissions for that role_id
+            const { data: permissionsData, error: permissionsError } = await supabase.rpc('get_role_permissions', {
+                p_role_id: roleData.role_id
+            });
+
+            if (permissionsError) {
+                console.error("Error fetching permissions:", permissionsError);
+            } else {
+                const dynamicMenuItems = permissionsData.map((p: any) => ({
+                    href: p.path,
+                    label: p.label,
+                    icon: iconMap[p.icon] || LayoutDashboard,
+                })).filter((item: MenuItem) => {
+                    // Admin only logic for 'negocios'
+                    if (item.href === '/dashboard/negocios') {
+                        return authUser?.email === 'odmera77@hotmail.com';
+                    }
+                    return true;
+                });
+                setMenuItems(dynamicMenuItems);
+            }
+        } else {
+             // Handle case where user might not have a role assigned yet
+             console.warn("User does not have a role assigned.");
+             setRoleName("Sin Rol");
+             setMenuItems([]); // No permissions
+        }
+
       } else {
         router.push('/');
       }
-      setIsUserLoading(false);
-      setIsDataLoading(false);
+      setIsLoading(false);
     };
 
-    checkUserAndGetPermissions();
+    fetchUserAndPermissions();
   }, [router, supabase]);
 
 
@@ -116,9 +135,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/')
   }
   
-  const allMenuItems = menuItems
-
-  if (isUserLoading || isDataLoading) {
+  if (isLoading) {
     return (
         <div className="flex h-screen w-full items-center justify-center">
             <p>Cargando...</p>
@@ -153,7 +170,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <SidebarContent className="p-2">
           <SidebarMenu>
-            {allMenuItems.map((item) => (
+            {menuItems.map((item) => (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
@@ -199,7 +216,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold font-headline">
-            {allMenuItems.find((item) => pathname === item.href)?.label}
+            {menuItems.find((item) => pathname === item.href)?.label}
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>

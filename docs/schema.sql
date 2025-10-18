@@ -1,4 +1,4 @@
--- Tabla para almacenar los establecimientos
+-- 1. Tabla de Establecimientos
 CREATE TABLE establishments (
     id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
     owner_id uuid REFERENCES auth.users(id) NOT NULL,
@@ -11,87 +11,113 @@ CREATE TABLE establishments (
     owner_last_name TEXT,
     owner_identification TEXT,
     owner_phone TEXT,
+    is_enabled BOOLEAN DEFAULT true,
     created_at timestamptz DEFAULT now(),
     updated_at timestamptz
 );
 
--- Tabla para almacenar los roles
+-- Habilitar RLS
+ALTER TABLE establishments ENABLE ROW LEVEL SECURITY;
+
+-- Política: Los usuarios autenticados pueden crear establecimientos.
+CREATE POLICY "Allow authenticated inserts" ON establishments
+  FOR INSERT TO authenticated
+  WITH CHECK (true);
+
+-- Política: Los propietarios pueden ver y editar sus propios establecimientos.
+CREATE POLICY "Allow owners to read and update" ON establishments
+  FOR ALL USING (auth.uid() = owner_id)
+  WITH CHECK (auth.uid() = owner_id);
+
+-- 2. Tabla de Roles
 CREATE TABLE roles (
     id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-    establishment_id uuid REFERENCES establishments(id) ON DELETE CASCADE NOT NULL,
     name TEXT NOT NULL,
-    created_at timestamptz DEFAULT now(),
-    updated_at timestamptz
+    establishment_id uuid REFERENCES establishments(id) NOT NULL,
+    created_at timestamptz DEFAULT now()
 );
 
--- Tabla para almacenar los permisos (rutas del menú)
+-- 3. Tabla de Permisos (Fuente única de verdad para las rutas del menú)
 CREATE TABLE permissions (
     id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
     path TEXT NOT NULL UNIQUE,
     label TEXT NOT NULL,
-    icon TEXT
+    icon TEXT -- ej: 'LayoutDashboard', 'Calendar', etc.
 );
 
--- Tabla intermedia para la relación muchos-a-muchos entre roles y permisos
+-- 4. Tabla de Unión para Roles y Permisos (Muchos a Muchos)
 CREATE TABLE role_permissions (
-    role_id uuid REFERENCES roles(id) ON DELETE CASCADE NOT NULL,
-    permission_id uuid REFERENCES permissions(id) ON DELETE CASCADE NOT NULL,
-    PRIMARY KEY (role_id, permission_id)
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    role_id uuid REFERENCES roles(id) ON DELETE CASCADE,
+    permission_id uuid REFERENCES permissions(id) ON DELETE CASCADE,
+    UNIQUE (role_id, permission_id)
 );
 
 
--- Función RPC para obtener el rol y los permisos de un usuario
-CREATE OR REPLACE FUNCTION get_user_role_and_permissions(p_user_id uuid)
-RETURNS json
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-    v_role_id uuid;
-    v_role_name text;
-    v_permissions json;
-BEGIN
-    -- 1. Encontrar el role_id del usuario desde la tabla 'users'
-    SELECT role_id INTO v_role_id
-    FROM public.users
-    WHERE id = p_user_id;
+-- 5. Tabla de Usuarios (Empleados)
+-- Se modifica la tabla 'users' de backend.json para incluir role_id
+CREATE TABLE users (
+    id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
+    user_id uuid REFERENCES auth.users(id) UNIQUE NOT NULL, -- Vínculo a Supabase Auth
+    name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    role_id uuid REFERENCES roles(id),
+    establishment_id uuid REFERENCES establishments(id) NOT NULL,
+    created_at timestamptz DEFAULT now()
+);
 
-    -- Si no se encuentra un rol para el usuario, devolver un resultado vacío o manejar el error
-    IF v_role_id IS NULL THEN
-        -- Si el email es el del superadmin, darle todos los permisos
-        IF EXISTS (SELECT 1 FROM auth.users WHERE id = p_user_id AND email = 'odmera77@hotmail.com') THEN
-             SELECT json_agg(json_build_object('path', p.path, 'label', p.label, 'icon', p.icon))
-             INTO v_permissions
-             FROM permissions p;
-             
-             RETURN json_build_object(
-                'role_name', 'Superadmin',
-                'permissions', v_permissions
-             );
-        ELSE
-            RETURN json_build_object(
-                'role_name', 'Sin Rol',
-                'permissions', '[]'::json
-            );
-        END IF;
-    END IF;
 
-    -- 2. Obtener el nombre del rol
-    SELECT name INTO v_role_name
-    FROM public.roles
-    WHERE id = v_role_id;
+-- DATOS INICIALES PARA PERMISOS
+-- Poblar la tabla de permisos con todas las secciones disponibles en la app
+INSERT INTO permissions (path, label, icon) VALUES
+    ('/dashboard', 'Resumen', 'LayoutDashboard'),
+    ('/dashboard/agenda', 'Agenda', 'Calendar'),
+    ('/dashboard/profesionales', 'Profesionales', 'Users'),
+    ('/dashboard/servicios', 'Servicios', 'Scissors'),
+    ('/dashboard/caja', 'Caja', 'Banknote'),
+    ('/dashboard/inventario', 'Inventario', 'Boxes'),
+    ('/dashboard/usuarios', 'Usuarios', 'UserPlus'),
+    ('/dashboard/negocios', 'Negocios', 'Store'),
+    ('/dashboard/configuracion', 'Configuración', 'Settings')
+ON CONFLICT (path) DO NOTHING;
 
-    -- 3. Obtener todos los permisos para ese rol
-    SELECT json_agg(json_build_object('path', p.path, 'label', p.label, 'icon', p.icon))
-    INTO v_permissions
-    FROM public.role_permissions rp
-    JOIN public.permissions p ON rp.permission_id = p.id
-    WHERE rp.role_id = v_role_id;
 
-    -- 4. Devolver el resultado como un objeto JSON
-    RETURN json_build_object(
-        'role_name', v_role_name,
-        'permissions', v_permissions
-    );
-END;
+-- FUNCIÓN RPC 1: Obtener el rol de un usuario
+create or replace function get_user_role(p_user_id uuid)
+returns table (
+    role_name text,
+    role_id uuid
+)
+language plpgsql
+as $$
+begin
+    return query
+    select 
+        r.name,
+        r.id
+    from users u
+    join roles r on u.role_id = r.id
+    where u.user_id = p_user_id;
+end;
+$$;
+
+-- FUNCIÓN RPC 2: Obtener los permisos de un rol
+create or replace function get_role_permissions(p_role_id uuid)
+returns table (
+    path text,
+    label text,
+    icon text
+)
+language plpgsql
+as $$
+begin
+    return query
+    select
+        p.path,
+        p.label,
+        p.icon
+    from role_permissions rp
+    join permissions p on rp.permission_id = p.id
+    where rp.role_id = p_role_id;
+end;
 $$;
