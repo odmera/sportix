@@ -13,7 +13,7 @@ export const salesData = [
 export const appointments = [
   {
     id: '1',
-    time: '14:00',
+    time: '10:00',
     client: 'Juan Pérez',
     service: 'Corte de Caballero',
     barber: 'Carlos',
@@ -21,19 +21,19 @@ export const appointments = [
   },
   {
     id: '2',
-    time: '14:30',
+    time: '11:30',
     client: 'Pedro Ramirez',
     service: 'Afeitado Clásico',
-    barber: 'Miguel',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
+    barber: 'Carlos',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
   },
   {
     id: '3',
-    time: '15:00',
+    time: '14:00',
     client: 'Luis García',
     service: 'Corte y Barba',
-    barber: 'Javier',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
+    barber: 'Carlos',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
   },
     {
     id: '4',
@@ -87,3 +87,25 @@ export const users = [
     { id: 'user1', name: 'Ana Lopez', email: 'ana.lopez@email.com', roleId: '1' },
     { id: 'user2', name: 'Luis Martin', email: 'luis.martin@email.com', roleId: '2' },
 ];
+
+// Mocks for the new schedule design
+const generateTimeSlots = (startHour: number, endHour: number, interval: number) => {
+  const slots = [];
+  for (let hour = startHour; hour < endHour; hour++) {
+    for (let minute = 0; minute < 60; minute += interval) {
+      const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+      slots.push(time);
+    }
+  }
+  return slots;
+};
+
+const daySlots = generateTimeSlots(9, 18, 30); // 9:00 AM to 5:30 PM
+
+export const scheduleSlots = daySlots.map(time => {
+  const appointment = appointments.find(app => app.time === time);
+  return {
+    time,
+    appointment: appointment || null,
+  };
+});

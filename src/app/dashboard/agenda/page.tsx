@@ -1,3 +1,7 @@
+
+"use client"
+
+import { useState } from 'react'
 import {
   Card,
   CardContent,
@@ -7,18 +11,20 @@ import {
 } from '@/components/ui/card'
 import { Calendar } from '@/components/ui/calendar'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { appointments } from '@/lib/placeholder-data'
+import { profesionales, scheduleSlots } from '@/lib/placeholder-data'
+import { Clock, User } from 'lucide-react'
 
 export default function AgendaPage() {
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
+
   return (
     <div className="grid gap-6 md:grid-cols-3">
       <div className="md:col-span-1">
@@ -26,7 +32,8 @@ export default function AgendaPage() {
           <CardContent className="p-0">
             <Calendar
               mode="single"
-              selected={new Date()}
+              selected={selectedDate}
+              onSelect={setSelectedDate}
               className="rounded-md"
             />
           </CardContent>
@@ -35,43 +42,62 @@ export default function AgendaPage() {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Citas para Hoy</CardTitle>
-            <CardDescription>
-              Lista de citas programadas para el día seleccionado.
-            </CardDescription>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+              <div className="mb-4 sm:mb-0">
+                <CardTitle className="font-headline">Agenda del Día</CardTitle>
+                <CardDescription>
+                  Revisa y gestiona las citas de hoy.
+                </CardDescription>
+              </div>
+              <div className="w-full sm:w-auto">
+                 <Select defaultValue={profesionales[0].id}>
+                    <SelectTrigger className="w-full sm:w-[200px]">
+                      <SelectValue placeholder="Seleccionar profesional" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {profesionales.map((profesional) => (
+                        <SelectItem key={profesional.id} value={profesional.id}>
+                          {profesional.firstName} {profesional.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Hora</TableHead>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Servicio</TableHead>
-                  <TableHead>Profesional</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {appointments.map((appointment) => (
-                  <TableRow key={appointment.id}>
-                    <TableCell className="font-medium">{appointment.time}</TableCell>
-                    <TableCell>{appointment.client}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{appointment.service}</Badge>
-                    </TableCell>
-                    <TableCell className="flex items-center gap-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="person face" />
-                        <AvatarFallback>{appointment.barber.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      {appointment.barber}
-                    </TableCell>
-                  </TableRow>
+          <CardContent className="space-y-4">
+             <div className="grid grid-cols-1 gap-4 text-sm">
+                {scheduleSlots.map((slot) => (
+                  <div key={slot.time} className="grid grid-cols-[80px_1fr] items-center gap-4 border-b pb-4 last:border-b-0">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                       <Clock className="h-4 w-4" />
+                       <span className="font-semibold">{slot.time}</span>
+                    </div>
+                    {slot.appointment ? (
+                       <Card className="bg-secondary/50">
+                         <CardContent className="p-3">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4" /> {slot.appointment.client}</p>
+                                <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
+                              </div>
+                              <Badge variant="destructive">Ocupado</Badge>
+                            </div>
+                         </CardContent>
+                       </Card>
+                    ) : (
+                      <div className="flex items-center justify-between rounded-lg border border-dashed border-gray-300 p-3">
+                        <span className="text-muted-foreground">Disponible</span>
+                        <Button variant="outline" size="sm">Agendar</Button>
+                      </div>
+                    )}
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+             </div>
           </CardContent>
         </Card>
       </div>
     </div>
   )
 }
+
