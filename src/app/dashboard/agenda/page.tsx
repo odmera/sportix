@@ -29,7 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { profesionales, services as initialServices, initialAppointments } from '@/lib/placeholder-data'
+import { profesionales, initialServices, initialAppointments } from '@/lib/placeholder-data'
 import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
 import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -47,6 +47,72 @@ const minutesToTime = (minutes: number) => {
   return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
 };
 
+interface Slot {
+    time: string;
+    type: 'appointment' | 'available';
+    duration: number;
+    appointment?: Appointment;
+}
+
+
+const fillAvailableSlots = (appointmentSlots: Slot[]): Slot[] => {
+    const businessDayStart = timeToMinutes('08:00');
+    const businessDayEnd = timeToMinutes('23:00');
+    const allSlots: Slot[] = [...appointmentSlots];
+
+    // 1. Add gap before the first appointment
+    if (appointmentSlots.length > 0) {
+        const firstAppStart = timeToMinutes(appointmentSlots[0].time);
+        if (firstAppStart > businessDayStart) {
+            allSlots.push({
+                time: minutesToTime(businessDayStart),
+                type: 'available',
+                duration: firstAppStart - businessDayStart
+            });
+        }
+    } else {
+        // If no appointments, add one big available slot for the whole day
+        allSlots.push({
+            time: minutesToTime(businessDayStart),
+            type: 'available',
+            duration: businessDayEnd - businessDayStart
+        });
+    }
+
+    // 2. Add gaps between appointments
+    for (let i = 0; i < appointmentSlots.length - 1; i++) {
+        const currentApp = appointmentSlots[i];
+        const nextApp = appointmentSlots[i + 1];
+        const currentAppEnd = timeToMinutes(currentApp.time) + currentApp.duration;
+        const nextAppStart = timeToMinutes(nextApp.time);
+
+        if (nextAppStart > currentAppEnd) {
+            allSlots.push({
+                time: minutesToTime(currentAppEnd),
+                type: 'available',
+                duration: nextAppStart - currentAppEnd
+            });
+        }
+    }
+
+    // 3. Add gap after the last appointment
+    if (appointmentSlots.length > 0) {
+        const lastApp = appointmentSlots[appointmentSlots.length - 1];
+        const lastAppEnd = timeToMinutes(lastApp.time) + lastApp.duration;
+
+        if (businessDayEnd > lastAppEnd) {
+            allSlots.push({
+                time: minutesToTime(lastAppEnd),
+                type: 'available',
+                duration: businessDayEnd - lastAppEnd
+            });
+        }
+    }
+
+    return allSlots.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+}
+
+
 export default function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
@@ -58,65 +124,19 @@ export default function AgendaPage() {
 
   // Regenerate slots whenever appointments change
   const scheduleSlots = (() => {
-      const startOfDay = timeToMinutes('06:00');
-      const endOfDay = timeToMinutes('23:00');
-      const businessDayStart = timeToMinutes('08:00');
-      const slots: any[] = [];
-
-      // 1. Always sort appointments by time. This is the key.
+      // 1. Always start with sorted appointments
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
-      let currentTime = businessDayStart;
+      // 2. Create appointment slots first
+      const appointmentSlots: Slot[] = sortedAppointments.map(app => ({
+          time: app.time,
+          type: 'appointment',
+          appointment: app,
+          duration: app.duration || 30,
+      }));
 
-      // 2. Handle the gap before the first appointment
-      if (sortedAppointments.length > 0) {
-        const firstAppointmentStart = timeToMinutes(sortedAppointments[0].time);
-        if (firstAppointmentStart > currentTime) {
-          slots.push({
-            time: minutesToTime(currentTime),
-            type: 'available',
-            duration: firstAppointmentStart - currentTime,
-          });
-        }
-      } else {
-        // If no appointments, create one big available slot for the whole day
-         slots.push({
-            time: minutesToTime(businessDayStart),
-            type: 'available',
-            duration: endOfDay - businessDayStart,
-          });
-         return slots;
-      }
-      
-      // 3. Iterate through appointments to add appointment slots and the gaps between them
-      sortedAppointments.forEach((app, index) => {
-          const appStart = timeToMinutes(app.time);
-          const appDuration = app.duration || 30;
-          const appEnd = appStart + appDuration;
-
-          // Add the appointment slot itself
-          slots.push({
-              time: app.time,
-              type: 'appointment',
-              appointment: app,
-              duration: appDuration,
-          });
-
-          // Calculate the gap to the *next* appointment
-          const nextAppointmentStart = index < sortedAppointments.length - 1 
-              ? timeToMinutes(sortedAppointments[index + 1].time)
-              : endOfDay;
-          
-          if (nextAppointmentStart > appEnd) {
-              slots.push({
-                  time: minutesToTime(appEnd),
-                  type: 'available',
-                  duration: nextAppointmentStart - appEnd,
-              });
-          }
-      });
-      
-      return slots;
+      // 3. Fill in the gaps with available slots
+      return fillAvailableSlots(appointmentSlots);
   })();
 
 
@@ -161,8 +181,9 @@ export default function AgendaPage() {
       barber: 'Carlos', // Hardcoded for demo
       barberAvatar: 'https://picsum.photos/seed/barber1/100/100',
     };
-
-    const updatedAppointments = [...appointments, newAppointment]; // No need to sort here, the scheduleSlots recalculation will handle it
+    
+    // This is the key: just add the new appointment. The `scheduleSlots` logic will handle sorting and recalculating.
+    const updatedAppointments = [...appointments, newAppointment];
 
     setAppointments(updatedAppointments);
     setIsAppointmentDialogOpen(false);
@@ -265,7 +286,7 @@ export default function AgendaPage() {
                                   </div>
                                 </div>
                                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment)}>
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment!)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                     <span className="sr-only">Cancelar Cita</span>
                                   </Button>
@@ -315,3 +336,5 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
