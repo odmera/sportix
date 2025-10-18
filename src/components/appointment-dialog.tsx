@@ -23,36 +23,41 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
-
-interface Service {
-    id: string;
-    name: string;
-    price: number;
-    duration?: number;
-}
+import type { Service } from "@/lib/types"
 
 interface AppointmentDialogProps {
   isOpen: boolean
   onClose: () => void
   slot: { time: string; date: Date } | null
   services: Service[]
+  onCreateAppointment: (formData: { clientName: string, serviceId: string, notes: string }) => void
 }
 
-export function AppointmentDialog({ isOpen, onClose, slot, services }: AppointmentDialogProps) {
+export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateAppointment }: AppointmentDialogProps) {
   const { toast } = useToast()
 
   const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const clientName = formData.get('clientName') as string;
+    const serviceId = formData.get('serviceId') as string;
+    const notes = formData.get('notes') as string;
     
-    // This is a dummy save function.
-    // In a real app, you would save this to the database.
+    if (!clientName || !serviceId) {
+        toast({
+            variant: "destructive",
+            title: "Campos requeridos",
+            description: "Por favor, completa el nombre del cliente y el servicio.",
+        });
+        return;
+    }
+
+    onCreateAppointment({ clientName, serviceId, notes });
+    
     toast({
       title: "Cita Agendada (Demo)",
       description: `Se agendó una cita para ${clientName} a las ${slot?.time}.`,
     })
-    onClose()
   }
 
   if (!slot) return null
@@ -99,4 +104,3 @@ export function AppointmentDialog({ isOpen, onClose, slot, services }: Appointme
     </Dialog>
   )
 }
-

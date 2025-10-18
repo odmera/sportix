@@ -1,4 +1,6 @@
+
 import { PlaceHolderImages } from './placeholder-images';
+import type { Appointment, Service } from './types';
 
 export const salesData = [
   { time: '10:00', sales: 40 },
@@ -10,7 +12,7 @@ export const salesData = [
   { time: '16:00', sales: 80 },
 ];
 
-export const appointments = [
+export const initialAppointments: Appointment[] = [
   {
     id: '1',
     time: '10:00',
@@ -67,7 +69,7 @@ export const profesionales = [
   { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999' },
 ];
 
-export const services = [
+export const initialServices: Service[] = [
     { id: '1', name: 'Corte de Caballero', price: 20.00, duration: 30 },
     { id: '2', name: 'Afeitado Clásico', price: 15.00, duration: 30 },
     { id: '3', name: 'Corte y Barba', price: 30.00, duration: 45 },
@@ -92,81 +94,8 @@ export const users = [
     { id: 'user2', name: 'Luis Martin', email: 'luis.martin@email.com', roleId: '2' },
 ];
 
-// Mocks for the new schedule design
-const timeToMinutes = (time: string) => {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
-};
 
-const minutesToTime = (minutes: number) => {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
-};
-
-export const generateScheduleSlots = () => {
-  const startOfDay = timeToMinutes('09:00');
-  const endOfDay = timeToMinutes('18:00');
-  const slots = [];
-
-  // Sort appointments by time
-  const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
-
-  let currentTime = startOfDay;
-
-  sortedAppointments.forEach(app => {
-    const appStart = timeToMinutes(app.time);
-    const appEnd = appStart + app.duration;
-
-    // Add available slot before the appointment
-    if (appStart > currentTime) {
-      slots.push({
-        time: minutesToTime(currentTime),
-        type: 'available',
-        duration: appStart - currentTime,
-      });
-    }
-
-    // Add the appointment
-    slots.push({
-      time: app.time,
-      type: 'appointment',
-      appointment: app,
-      duration: app.duration,
-    });
-
-    currentTime = appEnd;
-  });
-
-  // Add final available slot at the end of the day
-  if (currentTime < endOfDay) {
-    slots.push({
-      time: minutesToTime(currentTime),
-      type: 'available',
-      duration: endOfDay - currentTime,
-    });
-  }
-  
-  // A bit of a hack to only show the available slots that make sense
-  const finalSlots: any[] = [];
-  slots.forEach(slot => {
-    if (slot.type === 'appointment') {
-      finalSlots.push(slot);
-    } else {
-      // For available slots, break them down into 30 min chunks for display
-      let availableTime = slot.time;
-      let remainingDuration = slot.duration;
-      while(remainingDuration > 0) {
-        finalSlots.push({ time: availableTime, type: 'available_chunk' });
-        const currentMinutes = timeToMinutes(availableTime);
-        availableTime = minutesToTime(currentMinutes + 30);
-        remainingDuration -= 30;
-      }
-    }
-  });
-
-
-  return finalSlots;
-};
-
-export const scheduleSlots = generateScheduleSlots;
+// Note: The logic for generating the schedule is now handled within the AgendaPage component
+// to allow for dynamic updates. These exports are kept for other pages that might use them.
+export const appointments = initialAppointments;
+export const services = initialServices;

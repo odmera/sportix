@@ -19,18 +19,93 @@ import {
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { profesionales, services, scheduleSlots as getScheduleSlots } from '@/lib/placeholder-data'
+import { profesionales, services as initialServices, appointments as initialAppointments } from '@/lib/placeholder-data'
 import { Clock, User, ArrowLeft, ArrowRight, PlusCircle } from 'lucide-react'
 import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
+import type { Appointment, Service } from '@/lib/types'
+
+const timeToMinutes = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
+const minutesToTime = (minutes: number) => {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+};
+
 
 export default function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<{ time: string; date: Date } | null>(null);
+  
+  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
+  const [services] = useState<Service[]>(initialServices)
 
-  const scheduleSlots = getScheduleSlots()
+  // Regenerate slots whenever appointments change
+  const scheduleSlots = (() => {
+      const startOfDay = timeToMinutes('09:00');
+      const endOfDay = timeToMinutes('18:00');
+      const slots = [];
+
+      const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+
+      let currentTime = startOfDay;
+
+      sortedAppointments.forEach(app => {
+          const appStart = timeToMinutes(app.time);
+          const appEnd = appStart + (app.duration || 30);
+
+          if (appStart > currentTime) {
+              slots.push({
+                  time: minutesToTime(currentTime),
+                  type: 'available',
+                  duration: appStart - currentTime,
+              });
+          }
+
+          slots.push({
+              time: app.time,
+              type: 'appointment',
+              appointment: app,
+              duration: app.duration,
+          });
+
+          currentTime = appEnd;
+      });
+
+      if (currentTime < endOfDay) {
+          slots.push({
+              time: minutesToTime(currentTime),
+              type: 'available',
+              duration: endOfDay - currentTime,
+          });
+      }
+
+      const finalSlots: any[] = [];
+      slots.forEach(slot => {
+          if (slot.type === 'appointment') {
+              finalSlots.push(slot);
+          } else {
+              let availableTime = slot.time;
+              let remainingDuration = slot.duration;
+              while (remainingDuration >= 30) {
+                  finalSlots.push({ time: availableTime, type: 'available_chunk' });
+                  const currentMinutes = timeToMinutes(availableTime);
+                  availableTime = minutesToTime(currentMinutes + 30);
+                  remainingDuration -= 30;
+              }
+          }
+      });
+      
+      // Sort final slots by time to ensure order
+      return finalSlots.sort((a,b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+  })();
+
 
   const handlePrevDay = () => {
     setSelectedDate(prevDate => subDays(prevDate || new Date(), 1));
@@ -49,6 +124,30 @@ export default function AgendaPage() {
       setSelectedSlot({ time, date: selectedDate });
       setIsAppointmentDialogOpen(true);
     }
+  };
+
+  const handleCreateAppointment = (formData: { clientName: string, serviceId: string, notes: string }) => {
+    if (!selectedSlot) return;
+
+    const selectedService = services.find(s => s.id === formData.serviceId);
+    if (!selectedService) return;
+
+    const newAppointment: Appointment = {
+      id: crypto.randomUUID(), // Generate a random ID for the demo
+      time: selectedSlot.time,
+      client: formData.clientName,
+      service: selectedService.name,
+      duration: selectedService.duration || 30,
+      barber: 'Carlos', // Hardcoded for demo
+      barberAvatar: 'https://picsum.photos/seed/barber1/100/100',
+    };
+
+    const updatedAppointments = [...appointments, newAppointment].sort(
+      (a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)
+    );
+
+    setAppointments(updatedAppointments);
+    setIsAppointmentDialogOpen(false);
   };
 
 
@@ -118,7 +217,7 @@ export default function AgendaPage() {
             <CardContent className="space-y-4">
                <div className="flex flex-col gap-2 text-sm">
                   {scheduleSlots.map((slot, index) => (
-                    <div key={index} className="flex gap-4 border-b pb-2 last:border-b-0">
+                    <div key={`${slot.time}-${index}`} className="flex gap-4 border-b pb-2 last:border-b-0">
                       <div className="w-20 text-right text-muted-foreground">
                          <span className="font-semibold">{slot.time}</span>
                       </div>
@@ -158,6 +257,7 @@ export default function AgendaPage() {
         onClose={() => setIsAppointmentDialogOpen(false)}
         slot={selectedSlot}
         services={services}
+        onCreateAppointment={handleCreateAppointment}
       />
     </>
   )
