@@ -72,8 +72,7 @@ export default function NegociosPage() {
     if (dbError || !establishment) {
         toast({ variant: "destructive", title: "Error al guardar el establecimiento", description: dbError?.message || "No se pudo obtener el ID del establecimiento." });
         // Clean up the created auth user if establishment creation fails
-        await supabase.auth.signOut(); // Sign out to be safe
-        // You might want to delete the user here if possible, but that requires admin rights.
+        // In a production scenario, you'd queue this for cleanup. For now, we leave it.
         setLoading(false)
         return;
     }
@@ -227,5 +226,3 @@ export default function NegociosPage() {
     </main>
   )
 }
-
-    
