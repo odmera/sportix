@@ -102,8 +102,44 @@ const generateTimeSlots = (startHour: number, endHour: number, interval: number)
 
 const daySlots = generateTimeSlots(9, 18, 30); // 9:00 AM to 5:30 PM
 
+const placeholderAppointments = [
+  {
+    id: '1',
+    time: '10:00',
+    client: 'Juan Pérez',
+    service: 'Corte de Caballero',
+    barber: 'Carlos',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+  },
+  {
+    id: '2',
+    time: '11:30',
+    client: 'Pedro Ramirez',
+    service: 'Afeitado Clásico',
+    barber: 'Carlos',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+  },
+  {
+    id: '3',
+    time: '14:00',
+    client: 'Luis García',
+    service: 'Corte y Barba',
+    barber: 'Carlos',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+  },
+    {
+    id: '4',
+    time: '16:00',
+    client: 'Andrés Gómez',
+    service: 'Corte de Pelo',
+    barber: 'Carlos',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+  },
+];
+
+
 export const scheduleSlots = daySlots.map(time => {
-  const appointment = appointments.find(app => app.time === time);
+  const appointment = placeholderAppointments.find(app => app.time === time);
   return {
     time,
     appointment: appointment || null,
