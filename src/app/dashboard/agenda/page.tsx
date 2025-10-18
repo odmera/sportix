@@ -20,10 +20,15 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { profesionales, scheduleSlots } from '@/lib/placeholder-data'
-import { Clock, User } from 'lucide-react'
+import { Clock, User, ArrowRight } from 'lucide-react'
+import { addDays } from 'date-fns'
 
 export default function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
+
+  const handleNextDay = () => {
+    setSelectedDate(prevDate => addDays(prevDate || new Date(), 1));
+  }
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -49,7 +54,7 @@ export default function AgendaPage() {
                   Revisa y gestiona las citas de hoy.
                 </CardDescription>
               </div>
-              <div className="w-full sm:w-auto">
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                  <Select defaultValue={profesionales[0].id}>
                     <SelectTrigger className="w-full sm:w-[200px]">
                       <SelectValue placeholder="Seleccionar profesional" />
@@ -62,6 +67,10 @@ export default function AgendaPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <Button onClick={handleNextDay} variant="outline">
+                    Día Siguiente
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
               </div>
             </div>
           </CardHeader>
@@ -100,4 +109,3 @@ export default function AgendaPage() {
     </div>
   )
 }
-
