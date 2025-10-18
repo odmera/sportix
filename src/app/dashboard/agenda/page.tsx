@@ -20,14 +20,23 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { profesionales, scheduleSlots } from '@/lib/placeholder-data'
-import { Clock, User, ArrowRight } from 'lucide-react'
-import { addDays } from 'date-fns'
+import { Clock, User, ArrowLeft, ArrowRight } from 'lucide-react'
+import { addDays, subDays, format } from 'date-fns'
+import { es } from 'date-fns/locale'
 
 export default function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
 
+  const handlePrevDay = () => {
+    setSelectedDate(prevDate => subDays(prevDate || new Date(), 1));
+  }
+  
   const handleNextDay = () => {
     setSelectedDate(prevDate => addDays(prevDate || new Date(), 1));
+  }
+
+  const handleToday = () => {
+    setSelectedDate(new Date());
   }
 
   return (
@@ -40,8 +49,22 @@ export default function AgendaPage() {
               selected={selectedDate}
               onSelect={setSelectedDate}
               className="rounded-md"
+              locale={es}
             />
           </CardContent>
+           <div className="flex justify-center gap-2 p-2 border-t">
+              <Button onClick={handlePrevDay} variant="outline" size="sm">
+                <ArrowLeft className="h-4 w-4 mr-1" />
+                Anterior
+              </Button>
+              <Button onClick={handleToday} variant="outline" size="sm">
+                Hoy
+              </Button>
+              <Button onClick={handleNextDay} variant="outline" size="sm">
+                Siguiente
+                <ArrowRight className="h-4 w-4 ml-1" />
+              </Button>
+            </div>
         </Card>
       </div>
       <div className="md:col-span-2">
@@ -49,9 +72,11 @@ export default function AgendaPage() {
           <CardHeader>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <div className="mb-4 sm:mb-0">
-                <CardTitle className="font-headline">Agenda del Día</CardTitle>
+                <CardTitle className="font-headline">
+                  Agenda para {selectedDate ? format(selectedDate, "PPP", { locale: es }) : '...'}
+                </CardTitle>
                 <CardDescription>
-                  Revisa y gestiona las citas de hoy.
+                  Revisa y gestiona las citas del día seleccionado.
                 </CardDescription>
               </div>
               <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -67,10 +92,6 @@ export default function AgendaPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button onClick={handleNextDay} variant="outline">
-                    Día Siguiente
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
               </div>
             </div>
           </CardHeader>
