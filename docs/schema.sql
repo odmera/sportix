@@ -1,166 +1,87 @@
--- Create permissions table
-create table if not exists public.permissions (
-  id uuid primary key default gen_random_uuid(),
-  path text not null,
-  label text not null,
-  icon text not null,
-  unique (path)
-);
--- Create roles table
-create table if not exists public.roles (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  establishment_id uuid references public.establishments (id) on delete cascade,
-  unique (name, establishment_id)
-);
--- Create role_permissions junction table
-create table if not exists public.role_permissions (
-  role_id uuid references public.roles (id) on delete cascade,
-  permission_id uuid references public.permissions (id) on delete cascade,
-  primary key (role_id, permission_id)
-);
--- Create establishments table
-create table if not exists public.establishments (
-  id uuid primary key default gen_random_uuid(),
-  owner_id uuid references auth.users (id) not null,
-  name text not null,
-  address text,
-  slogan text,
-  description text,
-  logo_url text,
-  owner_first_name text,
-  owner_last_name text,
-  owner_identification text,
-  owner_phone text
+-- This is the setup for the 'users' table and its associated trigger.
+-- This should be run in the Supabase SQL Editor.
+
+-- 1. Create the 'users' table
+-- This table will store additional user data that is not in auth.users.
+-- It's linked by the user's ID from auth.users.
+CREATE TABLE IF NOT EXISTS public.users (
+  id uuid NOT NULL PRIMARY KEY REFERENCES auth.users(id),
+  first_name text,
+  last_name text,
+  role_id uuid REFERENCES public.roles(id),
+  establishment_id uuid REFERENCES public.establishments(id)
 );
 
--- Create users table (for employees with login access)
-create table if not exists public.users (
-  id uuid primary key references auth.users (id) on delete cascade,
-  full_name text,
-  email text,
-  establishment_id uuid references public.establishments (id) on delete set null,
-  role_id uuid references public.roles (id) on delete set null
-);
-
--- Function to get user role info
-create
-or replace function public.get_user_role (p_user_id uuid) returns table (role_id uuid, role_name text) as $$
-begin
-  return query
-  select
-    r.id,
-    r.name
-  from
-    public.users u
-    join public.roles r on u.role_id = r.id
-  where
-    u.id = p_user_id;
-end;
-$$ language plpgsql security definer;
-
-
--- Function to get permissions for a role
-create
-or replace function public.get_role_permissions (p_role_id uuid) returns table (path text, label text, icon text) as $$
-begin
-  return query
-  select
-    p.path,
-    p.label,
-    p.icon
-  from
-    public.role_permissions rp
-    join public.permissions p on rp.permission_id = p.id
-  where
-    rp.role_id = p_role_id;
-end;
-$$ language plpgsql security definer;
-
-
--- Function to handle new user creation
+-- 2. Create the function to handle new user creation
+-- This function will be called by a trigger whenever a new user signs up.
+-- It copies the user's ID and metadata into the public 'users' table.
+-- It now correctly reads from `raw_user_meta_data`.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
 begin
-  insert into public.users (id, full_name, email)
-  values (new.id, new.raw_user_meta_data->>'first_name' || ' ' || new.raw_user_meta_data->>'last_name', new.email);
+  insert into public.users (id, first_name, last_name)
+  values (
+    new.id,
+    new.raw_user_meta_data->>'first_name',
+    new.raw_user_meta_data->>'last_name'
+  );
   return new;
 end;
 $$;
 
--- Trigger to call the function on new user signup
+-- 3. Create the trigger
+-- This trigger fires after a new user is created in the auth.users table
+-- and calls the handle_new_user function.
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- Enable RLS for all tables
-alter table public.permissions enable row level security;
-alter table public.roles enable row level security;
-alter table public.role_permissions enable row level security;
-alter table public.establishments enable row level security;
-alter table public.users enable row level security;
 
--- Policies for 'users' table
+-- 4. RPC Functions for permissions
+-- Gets the user's role_id and role_name
+create or replace function get_user_role(p_user_id uuid)
+returns table (role_id uuid, role_name text)
+language plpgsql
+as $$
+begin
+    return query
+    select u.role_id, r.name as role_name
+    from public.users u
+    join public.roles r on u.role_id = r.id
+    where u.id = p_user_id;
+end;
+$$;
+
+-- Gets all permission paths for a given role_id
+create or replace function get_role_permissions(p_role_id uuid)
+returns table (path text)
+language plpgsql
+as $$
+begin
+    return query
+    select p.path
+    from public.role_permissions rp
+    join public.permissions p on rp.permission_id = p.id
+    where rp.role_id = p_role_id;
+end;
+$$;
+
+-- 5. RLS Policies for 'users' table
+-- It's important to set up Row Level Security to protect user data.
 drop policy if exists "Allow individual users to update their own records" on public.users;
 create policy "Allow individual users to update their own records"
-  on public.users for update
-  using (auth.uid() = id);
+on public.users for update
+using (auth.uid() = id)
+with check (auth.uid() = id);
 
-drop policy if exists "Allow admins to read all user records" on public.users;
-create policy "Allow admins to read all user records"
-  on public.users for select
-  using (
-    (select role_name from get_user_role(auth.uid())) = 'Super Admin'
-  );
-
-drop policy if exists "Allow admins to insert user records" on public.users;
-create policy "Allow admins to insert user records"
-  on public.users for insert
-  with check (
-    (select role_name from get_user_role(auth.uid())) = 'Super Admin'
-  );
-
-drop policy if exists "Allow admins to delete user records" on public.users;
-create policy "Allow admins to delete user records"
-  on public.users for delete
-  using (
-    (select role_name from get_user_role(auth.uid())) = 'Super Admin'
-  );
-
--- Policies for other tables (make them public for read, restricted for write)
-drop policy if exists "Allow public read access" on public.permissions;
-create policy "Allow public read access" on public.permissions for select using (true);
-
-drop policy if exists "Allow public read access" on public.roles;
-create policy "Allow public read access" on public.roles for select using (true);
-
-drop policy if exists "Allow public read access" on public.role_permissions;
-create policy "Allow public read access" on public.role_permissions for select using (true);
-
-drop policy if exists "Allow public read access" on public.establishments;
-create policy "Allow public read access" on public.establishments for select using (true);
-
-drop policy if exists "Allow admin write access" on public.permissions;
-create policy "Allow admin write access" on public.permissions for all
-  using ((select role_name from get_user_role(auth.uid())) = 'Super Admin')
-  with check ((select role_name from get_user_role(auth.uid())) = 'Super Admin');
-
-drop policy if exists "Allow admin write access" on public.roles;
-create policy "Allow admin write access" on public.roles for all
-  using ((select role_name from get_user_role(auth.uid())) = 'Super Admin')
-  with check ((select role_name from get_user_role(auth.uid())) = 'Super Admin');
-  
-drop policy if exists "Allow admin write access" on public.role_permissions;
-create policy "Allow admin write access" on public.role_permissions for all
-  using ((select role_name from get_user_role(auth.uid())) = 'Super Admin')
-  with check ((select role_name from get_user_role(auth.uid())) = 'Super Admin');
-
-drop policy if exists "Allow admin write access" on public.establishments;
-create policy "Allow admin write access" on public.establishments for all
-  using ((select role_name from get_user_role(auth.uid())) = 'Super Admin')
-  with check ((select role_name from get_user_role(auth.uid())) = 'Super Admin');
+drop policy if exists "Allow admins to manage users" on public.users;
+create policy "Allow admins to manage users"
+on public.users for all
+using (
+  (SELECT role_name FROM get_user_role(auth.uid())) = 'Super Admin'
+);
 
