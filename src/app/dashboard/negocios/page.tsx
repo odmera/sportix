@@ -8,141 +8,50 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import { Textarea } from '@/components/ui/textarea'
 
 export default function NegociosPage() {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const supabase = createClient()
   const formRef = useRef<HTMLFormElement>(null)
 
   const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
     const formData = new FormData(e.currentTarget)
-    const email = formData.get('correo') as string
-    const password = formData.get('contrasena') as string
-    const ownerFirstName = formData.get('nombres') as string
-    const ownerLastName = formData.get('apellidos') as string
+    const data = Object.fromEntries(formData.entries())
 
-    // 1. Create the user in Supabase Auth. This will trigger our new handle_new_user function.
-    const { data: authData, error: authError } = await supabase.auth.signUp({ 
-        email, 
-        password,
-        options: {
-            data: {
-                first_name: ownerFirstName,
-                last_name: ownerLastName,
-            }
+    try {
+        const response = await fetch('/api/create-establishment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || 'Algo salió mal.');
         }
-    })
 
-    if (authError) {
-      toast({ variant: "destructive", title: "Error en el registro de usuario", description: authError.message })
-      setLoading(false)
-      return
-    }
+        toast({
+            title: "Registro Exitoso",
+            description: `Se ha creado la cuenta y el establecimiento "${data.nombre}" con su rol de Administrador.`,
+        });
+        formRef.current?.reset();
 
-    if (!authData.user) {
-        toast({ variant: "destructive", title: "Error en el registro", description: "No se pudo crear el usuario." })
-        setLoading(false)
-        return
-    }
-    
-    // 2. Insert the establishment data
-    const { data: establishment, error: dbError } = await supabase
-        .from('establishments')
-        .insert({
-            owner_id: authData.user.id,
-            name: formData.get('nombre') as string,
-            address: formData.get('direccion') as string,
-            slogan: formData.get('slogan') as string,
-            description: formData.get('descripcion') as string,
-            logo_url: formData.get('imagen') as string,
-            owner_first_name: ownerFirstName,
-            owner_last_name: ownerLastName,
-            owner_identification: formData.get('identificacion') as string,
-            owner_phone: formData.get('telefono') as string,
-        })
-        .select()
-        .single();
-    
-    if (dbError || !establishment) {
-        toast({ variant: "destructive", title: "Error al guardar el establecimiento", description: dbError?.message || "No se pudo obtener el ID del establecimiento." });
-        // Clean up the created auth user if establishment creation fails
-        // In a production scenario, you'd queue this for cleanup. For now, we leave it.
-        setLoading(false)
-        return;
-    }
-
-    // 3. Fetch all permissions except for '/dashboard/negocios'
-    const { data: permissions, error: permissionsError } = await supabase
-        .from('permissions')
-        .select('id')
-        .neq('path', '/dashboard/negocios');
-    
-    if (permissionsError) {
-        toast({ variant: "destructive", title: "Error de configuración", description: "No se pudieron obtener los permisos para el rol inicial." });
+    } catch (error: any) {
+        toast({
+            variant: "destructive",
+            title: "Error en el registro",
+            description: error.message,
+        });
+    } finally {
         setLoading(false);
-        return;
     }
-
-    // 4. Create the 'Administrador' role
-    const { data: adminRole, error: roleError } = await supabase
-        .from('roles')
-        .insert({
-            name: 'Administrador',
-            establishment_id: establishment.id,
-        })
-        .select()
-        .single();
-
-    if (roleError || !adminRole) {
-        toast({ variant: "destructive", title: "Error de configuración", description: "No se pudo crear el rol de Administrador." });
-        setLoading(false);
-        return;
-    }
-
-    // 5. Link role to permissions
-    const rolePermissions = permissions.map(p => ({
-        role_id: adminRole.id,
-        permission_id: p.id,
-    }));
-    
-    const { error: rolePermissionsError } = await supabase
-        .from('role_permissions')
-        .insert(rolePermissions);
-
-    if (rolePermissionsError) {
-        toast({ variant: "destructive", title: "Error de configuración", description: "No se pudieron asignar los permisos al rol de Administrador." });
-        setLoading(false);
-        return;
-    }
-    
-    // 6. Associate the new user with the establishment and role by UPDATING the record created by the trigger.
-    const { error: updateUserError } = await supabase
-        .from('users')
-        .update({
-            establishment_id: establishment.id,
-            role_id: adminRole.id
-        })
-        .eq('id', authData.user.id);
-        
-    if (updateUserError) {
-        toast({ variant: "destructive", title: "Error de configuración de usuario", description: `No se pudo asociar el rol al usuario: ${updateUserError.message}` });
-        setLoading(false);
-        return;
-    }
-
-
-    toast({
-        title: "Registro Exitoso",
-        description: `Se ha creado la cuenta y el establecimiento "${establishment.name}" con su rol de Administrador.`,
-    })
-    formRef.current?.reset();
-    setLoading(false)
   }
 
   return (
