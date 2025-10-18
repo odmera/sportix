@@ -79,33 +79,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (authUser) {
         setUser(authUser);
 
-        // Special override for Super Admin
-        if (authUser.email === 'odmera77@hotmail.com') {
-             setRoleName("Super Admin");
-             const { data: allPermissions, error } = await supabase.from('permissions').select('*');
-             if (error) {
-                 console.error("Error fetching all permissions for admin:", error);
-                 setMenuItems([]);
-             } else {
-                 const adminMenu = allPermissions.map((p: any) => ({
-                     href: p.path,
-                     label: p.label,
-                     icon: iconMap[p.icon] || LayoutDashboard,
-                 }));
-                 // Ensure negocios is included if it exists
-                 if (!adminMenu.some(item => item.href === '/dashboard/negocios')) {
-                     adminMenu.push({
-                         href: '/dashboard/negocios',
-                         label: 'Negocios',
-                         icon: Store,
-                     });
-                 }
-                 setMenuItems(adminMenu);
-             }
-             setIsLoading(false);
-             return;
-        }
-
         // 1. Fetch user's role_id and role_name
         const { data: roleData, error: roleError } = await supabase.rpc('get_user_role', {
           p_user_id: authUser.id
@@ -115,32 +88,41 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           console.error("Error fetching user role:", roleError);
           toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
           setIsLoading(false);
-          // Optional: log out user if they have no role
-          // await supabase.auth.signOut();
-          // router.push('/');
           return;
         }
+        
+        setRoleName(roleData.role_name);
 
-        if (roleData) {
-            setRoleName(roleData.role_name);
+        let finalPermissions = [];
 
-            // 2. Fetch permissions for that role_id
-            const { data: permissionsData, error: permissionsError } = await supabase.rpc('get_role_permissions', {
-                p_role_id: roleData.role_id
-            });
-
-            if (permissionsError) {
-                console.error("Error fetching permissions:", permissionsError);
-                 toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
-            } else {
-                const dynamicMenuItems = permissionsData.map((p: any) => ({
-                    href: p.path,
-                    label: p.label,
-                    icon: iconMap[p.icon] || LayoutDashboard,
-                }));
-                setMenuItems(dynamicMenuItems);
-            }
+        // 2. If Super Admin, fetch all permissions. Otherwise, fetch permissions for the role.
+        if (roleData.role_name === 'Super Admin') {
+          const { data, error } = await supabase.from('permissions').select('*');
+          if (error) {
+            console.error("Error fetching all permissions for admin:", error);
+            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
+          } else {
+            finalPermissions = data;
+          }
+        } else {
+          const { data, error } = await supabase.rpc('get_role_permissions', {
+            p_role_id: roleData.role_id
+          });
+          if (error) {
+            console.error("Error fetching permissions:", error);
+            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
+          } else {
+            finalPermissions = data;
+          }
         }
+
+        // 3. Build the menu
+        const dynamicMenuItems = finalPermissions.map((p: any) => ({
+            href: p.path,
+            label: p.label,
+            icon: iconMap[p.icon] || LayoutDashboard,
+        }));
+        setMenuItems(dynamicMenuItems);
 
       } else {
         router.push('/');
