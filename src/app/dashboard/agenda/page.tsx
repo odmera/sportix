@@ -30,7 +30,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { profesionales, services as initialServices, initialAppointments } from '@/lib/placeholder-data'
-import { Clock, User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
 import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -47,11 +47,10 @@ const minutesToTime = (minutes: number) => {
   return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
 };
 
-
 export default function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState<{ time: string; date: Date } | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<{ time: string; date: Date, duration: number } | null>(null);
   
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
   const [services] = useState<Service[]>(initialServices)
@@ -61,7 +60,7 @@ export default function AgendaPage() {
   const scheduleSlots = (() => {
       const startOfDay = timeToMinutes('09:00');
       const endOfDay = timeToMinutes('18:00');
-      const slots = [];
+      const slots: any[] = [];
 
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
@@ -69,52 +68,41 @@ export default function AgendaPage() {
 
       sortedAppointments.forEach(app => {
           const appStart = timeToMinutes(app.time);
-          const appEnd = appStart + (app.duration || 30);
+          const appDuration = app.duration || 30;
+          const appEnd = appStart + appDuration;
 
+          // Add available slot if there's a gap
           if (appStart > currentTime) {
+              const gapDuration = appStart - currentTime;
               slots.push({
                   time: minutesToTime(currentTime),
                   type: 'available',
-                  duration: appStart - currentTime,
+                  duration: gapDuration,
               });
           }
 
+          // Add appointment slot
           slots.push({
               time: app.time,
               type: 'appointment',
               appointment: app,
-              duration: app.duration,
+              duration: appDuration,
           });
 
           currentTime = appEnd;
       });
 
+      // Add last available slot until the end of the day
       if (currentTime < endOfDay) {
+          const lastGapDuration = endOfDay - currentTime;
           slots.push({
               time: minutesToTime(currentTime),
               type: 'available',
-              duration: endOfDay - currentTime,
+              duration: lastGapDuration,
           });
       }
-
-      const finalSlots: any[] = [];
-      slots.forEach(slot => {
-          if (slot.type === 'appointment') {
-              finalSlots.push(slot);
-          } else {
-              let availableTime = slot.time;
-              let remainingDuration = slot.duration;
-              while (remainingDuration >= 30) {
-                  finalSlots.push({ time: availableTime, type: 'available_chunk' });
-                  const currentMinutes = timeToMinutes(availableTime);
-                  availableTime = minutesToTime(currentMinutes + 30);
-                  remainingDuration -= 30;
-              }
-          }
-      });
       
-      // Sort final slots by time to ensure order
-      return finalSlots.sort((a,b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+      return slots;
   })();
 
 
@@ -130,9 +118,9 @@ export default function AgendaPage() {
     setSelectedDate(new Date());
   }
   
-  const openAppointmentDialog = (time: string) => {
+  const openAppointmentDialog = (time: string, duration: number) => {
     if (selectedDate) {
-      setSelectedSlot({ time, date: selectedDate });
+      setSelectedSlot({ time, date: selectedDate, duration });
       setIsAppointmentDialogOpen(true);
     }
   };
@@ -142,9 +130,16 @@ export default function AgendaPage() {
 
     const selectedService = services.find(s => s.id === formData.serviceId);
     if (!selectedService) return;
+    
+    // Validation: Check if the service fits in the selected slot
+    if (selectedService.duration > selectedSlot.duration) {
+      // This should ideally not happen due to the dialog filtering, but as a safeguard:
+      alert("Error: El servicio seleccionado no cabe en el horario disponible.");
+      return;
+    }
 
     const newAppointment: Appointment = {
-      id: crypto.randomUUID(), // Generate a random ID for the demo
+      id: crypto.randomUUID(),
       time: selectedSlot.time,
       client: formData.clientName,
       service: selectedService.name,
@@ -173,6 +168,7 @@ export default function AgendaPage() {
 
 
   const formatDuration = (minutes: number) => {
+    if (!minutes) return ''
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     return `${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}min` : ''}`.trim();
@@ -245,7 +241,7 @@ export default function AgendaPage() {
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
                            <Card className="bg-secondary/50 -mt-2 group relative">
-                             <CardContent className="p-3" style={{ minHeight: `${slot.duration ? (slot.duration/30 * 4) : 4}rem` }}>
+                             <CardContent className="p-3" style={{ minHeight: `${slot.duration ? (slot.duration/30 * 3) + 1 : 4}rem` }}>
                                 <div className="flex justify-between items-start">
                                   <div>
                                     <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
@@ -253,7 +249,7 @@ export default function AgendaPage() {
                                   </div>
                                   <div className="text-right">
                                     <Badge variant="destructive">Ocupado</Badge>
-                                    <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.duration || 0)}</p>
+                                    <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.duration)}</p>
                                   </div>
                                 </div>
                                 <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -264,12 +260,15 @@ export default function AgendaPage() {
                                 </div>
                              </CardContent>
                            </Card>
-                        ) : (
-                          <div className="flex items-center justify-between rounded-lg border border-dashed border-gray-300 p-3 -mt-2 h-14">
-                            <span className="text-muted-foreground">Disponible</span>
-                            <Button variant="outline" size="sm" onClick={() => openAppointmentDialog(slot.time)}><PlusCircle className="h-4 w-4 mr-2" />Agendar</Button>
+                        ) : slot.type === 'available' ? (
+                          <div className="flex items-center justify-between rounded-lg border border-dashed border-gray-300 p-3 -mt-2" style={{ minHeight: `${slot.duration ? (slot.duration/30 * 3) + 1 : 4}rem` }}>
+                            <div className="flex flex-col">
+                              <span className="text-muted-foreground font-medium">Disponible</span>
+                              <span className="text-xs text-muted-foreground">{formatDuration(slot.duration)}</span>
+                            </div>
+                            <Button variant="outline" size="sm" onClick={() => openAppointmentDialog(slot.time, slot.duration)}><PlusCircle className="h-4 w-4 mr-2" />Agendar</Button>
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   ))}

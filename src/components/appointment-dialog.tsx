@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useMemo } from "react"
 import {
   Dialog,
   DialogContent,
@@ -28,13 +29,18 @@ import type { Service } from "@/lib/types"
 interface AppointmentDialogProps {
   isOpen: boolean
   onClose: () => void
-  slot: { time: string; date: Date } | null
+  slot: { time: string; date: Date; duration: number } | null
   services: Service[]
   onCreateAppointment: (formData: { clientName: string, serviceId: string, notes: string }) => void
 }
 
 export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateAppointment }: AppointmentDialogProps) {
   const { toast } = useToast()
+
+  const availableServices = useMemo(() => {
+    if (!slot) return [];
+    return services.filter(service => service.duration <= slot.duration);
+  }, [services, slot]);
 
   const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,6 +75,8 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
           <DialogTitle>Agendar Nueva Cita</DialogTitle>
           <DialogDescription>
             Creando cita para el {format(slot.date, "PPP", { locale: es })} a las {slot.time}.
+            <br />
+            Tiempo disponible en este hueco: <span className="font-bold">{slot.duration} minutos.</span>
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSave} className="space-y-4 pt-4">
@@ -83,11 +91,13 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
                     <SelectValue placeholder="Selecciona un servicio" />
                   </SelectTrigger>
                   <SelectContent>
-                    {services?.map(service => (
+                    {availableServices.length > 0 ? availableServices.map(service => (
                       <SelectItem key={service.id} value={service.id}>
                         {service.name} ({service.duration ? `${service.duration} min` : 'N/A'})
                       </SelectItem>
-                    ))}
+                    )) : (
+                      <div className="p-4 text-sm text-muted-foreground text-center">No hay servicios que quepan en este horario.</div>
+                    )}
                   </SelectContent>
                 </Select>
             </div>
@@ -97,7 +107,7 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
             </div>
             <DialogFooter className="pt-4">
               <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
-              <Button type="submit">Guardar Cita</Button>
+              <Button type="submit" disabled={availableServices.length === 0}>Guardar Cita</Button>
             </DialogFooter>
         </form>
       </DialogContent>
