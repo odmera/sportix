@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast"
 const menuItems = [
   { href: '/dashboard', label: 'Resumen' },
   { href: '/dashboard/agenda', label: 'Agenda' },
-  { href: '/dashboard/barberos', label: 'Barberos' },
+  { href: '/dashboard/profesionales', label: 'Profesionales' },
   { href: '/dashboard/servicios', label: 'Servicios' },
   { href: '/dashboard/caja', label: 'Caja' },
   { href: '/dashboard/inventario', label: 'Inventario' },

@@ -15,6 +15,7 @@ import {
   Users,
   Store,
   UserPlus,
+  Icon,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -37,22 +38,24 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { createClient } from '@/lib/supabase/client'
 
 
-const allMenuItems = [
-  { href: '/dashboard', label: 'Resumen', icon: LayoutDashboard },
-  { href: '/dashboard/agenda', label: 'Agenda', icon: Calendar },
-  { href: '/dashboard/profesionales', label: 'Profesionales', icon: Users },
-  { href: '/dashboard/servicios', label: 'Servicios', icon: Scissors },
-  { href: '/dashboard/caja', label: 'Caja', icon: Banknote },
-  { href: '/dashboard/inventario', label: 'Inventario', icon: Boxes },
-  { href: '/dashboard/usuarios', label: 'Usuarios', icon: UserPlus },
-  { href: '/dashboard/negocios', label: 'Negocios', icon: Store, adminOnly: true },
-  { href: '/dashboard/configuracion', label: 'Configuración', icon: Settings },
-]
-
-// Mock role data
-const mockRole = {
-  name: 'Propietario',
+interface MenuItem {
+  href: string;
+  label: string;
+  icon: React.ElementType;
+  adminOnly?: boolean;
 }
+
+const iconMap: { [key: string]: React.ElementType } = {
+  LayoutDashboard,
+  Calendar,
+  Users,
+  Scissors,
+  Banknote,
+  Boxes,
+  UserPlus,
+  Store,
+  Settings,
+};
 
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -61,23 +64,51 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const supabase = createClient()
   
   const [user, setUser] = React.useState<any>(null)
-  const roleData = mockRole;
-  const isDataLoading = false;
+  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [roleName, setRoleName] = React.useState<string | null>(null);
+  const [isDataLoading, setIsDataLoading] = React.useState(true);
   const [isUserLoading, setIsUserLoading] = React.useState(true);
 
 
   React.useEffect(() => {
-    const checkUser = async () => {
-      const { data } = await supabase.auth.getUser();
-      if (data.user) {
-        setUser(data.user);
+    const checkUserAndGetPermissions = async () => {
+      setIsUserLoading(true);
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      
+      if (authUser) {
+        setUser(authUser);
+
+        // Call the RPC function to get role and permissions
+        const { data, error } = await supabase.rpc('get_user_role_and_permissions', {
+          p_user_id: authUser.id
+        });
+
+        if (error) {
+          console.error("Error fetching user role and permissions:", error);
+        } else if (data) {
+          setRoleName(data.role_name);
+          const dynamicMenuItems = data.permissions.map((p: any) => ({
+            href: p.path,
+            label: p.label,
+            icon: iconMap[p.icon] || LayoutDashboard,
+          })).filter((item: MenuItem) => {
+             // Admin only logic
+            if (item.href === '/dashboard/negocios') {
+              return authUser?.email === 'odmera77@hotmail.com';
+            }
+            return true;
+          });
+          setMenuItems(dynamicMenuItems);
+        }
       } else {
         router.push('/');
       }
       setIsUserLoading(false);
+      setIsDataLoading(false);
     };
-    checkUser();
-  }, [router, supabase.auth]);
+
+    checkUserAndGetPermissions();
+  }, [router, supabase]);
 
 
   const handleLogout = async () => {
@@ -85,12 +116,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/')
   }
   
-  const menuItems = allMenuItems.filter(item => {
-    if (item.adminOnly) {
-      return user?.email === 'odmera77@hotmail.com';
-    }
-    return true;
-  });
+  const allMenuItems = menuItems
 
   if (isUserLoading || isDataLoading) {
     return (
@@ -127,7 +153,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         <SidebarContent className="p-2">
           <SidebarMenu>
-            {menuItems.map((item) => (
+            {allMenuItems.map((item) => (
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
@@ -146,12 +172,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
             <Avatar>
-                <AvatarImage src={user.photoURL || ''} alt={user.displayName || "Admin"} data-ai-hint="person face" />
+                <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "Admin"} data-ai-hint="person face" />
                 <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
                 <span className="text-sm font-medium">{user.displayName || user.email}</span>
-                <span className="text-xs text-muted-foreground">{roleData?.name || 'Usuario'}</span>
+                <span className="text-xs text-muted-foreground">{roleName || 'Usuario'}</span>
             </div>
              <TooltipProvider>
               <Tooltip>
