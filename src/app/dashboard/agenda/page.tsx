@@ -60,23 +60,31 @@ export default function AgendaPage() {
   const scheduleSlots = (() => {
       const startOfDay = timeToMinutes('06:00');
       const endOfDay = timeToMinutes('23:00');
+      const businessDayStart = timeToMinutes('08:00');
       const slots: any[] = [];
 
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
       let currentTime = startOfDay;
 
-      // Create the first available slot from the start of the day until the first appointment
-      if (sortedAppointments.length > 0) {
-          const firstAppointmentStart = timeToMinutes(sortedAppointments[0].time);
-          if (firstAppointmentStart > startOfDay) {
-              slots.push({
-                  time: minutesToTime(startOfDay),
-                  type: 'available',
-                  duration: firstAppointmentStart - startOfDay,
-              });
-              currentTime = firstAppointmentStart;
-          }
+      // If no appointments, start the first available slot at businessDayStart.
+      if (sortedAppointments.length === 0) {
+          currentTime = businessDayStart;
+      } else {
+        // Create the first available slot from the start of the day until the first appointment
+        const firstAppointmentStart = timeToMinutes(sortedAppointments[0].time);
+        
+        // Ensure first available slot doesn't start before business hours if there are appointments later
+        const firstSlotStart = Math.max(startOfDay, businessDayStart);
+
+        if (firstAppointmentStart > firstSlotStart) {
+            slots.push({
+                time: minutesToTime(firstSlotStart),
+                type: 'available',
+                duration: firstAppointmentStart - firstSlotStart,
+            });
+        }
+        currentTime = firstAppointmentStart;
       }
 
       sortedAppointments.forEach(app => {
@@ -115,7 +123,8 @@ export default function AgendaPage() {
           });
       }
       
-      return slots;
+      // Filter out any potential empty slots before business hours if logic created them
+      return slots.filter(slot => timeToMinutes(slot.time) >= businessDayStart || slot.type === 'appointment');
   })();
 
 
