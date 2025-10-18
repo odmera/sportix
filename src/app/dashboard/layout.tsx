@@ -36,6 +36,7 @@ import {
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/hooks/use-toast'
 
 
 interface MenuItem {
@@ -62,6 +63,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
+  const { toast } = useToast();
   
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
@@ -99,6 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             if (permissionsError) {
                 console.error("Error fetching permissions:", permissionsError);
+                 toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos." });
             } else {
                 const dynamicMenuItems = permissionsData.map((p: any) => ({
                     href: p.path,
@@ -127,7 +130,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
 
     fetchUserAndPermissions();
-  }, [router, supabase]);
+  }, [router, supabase, toast]);
 
 
   const handleLogout = async () => {
