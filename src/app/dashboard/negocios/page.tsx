@@ -27,7 +27,7 @@ export default function NegociosPage() {
     const ownerFirstName = formData.get('nombres') as string
     const ownerLastName = formData.get('apellidos') as string
 
-    // 1. Create the user in Supabase Auth
+    // 1. Create the user in Supabase Auth. This will trigger our new handle_new_user function.
     const { data: authData, error: authError } = await supabase.auth.signUp({ 
         email, 
         password,
@@ -71,6 +71,9 @@ export default function NegociosPage() {
     
     if (dbError || !establishment) {
         toast({ variant: "destructive", title: "Error al guardar el establecimiento", description: dbError?.message || "No se pudo obtener el ID del establecimiento." });
+        // Clean up the created auth user if establishment creation fails
+        await supabase.auth.signOut(); // Sign out to be safe
+        // You might want to delete the user here if possible, but that requires admin rights.
         setLoading(false)
         return;
     }
@@ -119,7 +122,7 @@ export default function NegociosPage() {
         return;
     }
     
-    // 6. Associate the new user with the establishment and role
+    // 6. Associate the new user with the establishment and role by UPDATING the record created by the trigger.
     const { error: updateUserError } = await supabase
         .from('users')
         .update({
@@ -224,3 +227,5 @@ export default function NegociosPage() {
     </main>
   )
 }
+
+    
