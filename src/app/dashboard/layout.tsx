@@ -79,7 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (authUser) {
         setUser(authUser);
 
-        let finalPermissions = [];
+        let finalPermissions: any[] = [];
 
         // Special case for Super Admin
         if (authUser.email === 'odmera77@hotmail.com') {
@@ -90,6 +90,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
           } else {
             finalPermissions = data;
+            // Manually add the new calendar for the admin user for demo purposes
+            finalPermissions.push({ 
+              path: '/dashboard/calendario-2', 
+              label: 'Calendario 2', 
+              icon: 'Calendar' 
+            });
           }
         } else {
           // Logic for regular users
@@ -218,7 +224,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold font-headline">
-            {menuItems.find((item) => pathname === item.href)?.label}
+            {menuItems.find((item) => pathname.startsWith(item.href))?.label}
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>

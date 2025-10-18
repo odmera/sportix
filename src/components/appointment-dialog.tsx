@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, FormEvent } from "react"
 import {
   Dialog,
   DialogContent,
@@ -39,10 +39,10 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
 
   const availableServices = useMemo(() => {
     if (!slot) return [];
-    return services.filter(service => service.duration <= slot.duration);
+    return services.filter(service => (service.duration || 30) <= slot.duration);
   }, [services, slot]);
 
-  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const clientName = formData.get('clientName') as string;
@@ -93,7 +93,7 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
                   <SelectContent>
                     {availableServices.length > 0 ? availableServices.map(service => (
                       <SelectItem key={service.id} value={service.id}>
-                        {service.name} ({service.duration ? `${service.duration} min` : 'N/A'})
+                        {service.name} ({service.duration ? `${service.duration} min` : '30 min'})
                       </SelectItem>
                     )) : (
                       <div className="p-4 text-sm text-muted-foreground text-center">No hay servicios que quepan en este horario.</div>
