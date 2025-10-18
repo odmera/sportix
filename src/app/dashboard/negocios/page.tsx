@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useRouter } from 'next/navigation'
+import { useRef } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -13,10 +13,10 @@ import { useToast } from '@/hooks/use-toast'
 import { Textarea } from '@/components/ui/textarea'
 
 export default function NegociosPage() {
-  const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const supabase = createClient()
+  const formRef = useRef<HTMLFormElement>(null)
 
   const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -73,7 +73,7 @@ export default function NegociosPage() {
                 title: "Registro Exitoso",
                 description: `Se ha creado la cuenta y el establecimiento "${establishmentData.name}".`,
             })
-            e.currentTarget.reset();
+            formRef.current?.reset();
         }
     }
 
@@ -89,7 +89,7 @@ export default function NegociosPage() {
             <CardDescription>Regístra un nuevo negocio en el sistema con su cuenta de propietario asociada.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSignup} className="space-y-8">
+            <form ref={formRef} onSubmit={handleSignup} className="space-y-8">
               <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
                 <div className="space-y-4 rounded-lg border p-4">
                     <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Propietario</h3>
