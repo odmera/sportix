@@ -19,8 +19,18 @@ import {
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { profesionales, services as initialServices, appointments as initialAppointments } from '@/lib/placeholder-data'
-import { Clock, User, ArrowLeft, ArrowRight, PlusCircle } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { profesionales, services as initialServices, initialAppointments } from '@/lib/placeholder-data'
+import { Clock, User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
 import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -45,6 +55,7 @@ export default function AgendaPage() {
   
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
   const [services] = useState<Service[]>(initialServices)
+  const [appointmentToCancel, setAppointmentToCancel] = useState<Appointment | null>(null);
 
   // Regenerate slots whenever appointments change
   const scheduleSlots = (() => {
@@ -149,6 +160,16 @@ export default function AgendaPage() {
     setAppointments(updatedAppointments);
     setIsAppointmentDialogOpen(false);
   };
+  
+  const handleCancelAppointment = (appointment: Appointment) => {
+    setAppointmentToCancel(appointment);
+  }
+
+  const handleConfirmCancelAppointment = () => {
+    if (!appointmentToCancel) return;
+    setAppointments(prev => prev.filter(app => app.id !== appointmentToCancel.id));
+    setAppointmentToCancel(null);
+  }
 
 
   const formatDuration = (minutes: number) => {
@@ -223,7 +244,7 @@ export default function AgendaPage() {
                       </div>
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
-                           <Card className="bg-secondary/50 -mt-2">
+                           <Card className="bg-secondary/50 -mt-2 group relative">
                              <CardContent className="p-3" style={{ minHeight: `${slot.duration ? (slot.duration/30 * 4) : 4}rem` }}>
                                 <div className="flex justify-between items-start">
                                   <div>
@@ -234,6 +255,12 @@ export default function AgendaPage() {
                                     <Badge variant="destructive">Ocupado</Badge>
                                     <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.duration || 0)}</p>
                                   </div>
+                                </div>
+                                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                    <span className="sr-only">Cancelar Cita</span>
+                                  </Button>
                                 </div>
                              </CardContent>
                            </Card>
@@ -259,6 +286,21 @@ export default function AgendaPage() {
         services={services}
         onCreateAppointment={handleCreateAppointment}
       />
+      
+      <AlertDialog open={!!appointmentToCancel} onOpenChange={(open) => !open && setAppointmentToCancel(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción no se puede deshacer. Esto cancelará permanentemente la cita de <span className="font-bold">{appointmentToCancel?.client}</span> para el servicio de <span className="font-bold">{appointmentToCancel?.service}</span>.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setAppointmentToCancel(null)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmCancelAppointment} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }
