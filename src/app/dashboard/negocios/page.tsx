@@ -27,7 +27,16 @@ export default function NegociosPage() {
     const ownerLastName = formData.get('apellidos') as string
 
     // 1. Create the user in Supabase Auth
-    const { data: authData, error: authError } = await supabase.auth.signUp({ email, password })
+    const { data: authData, error: authError } = await supabase.auth.signUp({ 
+        email, 
+        password,
+        options: {
+            data: {
+                first_name: ownerFirstName,
+                last_name: ownerLastName,
+            }
+        }
+    })
 
     if (authError) {
       toast({ variant: "destructive", title: "Error en el registro de usuario", description: authError.message })
@@ -108,24 +117,22 @@ export default function NegociosPage() {
         setLoading(false);
         return;
     }
-
-    // 6. Create the user record in 'users' table
-    const { error: userError } = await supabase
+    
+    // 6. Associate the new user with the establishment and role
+    const { error: updateUserError } = await supabase
         .from('users')
-        .insert({
-            id: authData.user.id,
-            role_id: adminRole.id,
-            first_name: ownerFirstName,
-            last_name: ownerLastName,
-            email: email,
+        .update({
             establishment_id: establishment.id,
-        });
-
-    if (userError) {
-        toast({ variant: "destructive", title: "Error de configuración", description: "No se pudo crear el registro de usuario." });
+            role_id: adminRole.id
+        })
+        .eq('id', authData.user.id);
+        
+    if (updateUserError) {
+        toast({ variant: "destructive", title: "Error de configuración de usuario", description: `No se pudo asociar el rol al usuario: ${updateUserError.message}` });
         setLoading(false);
         return;
     }
+
 
     toast({
         title: "Registro Exitoso",
