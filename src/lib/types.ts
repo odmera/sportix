@@ -2,7 +2,7 @@
 export interface Appointment {
   id: string;
   time: string;
-  duration?: number;
+  duration: number; // Duration in minutes
   client: string;
   service: string;
   barber: string;
@@ -13,8 +13,6 @@ export interface Service {
     id: string;
     name: string;
     price: number;
-    duration: number;
-    enabled: boolean;
+    duration: number; // Duration in minutes
+    enabled?: boolean;
 }
-
-    

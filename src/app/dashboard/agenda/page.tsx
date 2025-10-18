@@ -128,14 +128,14 @@ export default function AgendaPage() {
     setSelectedDate(new Date());
   }
   
-  const openAppointmentDialog = (time: string, duration: number) => {
+  const openAppointmentDialog = (time: string) => {
     if (selectedDate) {
       // Find the real available duration from this point
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes('23:00'); // End of day
 
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
-      const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) >= startMinutes);
+      const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) > startMinutes);
 
       if (nextApp) {
         nextAppointmentTime = timeToMinutes(nextApp.time);
@@ -184,7 +184,7 @@ export default function AgendaPage() {
     setAppointmentToCancel(null);
   }
 
-  const formatDuration = (minutes: number) => {
+  const formatDuration = (minutes?: number) => {
     if (!minutes) return ''
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
@@ -282,7 +282,7 @@ export default function AgendaPage() {
                             <div className="flex flex-col">
                               <span className="text-muted-foreground font-medium">Disponible</span>
                             </div>
-                            <Button variant="outline" size="sm" onClick={() => openAppointmentDialog(slot.time, SLOT_DURATION)}><PlusCircle className="h-4 w-4 mr-2" />Agendar</Button>
+                            <Button variant="outline" size="sm" onClick={() => openAppointmentDialog(slot.time)}><PlusCircle className="h-4 w-4 mr-2" />Agendar</Button>
                           </div>
                         ) : null}
                       </div>
@@ -318,5 +318,4 @@ export default function AgendaPage() {
       </AlertDialog>
     </>
   )
-
-    
+}
