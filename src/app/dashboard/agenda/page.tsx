@@ -63,46 +63,38 @@ export default function AgendaPage() {
       const businessDayStart = timeToMinutes('08:00');
       const slots: any[] = [];
 
+      // 1. Always sort appointments by time. This is the key.
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
-      let currentTime = startOfDay;
+      let currentTime = businessDayStart;
 
+      // 2. Handle the gap before the first appointment
       if (sortedAppointments.length > 0) {
-        // Create the first available slot from the start of the day until the first appointment
         const firstAppointmentStart = timeToMinutes(sortedAppointments[0].time);
-        
-        // Slot starts at business hours or start of day, whichever is later
-        const firstSlotStart = Math.max(currentTime, businessDayStart);
-
-        if (firstAppointmentStart > firstSlotStart) {
-            slots.push({
-                time: minutesToTime(firstSlotStart),
-                type: 'available',
-                duration: firstAppointmentStart - firstSlotStart,
-            });
+        if (firstAppointmentStart > currentTime) {
+          slots.push({
+            time: minutesToTime(currentTime),
+            type: 'available',
+            duration: firstAppointmentStart - currentTime,
+          });
         }
-        currentTime = firstAppointmentStart;
       } else {
-          // If no appointments, start the first available slot at businessDayStart.
-          currentTime = businessDayStart;
+        // If no appointments, create one big available slot for the whole day
+         slots.push({
+            time: minutesToTime(businessDayStart),
+            type: 'available',
+            duration: endOfDay - businessDayStart,
+          });
+         return slots;
       }
-
-      sortedAppointments.forEach(app => {
+      
+      // 3. Iterate through appointments to add appointment slots and the gaps between them
+      sortedAppointments.forEach((app, index) => {
           const appStart = timeToMinutes(app.time);
           const appDuration = app.duration || 30;
           const appEnd = appStart + appDuration;
 
-          // Add available slot if there's a gap
-          if (appStart > currentTime) {
-              const gapDuration = appStart - currentTime;
-              slots.push({
-                  time: minutesToTime(currentTime),
-                  type: 'available',
-                  duration: gapDuration,
-              });
-          }
-
-          // Add appointment slot
+          // Add the appointment slot itself
           slots.push({
               time: app.time,
               type: 'appointment',
@@ -110,21 +102,21 @@ export default function AgendaPage() {
               duration: appDuration,
           });
 
-          currentTime = appEnd;
+          // Calculate the gap to the *next* appointment
+          const nextAppointmentStart = index < sortedAppointments.length - 1 
+              ? timeToMinutes(sortedAppointments[index + 1].time)
+              : endOfDay;
+          
+          if (nextAppointmentStart > appEnd) {
+              slots.push({
+                  time: minutesToTime(appEnd),
+                  type: 'available',
+                  duration: nextAppointmentStart - appEnd,
+              });
+          }
       });
-
-      // Add last available slot until the end of the day
-      if (currentTime < endOfDay) {
-          const lastGapDuration = endOfDay - currentTime;
-          slots.push({
-              time: minutesToTime(currentTime),
-              type: 'available',
-              duration: lastGapDuration,
-          });
-      }
       
-      // Filter out any potential empty slots before business hours if logic created them
-      return slots.filter(slot => timeToMinutes(slot.time) >= businessDayStart || slot.type === 'appointment');
+      return slots;
   })();
 
 
@@ -170,9 +162,7 @@ export default function AgendaPage() {
       barberAvatar: 'https://picsum.photos/seed/barber1/100/100',
     };
 
-    const updatedAppointments = [...appointments, newAppointment].sort(
-      (a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)
-    );
+    const updatedAppointments = [...appointments, newAppointment]; // No need to sort here, the scheduleSlots recalculation will handle it
 
     setAppointments(updatedAppointments);
     setIsAppointmentDialogOpen(false);
