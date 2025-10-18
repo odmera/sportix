@@ -67,15 +67,12 @@ export default function AgendaPage() {
 
       let currentTime = startOfDay;
 
-      // If no appointments, start the first available slot at businessDayStart.
-      if (sortedAppointments.length === 0) {
-          currentTime = businessDayStart;
-      } else {
+      if (sortedAppointments.length > 0) {
         // Create the first available slot from the start of the day until the first appointment
         const firstAppointmentStart = timeToMinutes(sortedAppointments[0].time);
         
-        // Ensure first available slot doesn't start before business hours if there are appointments later
-        const firstSlotStart = Math.max(startOfDay, businessDayStart);
+        // Slot starts at business hours or start of day, whichever is later
+        const firstSlotStart = Math.max(currentTime, businessDayStart);
 
         if (firstAppointmentStart > firstSlotStart) {
             slots.push({
@@ -85,6 +82,9 @@ export default function AgendaPage() {
             });
         }
         currentTime = firstAppointmentStart;
+      } else {
+          // If no appointments, start the first available slot at businessDayStart.
+          currentTime = businessDayStart;
       }
 
       sortedAppointments.forEach(app => {
