@@ -9,95 +9,70 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { Textarea } from '@/components/ui/textarea'
+import { createClient } from '@/lib/supabase/client'
 
 export default function NegociosPage() {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const supabase = createClient();
 
-  const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleCreateEstablishment = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
     const formData = new FormData(e.currentTarget)
-    const data = Object.fromEntries(formData.entries())
+    
+    // We need the owner_id to create an establishment.
+    // For this simplified example, we'll get the current logged-in user.
+    const { data: { user } } = await supabase.auth.getUser();
 
-    try {
-        const response = await fetch('/api/create-establishment', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data),
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.error || 'Algo salió mal.');
-        }
-
-        toast({
-            title: "Registro Exitoso",
-            description: `Se ha creado la cuenta y el establecimiento "${data.nombre}" con su rol de Administrador.`,
-        });
-        formRef.current?.reset();
-
-    } catch (error: any) {
+    if (!user) {
         toast({
             variant: "destructive",
-            title: "Error en el registro",
+            title: "Error",
+            description: "Debes estar autenticado para crear un establecimiento.",
+        });
+        setLoading(false);
+        return;
+    }
+
+    const { error } = await supabase.from('establishments').insert({
+        name: formData.get('nombre'),
+        address: formData.get('direccion'),
+        slogan: formData.get('slogan'),
+        description: formData.get('descripcion'),
+        logo_url: formData.get('imagen'),
+        owner_id: user.id, // Associate the establishment with the current user
+    });
+
+
+    if (error) {
+        toast({
+            variant: "destructive",
+            title: "Error al crear el establecimiento",
             description: error.message,
         });
-    } finally {
-        setLoading(false);
+    } else {
+         toast({
+            title: "Establecimiento Creado",
+            description: `El establecimiento "${formData.get('nombre')}" ha sido creado exitosamente.`,
+        });
+        formRef.current?.reset();
     }
+
+    setLoading(false);
   }
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-3xl">
+      <div className="w-full max-w-xl">
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="font-headline text-3xl font-bold">Crear Nuevo Establecimiento y Propietario</CardTitle>
-            <CardDescription>Regístra un nuevo negocio en el sistema con su cuenta de propietario asociada.</CardDescription>
+            <CardTitle className="font-headline text-3xl font-bold">Crear Nuevo Establecimiento</CardTitle>
+            <CardDescription>Regístra un nuevo negocio en el sistema.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form ref={formRef} onSubmit={handleSignup} className="space-y-8">
-              <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
-                <div className="space-y-4 rounded-lg border p-4">
-                    <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Propietario</h3>
-                    <div className="space-y-2">
-                        <Label htmlFor="nombres">Nombres</Label>
-                        <Input id="nombres" name="nombres" placeholder="Ej: Liam" required />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="apellidos">Apellidos</Label>
-                        <Input id="apellidos" name="apellidos" placeholder="Ej: Mera" required />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="identificacion">Identificación</Label>
-                        <Input id="identificacion" name="identificacion" placeholder="Cédula o RUC" required />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="telefono">Teléfono</Label>
-                        <Input id="telefono" name="telefono" placeholder="Ej: 0991234567" required />
-                    </div>
-                </div>
-
-                 <div className="space-y-4 rounded-lg border p-4">
-                    <h3 className="text-lg font-medium font-headline border-b pb-2">Credenciales de Acceso</h3>
-                    <div className="space-y-2">
-                        <Label htmlFor="correo">Correo Electrónico</Label>
-                        <Input id="correo" name="correo" type="email" placeholder="propietario@email.com" required />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="contrasena">Contraseña</Label>
-                        <Input id="contrasena" name="contrasena" type="password" placeholder="••••••••" required minLength={6} />
-                    </div>
-                </div>
-              </div>
-
-               <div className="space-y-4 pt-4">
+            <form ref={formRef} onSubmit={handleCreateEstablishment} className="space-y-6">
                 <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Establecimiento</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
@@ -121,10 +96,9 @@ export default function NegociosPage() {
                     <Label htmlFor="imagen">URL del Logo (Opcional)</Label>
                     <Input id="imagen" name="imagen" placeholder="https://ejemplo.com/logo.png" />
                 </div>
-              </div>
-
+              
               <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
-                {loading ? 'Creando cuenta...' : 'Crear Cuenta y Establecimiento'}
+                {loading ? 'Creando establecimiento...' : 'Crear Establecimiento'}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </form>
