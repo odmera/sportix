@@ -7,8 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/icons'
-import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useState, useRef } from 'react'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
 import { Textarea } from '@/components/ui/textarea'
@@ -17,54 +16,48 @@ export default function SignupPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
 
   const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    const email = formData.get('correo') as string
-    const password = formData.get('contrasena') as string
-    const barbershopName = formData.get('nombre') as string
+    const data = Object.fromEntries(formData.entries())
     
-    // In a real app, you would also collect and use all other fields
-    // const apellidos = formData.get('apellidos') as string
-    // const nombres = formData.get('nombres') as string
-    // const identificacion = formData.get('identificacion') as string
-    // const telefono = formData.get('telefono') as string
-    // const direccion = formData.get('direccion') as string
+    try {
+      const response = await fetch('/api/create-establishment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
 
-    const supabase = createClient()
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-    })
+      const result = await response.json();
 
-    if (authError) {
+      if (!response.ok) {
+        throw new Error(result.error || 'Algo salió mal.');
+      }
+      
+      toast({
+          title: "Registro Exitoso",
+          description: `¡Bienvenido! Se ha creado tu cuenta y el establecimiento "${data.nombre}". Ahora puedes iniciar sesión.`,
+      })
+
+      formRef.current?.reset();
+      // Redirect to login page after a short delay to allow user to read the toast
+      setTimeout(() => {
+        router.push('/');
+      }, 2000);
+
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Error en el registro",
-        description: authError.message,
-      })
-      setLoading(false)
-      return
+        description: error.message,
+      });
+    } finally {
+        setLoading(false);
     }
-
-    if (authData.user) {
-        // Here you would save the barbershop data to your 'barbershops' table
-        // associated with the new user's ID (authData.user.id)
-        
-        toast({
-            title: "Registro Exitoso",
-            description: `¡Bienvenido! Se ha creado tu cuenta y la barbería "${barbershopName}".`,
-        })
-
-        // For now, we'll just simulate success and redirect to login
-        // so the user can sign in with their new credentials.
-        router.push('/')
-    }
-
-    setLoading(false)
   }
 
   return (
@@ -79,7 +72,7 @@ export default function SignupPage() {
             <CardDescription>Regístrate para empezar a gestionar tu barbería.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSignup} className="space-y-6">
+            <form ref={formRef} onSubmit={handleSignup} className="space-y-6">
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="space-y-4">
                     <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Propietario</h3>
