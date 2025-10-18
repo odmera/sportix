@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -31,7 +31,7 @@ interface Role {
 export default function ConfiguracionPage() {
   const { toast } = useToast()
   const supabase = createClient();
-  const formRef = React.useRef<HTMLFormElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const [logo, setLogo] = useState<string | null>(null);
   const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%');
@@ -164,7 +164,7 @@ export default function ConfiguracionPage() {
               <Label>Logo Actual</Label>
               <div className="flex items-center gap-4">
                   <Avatar className="h-16 w-16 rounded-md">
-                      <AvatarImage src={logo || '/placeholder.svg'} alt="Logo del Negocio" />
+                      <AvatarImage src={logo || undefined} alt="Logo del Negocio" />
                       <AvatarFallback className="rounded-md">BS</AvatarFallback>
                   </Avatar>
                   {logo && (
