@@ -58,13 +58,26 @@ export default function AgendaPage() {
 
   // Regenerate slots whenever appointments change
   const scheduleSlots = (() => {
-      const startOfDay = timeToMinutes('09:00');
-      const endOfDay = timeToMinutes('18:00');
+      const startOfDay = timeToMinutes('06:00');
+      const endOfDay = timeToMinutes('23:00');
       const slots: any[] = [];
 
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
       let currentTime = startOfDay;
+
+      // Create the first available slot from the start of the day until the first appointment
+      if (sortedAppointments.length > 0) {
+          const firstAppointmentStart = timeToMinutes(sortedAppointments[0].time);
+          if (firstAppointmentStart > startOfDay) {
+              slots.push({
+                  time: minutesToTime(startOfDay),
+                  type: 'available',
+                  duration: firstAppointmentStart - startOfDay,
+              });
+              currentTime = firstAppointmentStart;
+          }
+      }
 
       sortedAppointments.forEach(app => {
           const appStart = timeToMinutes(app.time);
