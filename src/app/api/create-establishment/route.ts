@@ -24,6 +24,7 @@ export async function POST(request: Request) {
         password,
         options: {
             data: {
+                // This data is for our reference, but we will set it explicitly on the user record later
                 first_name: ownerFirstName,
                 last_name: ownerLastName,
             }
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     });
 
     if (authError || !authData.user) {
+        console.error('Auth Error:', authError);
         return NextResponse.json({ error: `Error en el registro de usuario: ${authError?.message}` }, { status: 400 });
     }
 
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
         .single();
     
     if (establishmentError || !establishment) {
-        // Here you might want to add cleanup logic to delete the auth user if establishment creation fails.
+        console.error('Establishment Error:', establishmentError);
         return NextResponse.json({ error: `Error al guardar el establecimiento: ${establishmentError?.message}` }, { status: 500 });
     }
 
@@ -66,6 +68,7 @@ export async function POST(request: Request) {
         .neq('path', '/dashboard/negocios');
     
     if (permissionsError) {
+        console.error('Permissions Error:', permissionsError);
         return NextResponse.json({ error: "Error de configuración: No se pudieron obtener los permisos para el rol inicial." }, { status: 500 });
     }
 
@@ -80,6 +83,7 @@ export async function POST(request: Request) {
         .single();
 
     if (roleError || !adminRole) {
+        console.error('Role Error:', roleError);
         return NextResponse.json({ error: "Error de configuración: No se pudo crear el rol de Administrador." }, { status: 500 });
     }
 
@@ -94,20 +98,24 @@ export async function POST(request: Request) {
         .insert(rolePermissions);
 
     if (rolePermissionsError) {
+        console.error('Role Permissions Error:', rolePermissionsError);
         return NextResponse.json({ error: "Error de configuración: No se pudieron asignar los permisos al rol de Administrador." }, { status: 500 });
     }
     
-    // 6. Associate the new user with the establishment and role by UPDATING the record created by the trigger.
+    // 6. Associate the new user with the establishment, role, and names by UPDATING the record created by the trigger.
     const { error: updateUserError } = await supabaseAdmin
         .from('users')
         .update({
             establishment_id: establishment.id,
-            role_id: adminRole.id
+            role_id: adminRole.id,
+            first_name: ownerFirstName,
+            last_name: ownerLastName,
         })
         .eq('id', userId);
         
     if (updateUserError) {
-        return NextResponse.json({ error: `Error de configuración de usuario: No se pudo asociar el rol al usuario: ${updateUserError.message}` }, { status: 500 });
+        console.error('Update User Error:', updateUserError);
+        return NextResponse.json({ error: `Error de configuración de usuario: ${updateUserError.message}` }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, message: "Establecimiento y usuario creados exitosamente" });
