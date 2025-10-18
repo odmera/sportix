@@ -1,0 +1,102 @@
+
+"use client"
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
+import { format } from "date-fns"
+import { es } from "date-fns/locale"
+
+interface Service {
+    id: string;
+    name: string;
+    price: number;
+    duration?: number;
+}
+
+interface AppointmentDialogProps {
+  isOpen: boolean
+  onClose: () => void
+  slot: { time: string; date: Date } | null
+  services: Service[]
+}
+
+export function AppointmentDialog({ isOpen, onClose, slot, services }: AppointmentDialogProps) {
+  const { toast } = useToast()
+
+  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const clientName = formData.get('clientName') as string;
+    
+    // This is a dummy save function.
+    // In a real app, you would save this to the database.
+    toast({
+      title: "Cita Agendada (Demo)",
+      description: `Se agendó una cita para ${clientName} a las ${slot?.time}.`,
+    })
+    onClose()
+  }
+
+  if (!slot) return null
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Agendar Nueva Cita</DialogTitle>
+          <DialogDescription>
+            Creando cita para el {format(slot.date, "PPP", { locale: es })} a las {slot.time}.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSave} className="space-y-4 pt-4">
+            <div className="space-y-2">
+                <Label htmlFor="clientName">Nombre del Cliente</Label>
+                <Input id="clientName" name="clientName" placeholder="Ej: Juan Pérez" required />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="service">Servicio</Label>
+                <Select name="serviceId" required>
+                  <SelectTrigger id="service">
+                    <SelectValue placeholder="Selecciona un servicio" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {services?.map(service => (
+                      <SelectItem key={service.id} value={service.id}>
+                        {service.name} ({service.duration ? `${service.duration} min` : 'N/A'})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="notes">Notas Adicionales (Opcional)</Label>
+                <Textarea id="notes" name="notes" placeholder="Ej: Cliente prefiere no hablar mucho." />
+            </div>
+            <DialogFooter className="pt-4">
+              <Button variant="outline" type="button" onClick={onClose}>Cancelar</Button>
+              <Button type="submit">Guardar Cita</Button>
+            </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
