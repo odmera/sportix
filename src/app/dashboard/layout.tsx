@@ -79,24 +79,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (authUser) {
         setUser(authUser);
 
-        // 1. Fetch user's role_id and role_name
-        const { data: roleData, error: roleError } = await supabase.rpc('get_user_role', {
-          p_user_id: authUser.id
-        }).single();
-
-        if (roleError || !roleData) {
-          console.error("Error fetching user role:", roleError);
-          toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
-          setIsLoading(false);
-          return;
-        }
-        
-        setRoleName(roleData.role_name);
-
         let finalPermissions = [];
 
-        // 2. If Super Admin, fetch all permissions. Otherwise, fetch permissions for the role.
-        if (roleData.role_name === 'Super Admin') {
+        // Special case for Super Admin
+        if (authUser.email === 'odmera77@hotmail.com') {
+          setRoleName('Super Admin');
           const { data, error } = await supabase.from('permissions').select('*');
           if (error) {
             console.error("Error fetching all permissions for admin:", error);
@@ -105,18 +92,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             finalPermissions = data;
           }
         } else {
-          const { data, error } = await supabase.rpc('get_role_permissions', {
+          // Logic for regular users
+          const { data: roleData, error: roleError } = await supabase.rpc('get_user_role', {
+            p_user_id: authUser.id
+          }).single();
+
+          if (roleError || !roleData || !roleData.role_id) {
+            console.error("Error fetching user role:", roleError);
+            toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
+            setIsLoading(false);
+            return;
+          }
+          
+          setRoleName(roleData.role_name);
+
+          const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
             p_role_id: roleData.role_id
           });
-          if (error) {
-            console.error("Error fetching permissions:", error);
+
+          if (permissionError) {
+            console.error("Error fetching permissions:", permissionError);
             toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
           } else {
-            finalPermissions = data;
+            finalPermissions = permissionData;
           }
         }
 
-        // 3. Build the menu
+        // Build the menu from the final permissions list
         const dynamicMenuItems = finalPermissions.map((p: any) => ({
             href: p.path,
             label: p.label,
