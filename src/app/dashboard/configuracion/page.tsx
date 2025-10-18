@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PermissionsDialog } from '@/components/permissions-dialog';
-import { roles as initialRoles } from '@/lib/placeholder-data';
+import { createClient } from '@/lib/supabase/client';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -29,13 +30,61 @@ interface Role {
 
 export default function ConfiguracionPage() {
   const { toast } = useToast()
+  const supabase = createClient();
+  const formRef = React.useRef<HTMLFormElement>(null);
 
   const [logo, setLogo] = useState<string | null>(null);
   const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%');
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
-  const [roles, setRoles] = useState<Role[]>(initialRoles);
-  const isLoadingRoles = false;
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const [isSubmittingRole, setIsSubmittingRole] = useState(false);
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+  
+
+  useEffect(() => {
+    const fetchEstablishmentAndRoles = async () => {
+      setIsLoadingRoles(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        // Fetch establishment id
+        const { data: establishment, error: establishmentError } = await supabase
+          .from('establishments')
+          .select('id')
+          .eq('owner_id', user.id)
+          .single();
+
+        if (establishmentError) {
+          console.error('Error fetching establishment:', establishmentError);
+          toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
+          setIsLoadingRoles(false);
+          return;
+        }
+
+        if (establishment) {
+          setEstablishmentId(establishment.id);
+
+          // Fetch roles for the establishment
+          const { data: rolesData, error: rolesError } = await supabase
+            .from('roles')
+            .select('*')
+            .eq('establishment_id', establishment.id);
+
+          if (rolesError) {
+            console.error('Error fetching roles:', rolesError);
+            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
+          } else {
+            setRoles(rolesData as Role[]);
+          }
+        }
+      }
+      setIsLoadingRoles(false);
+    };
+
+    fetchEstablishmentAndRoles();
+  }, [supabase, toast]);
+
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files[0]) {
@@ -60,16 +109,38 @@ export default function ConfiguracionPage() {
     });
   };
 
-  function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!establishmentId) {
+      toast({ variant: "destructive", title: "Error", description: "No se ha seleccionado un establecimiento." });
+      return;
+    }
+
+    setIsSubmittingRole(true);
     const formData = new FormData(event.currentTarget);
     const name = formData.get('name') as string;
-    
-    toast({
-      title: "Rol Creado",
-      description: `El rol "${name}" ha sido creado.`,
-    })
-    event.currentTarget.reset();
+
+    const { data, error } = await supabase
+      .from('roles')
+      .insert([{ name, establishment_id: establishmentId }])
+      .select()
+      .single();
+
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Error al crear rol",
+        description: error.message,
+      });
+    } else {
+      toast({
+        title: "Rol Creado",
+        description: `El rol "${name}" ha sido creado.`,
+      });
+      setRoles(prevRoles => [...prevRoles, data as Role]);
+      formRef.current?.reset();
+    }
+    setIsSubmittingRole(false);
   }
 
   const openPermissionsDialog = (role: Role) => {
@@ -83,7 +154,7 @@ export default function ConfiguracionPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Logo de la Barbería</CardTitle>
+            <CardTitle className="font-headline">Logo del Negocio</CardTitle>
             <CardDescription>
               Sube el logo de tu negocio. Se mostrará en la página de inicio.
             </CardDescription>
@@ -93,7 +164,7 @@ export default function ConfiguracionPage() {
               <Label>Logo Actual</Label>
               <div className="flex items-center gap-4">
                   <Avatar className="h-16 w-16 rounded-md">
-                      <AvatarImage src={logo || '/placeholder.svg'} alt="Logo de la Barbería" />
+                      <AvatarImage src={logo || '/placeholder.svg'} alt="Logo del Negocio" />
                       <AvatarFallback className="rounded-md">BS</AvatarFallback>
                   </Avatar>
                   {logo && (
@@ -116,7 +187,7 @@ export default function ConfiguracionPage() {
             <CardDescription>
               Elige un color que represente a tu marca.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent className="space-y-4">
               <div className="grid grid-cols-3 gap-4">
                   {colors.map((color) => (
@@ -143,19 +214,26 @@ export default function ConfiguracionPage() {
           <CardContent className="grid gap-6 md:grid-cols-2">
             <div>
               <h3 className="font-medium mb-4">Crear Nuevo Rol</h3>
-                <form onSubmit={onRoleSubmit} className="space-y-4">
+                <form ref={formRef} onSubmit={onRoleSubmit} className="space-y-4">
                   <Input 
                     name="name"
                     placeholder="Ej: Cajero, Gerente"
                     required
+                    disabled={isSubmittingRole}
                   />
-                  <Button type="submit" className="w-full">Crear Rol</Button>
+                  <Button type="submit" className="w-full" disabled={isSubmittingRole || !establishmentId}>
+                    {isSubmittingRole ? 'Creando...' : 'Crear Rol'}
+                  </Button>
                 </form>
             </div>
             <div>
                 <h3 className="font-medium mb-4">Roles Existentes</h3>
                 {isLoadingRoles ? (
-                  <p>Cargando roles...</p>
+                  <div className="space-y-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
                 ) : roles && roles.length > 0 ? (
                   <Table>
                     <TableHeader>

@@ -176,10 +176,15 @@
           "items": {
             "type": "string"
           }
+        },
+        "establishment_id": {
+            "type": "string",
+            "description": "Reference to the Establishment document this role belongs to."
         }
       },
       "required": [
-        "name"
+        "name",
+        "establishment_id"
       ]
     }
   },
