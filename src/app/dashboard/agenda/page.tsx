@@ -19,13 +19,14 @@ import {
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { profesionales, scheduleSlots } from '@/lib/placeholder-data'
-import { Clock, User, ArrowLeft, ArrowRight } from 'lucide-react'
+import { profesionales, scheduleSlots as getScheduleSlots } from '@/lib/placeholder-data'
+import { Clock, User, ArrowLeft, ArrowRight, PlusCircle } from 'lucide-react'
 import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 
 export default function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
+  const scheduleSlots = getScheduleSlots()
 
   const handlePrevDay = () => {
     setSelectedDate(prevDate => subDays(prevDate || new Date(), 1));
@@ -38,6 +39,12 @@ export default function AgendaPage() {
   const handleToday = () => {
     setSelectedDate(new Date());
   }
+
+  const formatDuration = (minutes: number) => {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return `${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}min` : ''}`.trim();
+  };
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -96,31 +103,35 @@ export default function AgendaPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-             <div className="grid grid-cols-1 gap-4 text-sm">
-                {scheduleSlots.map((slot) => (
-                  <div key={slot.time} className="grid grid-cols-[80px_1fr] items-center gap-4 border-b pb-4 last:border-b-0">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                       <Clock className="h-4 w-4" />
+             <div className="flex flex-col gap-2 text-sm">
+                {scheduleSlots.map((slot, index) => (
+                  <div key={index} className="flex gap-4 border-b pb-2 last:border-b-0">
+                    <div className="w-20 text-right text-muted-foreground">
                        <span className="font-semibold">{slot.time}</span>
                     </div>
-                    {slot.appointment ? (
-                       <Card className="bg-secondary/50">
-                         <CardContent className="p-3">
-                            <div className="flex justify-between items-center">
-                              <div>
-                                <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4" /> {slot.appointment.client}</p>
-                                <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
+                    <div className="flex-1">
+                      {slot.type === 'appointment' && slot.appointment ? (
+                         <Card className="bg-secondary/50 -mt-2">
+                           <CardContent className="p-3" style={{ minHeight: `${slot.duration ? (slot.duration/30 * 4) : 4}rem` }}>
+                              <div className="flex justify-between items-start">
+                                <div>
+                                  <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
+                                  <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
+                                </div>
+                                <div className="text-right">
+                                  <Badge variant="destructive">Ocupado</Badge>
+                                  <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.duration || 0)}</p>
+                                </div>
                               </div>
-                              <Badge variant="destructive">Ocupado</Badge>
-                            </div>
-                         </CardContent>
-                       </Card>
-                    ) : (
-                      <div className="flex items-center justify-between rounded-lg border border-dashed border-gray-300 p-3">
-                        <span className="text-muted-foreground">Disponible</span>
-                        <Button variant="outline" size="sm">Agendar</Button>
-                      </div>
-                    )}
+                           </CardContent>
+                         </Card>
+                      ) : (
+                        <div className="flex items-center justify-between rounded-lg border border-dashed border-gray-300 p-3 -mt-2 h-14">
+                          <span className="text-muted-foreground">Disponible</span>
+                          <Button variant="outline" size="sm"><PlusCircle className="h-4 w-4 mr-2" />Agendar</Button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
              </div>

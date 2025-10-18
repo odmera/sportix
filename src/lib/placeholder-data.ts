@@ -14,6 +14,7 @@ export const appointments = [
   {
     id: '1',
     time: '10:00',
+    duration: 60, // in minutes
     client: 'Juan Pérez',
     service: 'Corte de Caballero',
     barber: 'Carlos',
@@ -22,6 +23,7 @@ export const appointments = [
   {
     id: '2',
     time: '11:30',
+    duration: 30,
     client: 'Pedro Ramirez',
     service: 'Afeitado Clásico',
     barber: 'Carlos',
@@ -30,16 +32,18 @@ export const appointments = [
   {
     id: '3',
     time: '14:00',
+    duration: 90,
     client: 'Luis García',
-    service: 'Corte y Barba',
+    service: 'Corte y Tinte',
     barber: 'Carlos',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
   },
     {
     id: '4',
     time: '16:00',
+    duration: 30,
     client: 'Andrés Gómez',
-    service: 'Corte de Pelo',
+    service: 'Corte de Niño',
     barber: 'Carlos',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
   },
@@ -64,11 +68,11 @@ export const profesionales = [
 ];
 
 export const services = [
-    { id: '1', name: 'Corte de Caballero', price: 20.00 },
-    { id: '2', name: 'Afeitado Clásico', price: 15.00 },
-    { id: '3', name: 'Corte y Barba', price: 30.00 },
-    { id: '4', name: 'Tinte de Cabello', price: 40.00 },
-    { id: '5', name: 'Tratamiento Facial', price: 25.00 },
+    { id: '1', name: 'Corte de Caballero', price: 20.00, duration: 30 },
+    { id: '2', name: 'Afeitado Clásico', price: 15.00, duration: 30 },
+    { id: '3', name: 'Corte y Barba', price: 30.00, duration: 45 },
+    { id: '4', name: 'Tinte de Cabello', price: 40.00, duration: 90 },
+    { id: '5', name: 'Tratamiento Facial', price: 25.00, duration: 45 },
 ];
 
 export const recentTransactions = [
@@ -89,59 +93,80 @@ export const users = [
 ];
 
 // Mocks for the new schedule design
-const generateTimeSlots = (startHour: number, endHour: number, interval: number) => {
-  const slots = [];
-  for (let hour = startHour; hour < endHour; hour++) {
-    for (let minute = 0; minute < 60; minute += interval) {
-      const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-      slots.push(time);
-    }
-  }
-  return slots;
+const timeToMinutes = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
 };
 
-const daySlots = generateTimeSlots(9, 18, 30); // 9:00 AM to 5:30 PM
+const minutesToTime = (minutes: number) => {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+};
 
-const placeholderAppointments = [
-  {
-    id: '1',
-    time: '10:00',
-    client: 'Juan Pérez',
-    service: 'Corte de Caballero',
-    barber: 'Carlos',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
-  },
-  {
-    id: '2',
-    time: '11:30',
-    client: 'Pedro Ramirez',
-    service: 'Afeitado Clásico',
-    barber: 'Carlos',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
-  },
-  {
-    id: '3',
-    time: '14:00',
-    client: 'Luis García',
-    service: 'Corte y Barba',
-    barber: 'Carlos',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
-  },
-    {
-    id: '4',
-    time: '16:00',
-    client: 'Andrés Gómez',
-    service: 'Corte de Pelo',
-    barber: 'Carlos',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
-  },
-];
+export const generateScheduleSlots = () => {
+  const startOfDay = timeToMinutes('09:00');
+  const endOfDay = timeToMinutes('18:00');
+  const slots = [];
+
+  // Sort appointments by time
+  const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+
+  let currentTime = startOfDay;
+
+  sortedAppointments.forEach(app => {
+    const appStart = timeToMinutes(app.time);
+    const appEnd = appStart + app.duration;
+
+    // Add available slot before the appointment
+    if (appStart > currentTime) {
+      slots.push({
+        time: minutesToTime(currentTime),
+        type: 'available',
+        duration: appStart - currentTime,
+      });
+    }
+
+    // Add the appointment
+    slots.push({
+      time: app.time,
+      type: 'appointment',
+      appointment: app,
+      duration: app.duration,
+    });
+
+    currentTime = appEnd;
+  });
+
+  // Add final available slot at the end of the day
+  if (currentTime < endOfDay) {
+    slots.push({
+      time: minutesToTime(currentTime),
+      type: 'available',
+      duration: endOfDay - currentTime,
+    });
+  }
+  
+  // A bit of a hack to only show the available slots that make sense
+  const finalSlots: any[] = [];
+  slots.forEach(slot => {
+    if (slot.type === 'appointment') {
+      finalSlots.push(slot);
+    } else {
+      // For available slots, break them down into 30 min chunks for display
+      let availableTime = slot.time;
+      let remainingDuration = slot.duration;
+      while(remainingDuration > 0) {
+        finalSlots.push({ time: availableTime, type: 'available_chunk' });
+        const currentMinutes = timeToMinutes(availableTime);
+        availableTime = minutesToTime(currentMinutes + 30);
+        remainingDuration -= 30;
+      }
+    }
+  });
 
 
-export const scheduleSlots = daySlots.map(time => {
-  const appointment = placeholderAppointments.find(app => app.time === time);
-  return {
-    time,
-    appointment: appointment || null,
-  };
-});
+  return finalSlots;
+};
+
+export const scheduleSlots = generateScheduleSlots;
