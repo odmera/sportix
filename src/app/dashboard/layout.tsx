@@ -79,15 +79,45 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (authUser) {
         setUser(authUser);
 
+        // Special override for Super Admin
+        if (authUser.email === 'odmera77@hotmail.com') {
+             setRoleName("Super Admin");
+             const { data: allPermissions, error } = await supabase.from('permissions').select('*');
+             if (error) {
+                 console.error("Error fetching all permissions for admin:", error);
+                 setMenuItems([]);
+             } else {
+                 const adminMenu = allPermissions.map((p: any) => ({
+                     href: p.path,
+                     label: p.label,
+                     icon: iconMap[p.icon] || LayoutDashboard,
+                 }));
+                 // Ensure negocios is included if it exists
+                 if (!adminMenu.some(item => item.href === '/dashboard/negocios')) {
+                     adminMenu.push({
+                         href: '/dashboard/negocios',
+                         label: 'Negocios',
+                         icon: Store,
+                     });
+                 }
+                 setMenuItems(adminMenu);
+             }
+             setIsLoading(false);
+             return;
+        }
+
         // 1. Fetch user's role_id and role_name
         const { data: roleData, error: roleError } = await supabase.rpc('get_user_role', {
           p_user_id: authUser.id
         }).single();
 
-        if (roleError) {
+        if (roleError || !roleData) {
           console.error("Error fetching user role:", roleError);
-          toast({ variant: "destructive", title: "Error", description: "No se pudo determinar tu rol." });
+          toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
           setIsLoading(false);
+          // Optional: log out user if they have no role
+          // await supabase.auth.signOut();
+          // router.push('/');
           return;
         }
 
@@ -101,26 +131,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
             if (permissionsError) {
                 console.error("Error fetching permissions:", permissionsError);
-                 toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos." });
+                 toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
             } else {
                 const dynamicMenuItems = permissionsData.map((p: any) => ({
                     href: p.path,
                     label: p.label,
                     icon: iconMap[p.icon] || LayoutDashboard,
-                })).filter((item: MenuItem) => {
-                    // Admin only logic for 'negocios'
-                    if (item.href === '/dashboard/negocios') {
-                        return authUser?.email === 'odmera77@hotmail.com';
-                    }
-                    return true;
-                });
+                }));
                 setMenuItems(dynamicMenuItems);
             }
-        } else {
-             // Handle case where user might not have a role assigned yet
-             console.warn("User does not have a role assigned.");
-             setRoleName("Sin Rol");
-             setMenuItems([]); // No permissions
         }
 
       } else {
@@ -141,18 +160,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (isLoading) {
     return (
         <div className="flex h-screen w-full items-center justify-center">
-            <p>Cargando...</p>
+            <p>Cargando tu espacio de trabajo...</p>
         </div>
     )
   }
   
   if (!user) {
     // This can happen briefly while redirecting.
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-          <p>Redirigiendo...</p>
-      </div>
-    );
+    return null;
   }
 
   return (
