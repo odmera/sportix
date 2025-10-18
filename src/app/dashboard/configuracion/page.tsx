@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
@@ -187,7 +188,7 @@ export default function ConfiguracionPage() {
             <CardDescription>
               Elige un color que represente a tu marca.
             </CardDescription>
-          </Header>
+          </CardHeader>
           <CardContent className="space-y-4">
               <div className="grid grid-cols-3 gap-4">
                   {colors.map((color) => (
