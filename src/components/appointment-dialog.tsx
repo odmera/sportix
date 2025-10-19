@@ -74,7 +74,8 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
         <DialogHeader>
           <DialogTitle>Agendar Nueva Cita</DialogTitle>
           <DialogDescription>
-            Creando cita para el {format(slot.date, "PPP", { locale: es })} a las {slot.time}.
+            Creando cita para el {format(slot.date, "PPP", { locale: es })} a las{' '}
+            <span className="font-bold text-lg text-primary">{slot.time}</span>.
             <br />
             Tiempo disponible en este hueco: <span className="font-bold">{slot.duration} minutos.</span>
           </DialogDescription>
