@@ -36,6 +36,11 @@ export default function EquipoPage() {
     if (!roleId) return '-'
     return roles.find(r => r.id === roleId)?.name || 'N/A'
   }
+  
+  const getFunctionName = (functionName?: string) => {
+    if (!functionName) return '-';
+    return functionName;
+  }
 
   const handleRegisterMember = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -74,6 +79,18 @@ export default function EquipoPage() {
                <div className="space-y-2">
                 <Label htmlFor="phone">Teléfono (Opcional)</Label>
                 <Input id="phone" name="phone" type="tel" placeholder="0991234567" />
+              </div>
+              <div className="space-y-2">
+                  <Label>Función del Miembro</Label>
+                  <Select name="function" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona una función" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Profesional de Servicios">Profesional de Servicios</SelectItem>
+                      <SelectItem value="Personal Administrativo">Personal Administrativo</SelectItem>
+                    </SelectContent>
+                  </Select>
               </div>
               
               <div className="flex items-center justify-between rounded-lg border p-3">
@@ -134,6 +151,7 @@ export default function EquipoPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nombre</TableHead>
+                      <TableHead>Función</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Rol de Usuario</TableHead>
                     </TableRow>
@@ -148,6 +166,7 @@ export default function EquipoPage() {
                             </Avatar>
                           {member.firstName} {member.lastName}
                         </TableCell>
+                        <TableCell>{getFunctionName(member.function)}</TableCell>
                         <TableCell>{member.email}</TableCell>
                         <TableCell>{getRoleName(member.roleId)}</TableCell>
                       </TableRow>

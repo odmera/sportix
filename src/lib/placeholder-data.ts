@@ -65,11 +65,11 @@ export const lowStockItems = [
 
 // Renamed from 'profesionales' to 'teamMembers' and added optional roleId
 export const teamMembers = [
-  { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3' },
-  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666' },
-  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999' },
-  { id: 'user1', firstName: 'Ana', lastName: 'Lopez', email: 'ana.lopez@email.com', roleId: '1' },
-  { id: 'user2', firstName: 'Luis', lastName: 'Martin', email: 'luis.martin@email.com', roleId: '2' },
+  { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3', function: 'Profesional de Servicios' },
+  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', function: 'Profesional de Servicios' },
+  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', function: 'Profesional de Servicios' },
+  { id: 'user1', firstName: 'Ana', lastName: 'Lopez', email: 'ana.lopez@email.com', roleId: '1', function: 'Personal Administrativo' },
+  { id: 'user2', firstName: 'Luis', lastName: 'Martin', email: 'luis.martin@email.com', roleId: '2', function: 'Personal Administrativo' },
 ];
 
 // Compatibility alias
