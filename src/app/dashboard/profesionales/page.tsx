@@ -88,10 +88,6 @@ export default function EquipoPage() {
                     <SelectItem value="support_staff">Personal Administrativo</SelectItem>
                   </SelectContent>
                 </Select>
-                 <p className="text-xs text-muted-foreground pt-1">
-                  - Profesional de Servicios (atiende citas): Barbero, Estilista, etc.<br/>
-                  - Personal Administrativo (no atiende citas): Cajero, Gerente, etc.
-                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
