@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import type { Service } from "@/lib/types"
+import { Card } from "./ui/card"
 
 interface AppointmentDialogProps {
   isOpen: boolean
@@ -74,12 +75,18 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
         <DialogHeader>
           <DialogTitle>Agendar Nueva Cita</DialogTitle>
           <DialogDescription>
-            Creando cita para el {format(slot.date, "PPP", { locale: es })} a las{' '}
-            <span className="font-bold text-lg text-primary">{slot.time}</span>.
-            <br />
             Tiempo disponible en este hueco: <span className="font-bold">{slot.duration} minutos.</span>
           </DialogDescription>
         </DialogHeader>
+
+        <div className="text-center space-y-2">
+            <p className="text-sm text-muted-foreground">Cita para el {format(slot.date, "PPP", { locale: es })}</p>
+            <Card className="p-4 w-fit mx-auto bg-secondary">
+                 <p className="font-bold text-4xl text-primary font-headline">{slot.time}</p>
+            </Card>
+        </div>
+
+
         <form onSubmit={handleSave} className="space-y-4 pt-4">
             <div className="space-y-2">
                 <Label htmlFor="clientName">Nombre del Cliente</Label>
