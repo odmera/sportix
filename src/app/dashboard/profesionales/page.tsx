@@ -59,7 +59,7 @@ export default function EquipoPage() {
           <CardHeader>
             <CardTitle className="font-headline">Registrar Miembro del Equipo</CardTitle>
             <CardDescription>
-              Añade un nuevo miembro a tu barbería (barbero, cajero, etc.).
+              Añade un nuevo miembro a tu negocio (barbero, cajero, etc.).
             </CardDescription>
           </CardHeader>
           <CardContent>
