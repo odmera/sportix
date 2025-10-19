@@ -90,7 +90,7 @@ export default function EquipoPage() {
                     </SelectItem>
                     <SelectItem value="support_staff">
                       <div>Personal de Soporte</div>
-                      <div className="text-xs text-muted-foreground">Ej: Cajero, Gerente. No atiende citas.</div>
+                      <div className="text-xs text-muted-foreground">Ej: Cajero, Gerente, Recepcionista. No atiende citas.</div>
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -155,7 +155,7 @@ export default function EquipoPage() {
             <CardDescription>
               Gestiona a todos los miembros de tu equipo.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent>
              {isLoading && <p>Cargando miembros...</p>}
              {teamMembers && teamMembers.length > 0 ? (
