@@ -84,8 +84,14 @@ export default function EquipoPage() {
                     <SelectValue placeholder="Selecciona una función" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="service_provider">Profesional de Servicios</SelectItem>
-                    <SelectItem value="support_staff">Personal de Soporte</SelectItem>
+                    <SelectItem value="service_provider">
+                      <div>Profesional de Servicios</div>
+                      <div className="text-xs text-muted-foreground">Ej: Barbero, Estilista, Masajista. Atiende citas.</div>
+                    </SelectItem>
+                    <SelectItem value="support_staff">
+                      <div>Personal de Soporte</div>
+                      <div className="text-xs text-muted-foreground">Ej: Cajero, Gerente. No atiende citas.</div>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
