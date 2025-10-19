@@ -91,6 +91,10 @@ export default function EquipoPage() {
                       <SelectItem value="Personal Administrativo">Personal Administrativo</SelectItem>
                     </SelectContent>
                   </Select>
+                  <div className="text-xs text-muted-foreground p-1">
+                    <p><span className="font-semibold">Profesional de Servicios:</span> (Barbero, Estilista, etc.) Alguien que atiende citas.</p>
+                    <p><span className="font-semibold">Personal Administrativo:</span> (Cajero, Recepcionista) Alguien que gestiona el negocio.</p>
+                  </div>
               </div>
               
               <div className="flex items-center justify-between rounded-lg border p-3">
