@@ -65,15 +65,15 @@ export const lowStockItems = [
 
 // Renamed from 'profesionales' to 'teamMembers' and added optional roleId
 export const teamMembers = [
-  { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3', function: 'service_provider' },
-  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', function: 'service_provider' },
-  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', function: 'service_provider' },
-  { id: 'user1', firstName: 'Ana', lastName: 'Lopez', email: 'ana.lopez@email.com', roleId: '1', function: 'support_staff' },
-  { id: 'user2', firstName: 'Luis', lastName: 'Martin', email: 'luis.martin@email.com', roleId: '2', function: 'support_staff' },
+  { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3' },
+  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666' },
+  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999' },
+  { id: 'user1', firstName: 'Ana', lastName: 'Lopez', email: 'ana.lopez@email.com', roleId: '1' },
+  { id: 'user2', firstName: 'Luis', lastName: 'Martin', email: 'luis.martin@email.com', roleId: '2' },
 ];
 
 // Compatibility alias
-export const profesionales = teamMembers.filter(m => m.function === 'service_provider');
+export const profesionales = teamMembers;
 
 
 export const initialServices: Service[] = [
