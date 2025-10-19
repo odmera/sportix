@@ -51,6 +51,11 @@ export default function EquipoPage() {
     if (!roleId) return '-';
     return roles.find(r => r.id === roleId)?.name || 'N/A';
   }
+  
+  const getFunctionName = (functionKey?: string) => {
+    if (!functionKey) return '-';
+    return functionKey === 'service_provider' ? 'Profesional de Servicios' : 'Personal de Soporte';
+  }
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -59,7 +64,7 @@ export default function EquipoPage() {
           <CardHeader>
             <CardTitle className="font-headline">Registrar Miembro del Equipo</CardTitle>
             <CardDescription>
-              Añade un nuevo miembro a tu negocio (barbero, cajero, etc.).
+              Añade un nuevo miembro a tu negocio.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -71,6 +76,18 @@ export default function EquipoPage() {
                <div className="space-y-2">
                 <Label htmlFor="lastName">Apellido</Label>
                 <Input id="lastName" name="lastName" placeholder="Ej: Pérez" required />
+              </div>
+              <div className="space-y-2">
+                <Label>Función del Miembro</Label>
+                <Select name="function" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona una función" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="service_provider">Profesional de Servicios</SelectItem>
+                    <SelectItem value="support_staff">Personal de Soporte</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
@@ -141,6 +158,7 @@ export default function EquipoPage() {
                     <TableRow>
                       <TableHead>Nombre</TableHead>
                       <TableHead>Email</TableHead>
+                      <TableHead>Función</TableHead>
                       <TableHead>Rol de Usuario</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -155,6 +173,7 @@ export default function EquipoPage() {
                            {member.firstName} {member.lastName}
                         </TableCell>
                         <TableCell>{member.email}</TableCell>
+                        <TableCell>{getFunctionName(member.function)}</TableCell>
                         <TableCell>{getRoleName(member.roleId)}</TableCell>
                       </TableRow>
                     ))}
