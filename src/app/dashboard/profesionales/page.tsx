@@ -81,20 +81,30 @@ export default function EquipoPage() {
                 <Input id="phone" name="phone" type="tel" placeholder="0991234567" />
               </div>
               <div className="space-y-2">
-                  <Label>Función del Miembro</Label>
-                  <Select name="function" required>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecciona una función" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Profesional de Servicios">Profesional de Servicios</SelectItem>
-                      <SelectItem value="Personal Administrativo">Personal Administrativo</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="text-xs text-muted-foreground p-1">
-                    <p><span className="font-semibold">Profesional de Servicios:</span> (Barbero, Estilista, etc.) Alguien que atiende citas.</p>
-                    <p><span className="font-semibold">Personal Administrativo:</span> (Cajero, Recepcionista) Alguien que gestiona el negocio.</p>
-                  </div>
+                <Label>Función del Miembro</Label>
+                <Select name="function" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona una función" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Profesional de Servicios">
+                      <div>
+                        <div className="font-semibold">Profesional de Servicios</div>
+                        <div className="text-xs text-muted-foreground">
+                          (Barbero, Estilista, etc.) Atiende citas.
+                        </div>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="Personal Administrativo">
+                       <div>
+                        <div className="font-semibold">Personal Administrativo</div>
+                        <div className="text-xs text-muted-foreground">
+                          (Cajero, Recepcionista, etc.) Gestiona el negocio.
+                        </div>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               
               <div className="flex items-center justify-between rounded-lg border p-3">
