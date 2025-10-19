@@ -54,7 +54,7 @@ export default function EquipoPage() {
   
   const getFunctionName = (functionKey?: string) => {
     if (!functionKey) return '-';
-    return functionKey === 'service_provider' ? 'Profesional de Servicios' : 'Personal de Soporte';
+    return functionKey === 'service_provider' ? 'Profesional de Servicios' : 'Personal Administrativo';
   }
 
   return (
@@ -91,8 +91,8 @@ export default function EquipoPage() {
                       </div>
                     </SelectItem>
                     <SelectItem value="support_staff">
-                      <div>
-                        <div>Personal de Soporte</div>
+                       <div>
+                        <div>Personal Administrativo</div>
                         <div className="text-xs text-muted-foreground">Ej: Cajero, Gerente, Recepcionista. No atiende citas.</div>
                       </div>
                     </SelectItem>
