@@ -66,8 +66,8 @@ export const lowStockItems = [
 // Renamed from 'profesionales' to 'teamMembers' and added optional roleId
 export const teamMembers = [
   { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3', function: 'Profesional de Servicios' },
-  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', function: 'Profesional de Servicios' },
-  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', function: 'Profesional de Servicios' },
+  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', roleId: '3', function: 'Profesional de Servicios' },
+  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', roleId: '3', function: 'Profesional de Servicios' },
   { id: 'user1', firstName: 'Ana', lastName: 'Lopez', email: 'ana.lopez@email.com', roleId: '1', function: 'Personal Administrativo' },
   { id: 'user2', firstName: 'Luis', lastName: 'Martin', email: 'luis.martin@email.com', roleId: '2', function: 'Personal Administrativo' },
 ];
@@ -89,12 +89,6 @@ export const recentTransactions = [
     { id: 'tx2', dateTime: new Date().toISOString(), barberId: '2', serviceId: '2', amount: 15000 },
     { id: 'tx3', dateTime: new Date().toISOString(), barberId: '1', serviceId: '3', amount: 30000 },
 ];
-
-export const users = [
-    { id: 'user1', name: 'Ana Lopez', email: 'ana.lopez@email.com', roleId: '1' },
-    { id: 'user2', name: 'Luis Martin', email: 'luis.martin@email.com', roleId: '2' },
-];
-
 
 // Note: The logic for generating the schedule is now handled within the AgendaPage component
 // to allow for dynamic updates. These exports are kept for other pages that might use them.
