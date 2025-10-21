@@ -92,7 +92,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             finalPermissions = data;
             // Manually add the new calendar for the admin user for demo purposes
             finalPermissions.push({ 
-              path: '/dashboard/vista-calendario', 
+              path: '/dashboard/agenda-calendario', 
               label: 'agenda tipo calendario', 
               icon: 'Calendar',
               order: 2.5 // Example order
