@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PermissionsDialog } from '@/components/permissions-dialog';
 import { createClient } from '@/lib/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -27,6 +28,8 @@ interface Role {
   id: string;
   name: string;
   permissions?: string[];
+  enabled: boolean;
+  establishment_id: string;
 }
 
 export default function ConfiguracionPage() {
@@ -120,10 +123,11 @@ export default function ConfiguracionPage() {
     setIsSubmittingRole(true);
     const formData = new FormData(event.currentTarget);
     const name = formData.get('name') as string;
+    const enabled = formData.get('enabled') === 'on';
 
     const { data, error } = await supabase
       .from('roles')
-      .insert([{ name, establishment_id: establishmentId }])
+      .insert([{ name, establishment_id: establishmentId, enabled }])
       .select()
       .single();
 
@@ -147,6 +151,26 @@ export default function ConfiguracionPage() {
   const openPermissionsDialog = (role: Role) => {
     setSelectedRole(role);
     setIsPermissionsDialogOpen(true);
+  }
+
+  const handleEnabledChange = async (role: Role, enabled: boolean) => {
+    // Optimistically update the UI
+    setRoles(roles.map(r => r.id === role.id ? { ...s, enabled } : r));
+
+    const { error } = await supabase
+      .from('roles')
+      .update({ enabled })
+      .eq('id', role.id);
+
+    if (error) {
+      // Revert UI change on error
+      setRoles(roles.map(r => r.id === role.id ? { ...s, enabled: !enabled } : r));
+      toast({
+        variant: "destructive",
+        title: "Error al actualizar",
+        description: `No se pudo cambiar el estado del rol: ${error.message}`,
+      });
+    }
   }
 
 
@@ -216,12 +240,25 @@ export default function ConfiguracionPage() {
             <div>
               <h3 className="font-medium mb-4">Crear Nuevo Rol</h3>
                 <form ref={formRef} onSubmit={onRoleSubmit} className="space-y-4">
-                  <Input 
-                    name="name"
-                    placeholder="Ej: Cajero, Gerente"
-                    required
-                    disabled={isSubmittingRole}
-                  />
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Nombre del Rol</Label>
+                    <Input 
+                      id="name"
+                      name="name"
+                      placeholder="Ej: Cajero, Gerente"
+                      required
+                      disabled={isSubmittingRole}
+                    />
+                  </div>
+                   <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="enabled" className="text-base">Habilitado</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Indica si el rol está activo.
+                        </p>
+                      </div>
+                      <Switch id="enabled" name="enabled" defaultChecked disabled={isSubmittingRole} />
+                  </div>
                   <Button type="submit" className="w-full" disabled={isSubmittingRole || !establishmentId}>
                     {isSubmittingRole ? 'Creando...' : 'Crear Rol'}
                   </Button>
@@ -240,13 +277,21 @@ export default function ConfiguracionPage() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Nombre del Rol</TableHead>
+                        <TableHead>Estado</TableHead>
                         <TableHead className="text-right">Acciones</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {roles.map((role) => (
-                        <TableRow key={role.id}>
+                        <TableRow key={role.id} className={!role.enabled ? 'text-muted-foreground' : ''}>
                           <TableCell>{role.name}</TableCell>
+                           <TableCell>
+                           <Switch
+                              checked={role.enabled}
+                              onCheckedChange={(checked) => handleEnabledChange(role, checked)}
+                              aria-label="Habilitar rol"
+                            />
+                        </TableCell>
                           <TableCell className="text-right">
                             <Button variant="outline" size="sm" onClick={() => openPermissionsDialog(role)}>Editar Permisos</Button>
                           </TableCell>

@@ -180,11 +180,16 @@
         "establishment_id": {
             "type": "string",
             "description": "Reference to the Establishment document this role belongs to."
+        },
+        "enabled": {
+            "type": "boolean",
+            "description": "Indicates if the role is currently active and can be assigned."
         }
       },
       "required": [
         "name",
-        "establishment_id"
+        "establishment_id",
+        "enabled"
       ]
     }
   },
@@ -241,5 +246,3 @@
     }
   }
 }
-
-    
