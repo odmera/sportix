@@ -93,7 +93,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             // Manually add the new calendar for the admin user for demo purposes
             finalPermissions.push({ 
               path: '/dashboard/calendario-2', 
-              label: 'Calendario 2', 
+              label: 'agenda tipo calendario', 
               icon: 'Calendar',
               order: 2.5 // Example order
             });
