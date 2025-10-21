@@ -90,13 +90,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
           } else {
             finalPermissions = data;
-            // Manually add the new calendar for the admin user for demo purposes
-            finalPermissions.push({ 
-              path: '/dashboard/agenda-calendario', 
-              label: 'agenda tipo calendario', 
-              icon: 'Calendar',
-              order: 2.5 // Example order
-            });
             // Sort again after manual addition
             finalPermissions.sort((a,b) => a.order - b.order);
           }
