@@ -100,5 +100,3 @@ export const users = [
 // to allow for dynamic updates. These exports are kept for other pages that might use them.
 export const appointments = initialAppointments;
 export const services = initialServices;
-
-    

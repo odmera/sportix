@@ -1,8 +1,7 @@
 
 "use client"
 
-import { useState } from 'react'
-import { useForm, useFormState } from "react-hook-form"
+import { useState, useEffect } from 'react'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -17,12 +16,49 @@ import {
 } from "@/components/ui/table"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { users as initialUsers, roles } from '@/lib/placeholder-data'
+import { users as initialUsers } from '@/lib/placeholder-data'
+import { createClient } from '@/lib/supabase/client'
+import { Skeleton } from '@/components/ui/skeleton'
+
+interface Role {
+  id: string;
+  name: string;
+}
 
 export default function UsuariosPage() {
   const { toast } = useToast()
   const [users, setUsers] = useState(initialUsers)
-  const isLoading = false;
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const supabase = createClient();
+  const isLoading = false; // For user list, still placeholder
+
+  useEffect(() => {
+    const fetchEnabledRoles = async () => {
+      setIsLoadingRoles(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        // This is a simplification. In a real multi-tenant app, you'd get the establishment_id
+        // associated with the logged-in user. For now, we assume a super-admin context
+        // or a single establishment context for fetching roles.
+        const { data: rolesData, error: rolesError } = await supabase
+          .from('roles')
+          .select('id, name')
+          .eq('enabled', true);
+
+        if (rolesError) {
+          console.error("Error fetching roles:", rolesError);
+          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
+        } else {
+          setRoles(rolesData as Role[]);
+        }
+      }
+      setIsLoadingRoles(false);
+    };
+
+    fetchEnabledRoles();
+  }, [supabase, toast]);
+
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,18 +102,20 @@ export default function UsuariosPage() {
               </div>
               <div className="space-y-2">
                 <Label>Rol</Label>
-                <Select name="roleId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un rol" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {roles?.map(role => (
-                      <SelectItem key={role.id} value={role.id}>
-                        {role.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isLoadingRoles ? <Skeleton className="h-10 w-full" /> : (
+                  <Select name="roleId" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona un rol" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles?.map(role => (
+                        <SelectItem key={role.id} value={role.id}>
+                          {role.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <Button type="submit" className="w-full">Crear Usuario</Button>
             </form>
