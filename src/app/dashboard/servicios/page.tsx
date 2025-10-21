@@ -17,7 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { cn } from "@/lib/utils"
+import { cn, formatNumber } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -165,7 +165,7 @@ export default function ServiciosPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="price">Precio ($)</Label>
-                  <Input id="price" name="price" type="number" step="0.01" placeholder="25.00" required disabled={isSubmitting} />
+                  <Input id="price" name="price" type="number" step="1" placeholder="25.000" required disabled={isSubmitting} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="duration">Duración (min)</Label>
@@ -228,7 +228,7 @@ export default function ServiciosPage() {
                             {service.duration ? `${service.duration} min` : '-'}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Badge variant="secondary">${service.price.toFixed(2)}</Badge>
+                          <Badge variant="secondary">${formatNumber(service.price)}</Badge>
                         </TableCell>
                       </TableRow>
                     ))}

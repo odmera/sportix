@@ -77,17 +77,17 @@ export const profesionales = teamMembers;
 
 
 export const initialServices: Service[] = [
-    { id: '1', name: 'Corte de Caballero', price: 20.00, duration: 30, enabled: true },
-    { id: '2', name: 'Afeitado Clásico', price: 15.00, duration: 30, enabled: true },
-    { id: '3', name: 'Corte y Barba', price: 30.00, duration: 45, enabled: true },
-    { id: '4', name: 'Tinte de Cabello', price: 40.00, duration: 90, enabled: true },
-    { id: '5', name: 'Tratamiento Facial', price: 25.00, duration: 45, enabled: false },
+    { id: '1', name: 'Corte de Caballero', price: 20000, duration: 30, enabled: true },
+    { id: '2', name: 'Afeitado Clásico', price: 15000, duration: 30, enabled: true },
+    { id: '3', name: 'Corte y Barba', price: 30000, duration: 45, enabled: true },
+    { id: '4', name: 'Tinte de Cabello', price: 40000, duration: 90, enabled: true },
+    { id: '5', name: 'Tratamiento Facial', price: 25000, duration: 45, enabled: false },
 ];
 
 export const recentTransactions = [
-    { id: 'tx1', dateTime: new Date().toISOString(), barberId: '1', serviceId: '1', amount: 20.00 },
-    { id: 'tx2', dateTime: new Date().toISOString(), barberId: '2', serviceId: '2', amount: 15.00 },
-    { id: 'tx3', dateTime: new Date().toISOString(), barberId: '1', serviceId: '3', amount: 30.00 },
+    { id: 'tx1', dateTime: new Date().toISOString(), barberId: '1', serviceId: '1', amount: 20000 },
+    { id: 'tx2', dateTime: new Date().toISOString(), barberId: '2', serviceId: '2', amount: 15000 },
+    { id: 'tx3', dateTime: new Date().toISOString(), barberId: '1', serviceId: '3', amount: 30000 },
 ];
 
 export const roles = [
