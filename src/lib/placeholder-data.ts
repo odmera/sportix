@@ -90,12 +90,6 @@ export const recentTransactions = [
     { id: 'tx3', dateTime: new Date().toISOString(), barberId: '1', serviceId: '3', amount: 30000 },
 ];
 
-export const roles = [
-    { id: '1', name: 'Cajero', permissions: ['/dashboard', '/dashboard/caja'] },
-    { id: '2', name: 'Gerente', permissions: ['/dashboard', '/dashboard/caja', '/dashboard/profesionales', '/dashboard/servicios', '/dashboard/inventario'] },
-    { id: '3', name: 'Admin', permissions: ['/dashboard', '/dashboard/agenda', '/dashboard/profesionales', '/dashboard/servicios', '/dashboard/caja', '/dashboard/inventario', '/dashboard/usuarios', '/dashboard/configuracion'] },
-];
-
 export const users = [
     { id: 'user1', name: 'Ana Lopez', email: 'ana.lopez@email.com', roleId: '1' },
     { id: 'user2', name: 'Luis Martin', email: 'luis.martin@email.com', roleId: '2' },
@@ -106,3 +100,5 @@ export const users = [
 // to allow for dynamic updates. These exports are kept for other pages that might use them.
 export const appointments = initialAppointments;
 export const services = initialServices;
+
+    

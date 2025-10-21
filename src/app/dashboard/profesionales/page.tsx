@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Card,
   CardContent,
@@ -18,23 +18,78 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { teamMembers as initialTeamMembers, roles } from "@/lib/placeholder-data"
+import { teamMembers as initialTeamMembers } from "@/lib/placeholder-data"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
+import { createClient } from "@/lib/supabase/client"
+import { Skeleton } from "@/components/ui/skeleton"
 
+interface Role {
+  id: string;
+  name: string;
+}
 export default function EquipoPage() {
   const [teamMembers, setTeamMembers] = useState(initialTeamMembers)
   const [shouldCreateUser, setShouldCreateUser] = useState(false)
   const { toast } = useToast()
-  const isLoading = false
+  const supabase = createClient();
+
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+
+  useEffect(() => {
+    const fetchEnabledRoles = async () => {
+      setIsLoadingRoles(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        // First, get the establishment_id for the current user
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('establishment_id')
+          .eq('id', user.id)
+          .single();
+        
+        if (userError || !userData) {
+           console.error("Could not find user's establishment", userError);
+           toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
+           setIsLoadingRoles(false);
+           return;
+        }
+
+        // Then, fetch only enabled roles for that establishment
+        const { data: rolesData, error: rolesError } = await supabase
+          .from('roles')
+          .select('id, name')
+          .eq('establishment_id', userData.establishment_id)
+          .eq('enabled', true);
+
+        if (rolesError) {
+          console.error("Error fetching roles:", rolesError);
+          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
+        } else {
+          setRoles(rolesData as Role[]);
+        }
+      }
+      setIsLoadingRoles(false);
+    };
+
+    fetchEnabledRoles();
+    // For now, we keep the team members loading as false as it uses placeholder data
+    setIsLoading(false); 
+  }, [supabase, toast]);
 
   const getRoleName = (roleId?: string) => {
     if (!roleId) return '-'
-    return roles.find(r => r.id === roleId)?.name || 'N/A'
+    // We try to find it in the loaded roles first
+    const role = roles.find(r => r.id === roleId);
+    if (role) return role.name;
+    // Fallback to a generic name if not found (e.g., for initial placeholder data)
+    return `Rol (${roleId})`
   }
   
   const getFunctionName = (functionName?: string) => {
@@ -129,18 +184,20 @@ export default function EquipoPage() {
                    </div>
                    <div className="space-y-2">
                       <Label>Rol de Usuario</Label>
-                      <Select name="roleId" required={shouldCreateUser}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecciona un rol" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {roles?.map(role => (
-                            <SelectItem key={role.id} value={role.id}>
-                              {role.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {isLoadingRoles ? <Skeleton className="h-10 w-full" /> : (
+                        <Select name="roleId" required={shouldCreateUser}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecciona un rol" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {roles?.map(role => (
+                              <SelectItem key={role.id} value={role.id}>
+                                {role.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                    </div>
                 </div>
               )}
@@ -198,3 +255,5 @@ export default function EquipoPage() {
     </div>
   )
 }
+
+    
