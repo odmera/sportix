@@ -84,7 +84,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         // Special case for Super Admin
         if (authUser.email === 'odmera77@hotmail.com') {
           setRoleName('Super Admin');
-          const { data, error } = await supabase.from('permissions').select('*');
+          const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
           if (error) {
             console.error("Error fetching all permissions for admin:", error);
             toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
@@ -94,8 +94,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             finalPermissions.push({ 
               path: '/dashboard/calendario-2', 
               label: 'Calendario 2', 
-              icon: 'Calendar' 
+              icon: 'Calendar',
+              order: 2.5 // Example order
             });
+            // Sort again after manual addition
+            finalPermissions.sort((a,b) => a.order - b.order);
           }
         } else {
           // Logic for regular users
@@ -114,7 +117,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
             p_role_id: roleData.role_id
-          });
+          }).order('order', { foreignTable: 'permissions', ascending: true });
+
 
           if (permissionError) {
             console.error("Error fetching permissions:", permissionError);
