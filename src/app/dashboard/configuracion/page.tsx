@@ -155,7 +155,7 @@ export default function ConfiguracionPage() {
 
   const handleEnabledChange = async (role: Role, enabled: boolean) => {
     // Optimistically update the UI
-    setRoles(roles.map(r => r.id === role.id ? { ...s, enabled } : r));
+    setRoles(roles.map(r => r.id === role.id ? { ...r, enabled } : r));
 
     const { error } = await supabase
       .from('roles')
@@ -164,7 +164,7 @@ export default function ConfiguracionPage() {
 
     if (error) {
       // Revert UI change on error
-      setRoles(roles.map(r => r.id === role.id ? { ...s, enabled: !enabled } : r));
+      setRoles(roles.map(r => r.id === role.id ? { ...r, enabled: !enabled } : r));
       toast({
         variant: "destructive",
         title: "Error al actualizar",
