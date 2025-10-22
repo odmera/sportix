@@ -8,14 +8,14 @@ export async function POST(req: Request) {
         lastName, 
         email, 
         phone, 
-        function: memberFunction, 
+        function: member_function, 
         shouldCreateUser, 
         password, 
         roleId, 
         establishmentId 
     } = await req.json();
     
-    if (!firstName || !lastName || !email || !memberFunction || !establishmentId) {
+    if (!firstName || !lastName || !email || !member_function || !establishmentId) {
         return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 });
     }
 
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
             last_name: lastName,
             email,
             phone: phone || null,
-            member_function: memberFunction,
+            member_function: member_function,
             establishment_id: establishmentId,
             user_id: userId, // This will be the new user's ID or undefined
             role_id: roleId || null,
@@ -93,5 +93,3 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ message: 'Miembro creado exitosamente', data: teamMemberData }, { status: 201 });
 }
-
-    
