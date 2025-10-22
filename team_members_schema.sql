@@ -1,74 +1,62 @@
--- SQL-Script para crear la tabla team_members y configurar la seguridad a nivel de fila (RLS) en Supabase.
+-- Best practice for multi-tenancy is to use ENUM types for fixed sets of values
+-- that are not specific to any one tenant. This is more efficient than a separate table.
 
--- 1. Creación de la tabla team_members
--- Esta tabla almacenará la información de todos los miembros del equipo (profesionales y personal).
+-- 1. Create the ENUM type for member functions
+CREATE TYPE public.member_function_type AS ENUM (
+    'Profesional de Servicios',
+    'Personal Administrativo'
+);
 
+-- 2. Create the team_members table
 CREATE TABLE public.team_members (
-    id uuid NOT NULL DEFAULT gen_random_uuid(),
-    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     first_name character varying NOT NULL,
     last_name character varying NOT NULL,
     email character varying NOT NULL,
     phone character varying,
-    member_function character varying NOT NULL, -- Ej: 'Profesional de Servicios', 'Personal Administrativo'
-    user_id uuid, -- Opcional: Enlace a la tabla 'users' si tiene acceso al sistema
-    establishment_id uuid NOT NULL, -- Enlace al establecimiento al que pertenece
+    
+    -- Use the ENUM type for the member_function column
+    member_function public.member_function_type NOT NULL,
+
+    -- Foreign key to the users table (for members who can log in)
+    -- This is optional, so it can be NULL.
+    user_id uuid,
+
+    -- Foreign key to the establishments table to enforce multi-tenancy
+    establishment_id uuid NOT NULL,
+
     CONSTRAINT team_members_pkey PRIMARY KEY (id),
-    CONSTRAINT team_members_establishment_id_fkey FOREIGN KEY (establishment_id) REFERENCES establishments(id) ON DELETE CASCADE,
-    CONSTRAINT team_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    
+    -- Link to the establishment this member belongs to
+    CONSTRAINT team_members_establishment_id_fkey FOREIGN KEY (establishment_id)
+        REFERENCES public.establishments(id) ON DELETE CASCADE,
+
+    -- Optional: Link to the auth user if this member has login credentials
+    CONSTRAINT team_members_user_id_fkey FOREIGN KEY (user_id)
+        REFERENCES auth.users(id) ON DELETE SET NULL
 );
 
--- Comentarios sobre las columnas:
--- id: Identificador único para cada miembro.
--- created_at: Fecha de creación del registro.
--- first_name, last_name, email, phone: Información de contacto del miembro.
--- member_function: Describe el rol general del miembro dentro del negocio.
--- user_id: Si el miembro tiene credenciales para iniciar sesión, este campo lo vincula con su registro en la tabla 'users'. Es opcional.
--- establishment_id: Vincula al miembro con el establecimiento correcto, crucial para la arquitectura multi-inquilino.
+-- 3. Add comments to the table and columns for clarity
+COMMENT ON TABLE public.team_members IS 'Stores team members (barbers, staff) for each establishment.';
+COMMENT ON COLUMN public.team_members.member_function IS 'The function or role of the team member within the establishment.';
+COMMENT ON COLUMN public.team_members.user_id IS 'If this member can log in, this links to their user account.';
+COMMENT ON COLUMN public.team_members.establishment_id IS 'The establishment this team member belongs to.';
 
--- 2. Habilitar la Seguridad a Nivel de Fila (RLS)
--- Es una medida de seguridad CRÍTICA para asegurar que los usuarios solo puedan ver datos de su propio establecimiento.
+-- 4. Enable Row Level Security (RLS) on the table
+-- This is crucial for multi-tenancy to ensure users can only access their own data.
 ALTER TABLE public.team_members ENABLE ROW LEVEL SECURITY;
 
--- 3. Crear Políticas de RLS
--- Estas políticas definen quién puede acceder o modificar los datos.
+-- 5. Create a policy to allow users to see team members of their own establishment.
+-- This is a basic policy. You might need more granular policies, for example,
+-- allowing only admins to see all members, while regular users see none.
+CREATE POLICY "Users can view members of their own establishment"
+    ON public.team_members FOR SELECT
+    USING (
+        establishment_id = (
+            SELECT establishment_id FROM public.users WHERE id = auth.uid()
+        )
+    );
 
--- Política para permitir al propietario del establecimiento ver a los miembros de su equipo.
--- Asume que tienes una función `get_my_establishment_id()` que devuelve el ID del establecimiento del usuario autenticado.
--- Si no la tienes, puedes crearla o ajustar la lógica aquí.
-
-CREATE POLICY "Allow owner to read their own team members"
-ON public.team_members
-FOR SELECT
-USING (establishment_id = (
-    -- Esta subconsulta busca el ID del establecimiento del usuario actual.
-    -- Se asume que en la tabla `users` tienes una fila por cada usuario con su `establishment_id`.
-    SELECT establishment_id FROM public.users WHERE id = auth.uid()
-));
-
--- Política para permitir al propietario del establecimiento crear nuevos miembros.
-CREATE POLICY "Allow owner to insert new team members for their establishment"
-ON public.team_members
-FOR INSERT
-WITH CHECK (establishment_id = (
-    SELECT establishment_id FROM public.users WHERE id = auth.uid()
-));
-
--- Política para permitir al propietario del establecimiento actualizar a sus miembros.
-CREATE POLICY "Allow owner to update their own team members"
-ON public.team_members
-FOR UPDATE
-USING (establishment_id = (
-    SELECT establishment_id FROM public.users WHERE id = auth.uid()
-));
-
--- Política para permitir al propietario del establecimiento eliminar a sus miembros.
-CREATE POLICY "Allow owner to delete their own team members"
-ON public.team_members
-FOR DELETE
-USING (establishment_id = (
-    SELECT establishment_id FROM public.users WHERE id = auth.uid()
-));
-
--- Nota final: Este script es un punto de partida. Dependiendo de tu lógica de negocio,
--- podrías necesitar políticas más granulares (por ej., permitir que un "Gerente" también vea los datos, etc.).
+-- Example of how to add a new function type in the future (if needed)
+-- ALTER TYPE public.member_function_type ADD VALUE 'Nuevo Rol';
