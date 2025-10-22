@@ -94,7 +94,14 @@ export default function EquipoPage() {
   
   const getFunctionName = (functionName?: string) => {
     if (!functionName) return '-';
-    return functionName;
+    switch (functionName) {
+      case 'PROFESIONAL_SERVICIOS':
+        return 'Profesional de Servicios';
+      case 'PERSONAL_ADMINISTRATIVO':
+        return 'Personal Administrativo';
+      default:
+        return functionName;
+    }
   }
 
   const handleRegisterMember = (event: React.FormEvent<HTMLFormElement>) => {
@@ -142,7 +149,7 @@ export default function EquipoPage() {
                     <SelectValue placeholder="Selecciona una función" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Profesional de Servicios">
+                    <SelectItem value="PROFESIONAL_SERVICIOS">
                       <div>
                         <div className="font-semibold">Profesional de Servicios</div>
                         <div className="text-xs text-muted-foreground">
@@ -150,7 +157,7 @@ export default function EquipoPage() {
                         </div>
                       </div>
                     </SelectItem>
-                    <SelectItem value="Personal Administrativo">
+                    <SelectItem value="PERSONAL_ADMINISTRATIVO">
                        <div>
                         <div className="font-semibold">Personal Administrativo</div>
                         <div className="text-xs text-muted-foreground">
@@ -255,5 +262,3 @@ export default function EquipoPage() {
     </div>
   )
 }
-
-    
