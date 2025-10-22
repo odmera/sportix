@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import {
   Card,
   CardContent,
@@ -32,64 +32,99 @@ interface Role {
   id: string;
   name: string;
 }
+
+interface TeamMember {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone?: string;
+  member_function: string;
+  role_id?: string;
+  user_id?: string;
+}
+
 export default function EquipoPage() {
-  const [teamMembers, setTeamMembers] = useState(initialTeamMembers)
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
   const [shouldCreateUser, setShouldCreateUser] = useState(false)
   const { toast } = useToast()
   const supabase = createClient();
-
+  const formRef = useRef<HTMLFormElement>(null);
+  
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchEnabledRoles = async () => {
+    const fetchInitialData = async () => {
+      setIsLoading(true);
       setIsLoadingRoles(true);
+
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        // First, get the establishment_id for the current user
-        const { data: userData, error: userError } = await supabase
+      if (!user) {
+        toast({ variant: "destructive", title: "Error", description: "No se pudo identificar al usuario." });
+        setIsLoading(false);
+        setIsLoadingRoles(false);
+        return;
+      }
+      
+      // We need the establishment_id for almost all operations
+      const { data: userData, error: userError } = await supabase
           .from('users')
           .select('establishment_id')
           .eq('id', user.id)
           .single();
-        
-        if (userError || !userData) {
-           console.error("Could not find user's establishment", userError);
-           toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
-           setIsLoadingRoles(false);
-           return;
-        }
+      
+      if (userError || !userData) {
+          console.error("Could not find user's establishment", userError);
+          toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
+          setIsLoading(false);
+          setIsLoadingRoles(false);
+          return;
+      }
+      
+      const currentEstablishmentId = userData.establishment_id;
+      setEstablishmentId(currentEstablishmentId);
 
-        // Then, fetch only enabled roles for that establishment
-        const { data: rolesData, error: rolesError } = await supabase
-          .from('roles')
-          .select('id, name')
-          .eq('establishment_id', userData.establishment_id)
-          .eq('enabled', true);
+      // Fetch enabled roles
+      const { data: rolesData, error: rolesError } = await supabase
+        .from('roles')
+        .select('id, name')
+        .eq('establishment_id', currentEstablishmentId)
+        .eq('enabled', true);
 
-        if (rolesError) {
-          console.error("Error fetching roles:", rolesError);
-          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
-        } else {
-          setRoles(rolesData as Role[]);
-        }
+      if (rolesError) {
+        console.error("Error fetching roles:", rolesError);
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
+      } else {
+        setRoles(rolesData as Role[]);
       }
       setIsLoadingRoles(false);
+
+      // Fetch team members
+      const { data: membersData, error: membersError } = await supabase
+        .from('team_members')
+        .select('*')
+        .eq('establishment_id', currentEstablishmentId);
+
+      if (membersError) {
+        console.error("Error fetching team members:", membersError);
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
+      } else {
+        setTeamMembers(membersData as TeamMember[]);
+      }
+      setIsLoading(false);
     };
 
-    fetchEnabledRoles();
-    // For now, we keep the team members loading as false as it uses placeholder data
-    setIsLoading(false); 
+    fetchInitialData();
   }, [supabase, toast]);
 
   const getRoleName = (roleId?: string) => {
     if (!roleId) return '-'
-    // We try to find it in the loaded roles first
     const role = roles.find(r => r.id === roleId);
-    if (role) return role.name;
-    // Fallback to a generic name if not found (e.g., for initial placeholder data)
-    return `Rol (${roleId})`
+    return role ? role.name : 'N/A';
   }
   
   const getFunctionName = (functionName?: string) => {
@@ -104,14 +139,50 @@ export default function EquipoPage() {
     }
   }
 
-  const handleRegisterMember = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleRegisterMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    toast({
-      title: "Función no conectada",
-      description: "En una app real, este miembro se guardaría en la base de datos.",
-    })
-    event.currentTarget.reset()
-    setShouldCreateUser(false)
+    if (!establishmentId) {
+      toast({ variant: "destructive", title: "Error", description: "No se pudo identificar el establecimiento." });
+      return;
+    }
+    setIsSubmitting(true);
+
+    const formData = new FormData(event.currentTarget);
+    const data = Object.fromEntries(formData.entries());
+
+    try {
+      const response = await fetch('/api/create-member', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, shouldCreateUser, establishmentId }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Ocurrió un error desconocido.');
+      }
+      
+      // Add the new member to the local state to update the UI
+      setTeamMembers(prev => [...prev, result.data]);
+
+      toast({
+        title: "Miembro Registrado",
+        description: `El miembro ${result.data.first_name} ha sido registrado exitosamente.`,
+      })
+      
+      formRef.current?.reset();
+      setShouldCreateUser(false);
+
+    } catch (error: any) {
+       toast({
+        variant: "destructive",
+        title: "Error al registrar miembro",
+        description: error.message,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -125,26 +196,26 @@ export default function EquipoPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleRegisterMember} className="space-y-4">
+            <form ref={formRef} onSubmit={handleRegisterMember} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">Nombres</Label>
-                <Input id="firstName" name="firstName" placeholder="Ej: Carlos" required />
+                <Input id="firstName" name="firstName" placeholder="Ej: Carlos" required disabled={isSubmitting} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="lastName">Apellidos</Label>
-                <Input id="lastName" name="lastName" placeholder="Ej: Ruiz" required />
+                <Input id="lastName" name="lastName" placeholder="Ej: Ruiz" required disabled={isSubmitting} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" name="email" type="email" placeholder="carlos.ruiz@email.com" required />
+                <Input id="email" name="email" type="email" placeholder="carlos.ruiz@email.com" required disabled={isSubmitting} />
               </div>
                <div className="space-y-2">
                 <Label htmlFor="phone">Teléfono (Opcional)</Label>
-                <Input id="phone" name="phone" type="tel" placeholder="0991234567" />
+                <Input id="phone" name="phone" type="tel" placeholder="0991234567" disabled={isSubmitting} />
               </div>
               <div className="space-y-2">
                 <Label>Función del Miembro</Label>
-                <Select name="function" required>
+                <Select name="function" required disabled={isSubmitting}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecciona una función" />
                   </SelectTrigger>
@@ -180,6 +251,7 @@ export default function EquipoPage() {
                   id="create-user-switch"
                   checked={shouldCreateUser}
                   onCheckedChange={setShouldCreateUser}
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -187,12 +259,12 @@ export default function EquipoPage() {
                 <div className="space-y-4 rounded-md border bg-muted/50 p-4 animate-in fade-in-50">
                    <div className="space-y-2">
                       <Label htmlFor="password">Contraseña Temporal</Label>
-                      <Input id="password" name="password" type="password" required={shouldCreateUser} />
+                      <Input id="password" name="password" type="password" required={shouldCreateUser} disabled={isSubmitting} />
                    </div>
                    <div className="space-y-2">
                       <Label>Rol de Usuario</Label>
                       {isLoadingRoles ? <Skeleton className="h-10 w-full" /> : (
-                        <Select name="roleId" required={shouldCreateUser}>
+                        <Select name="roleId" required={shouldCreateUser} disabled={isSubmitting}>
                           <SelectTrigger>
                             <SelectValue placeholder="Selecciona un rol" />
                           </SelectTrigger>
@@ -209,7 +281,9 @@ export default function EquipoPage() {
                 </div>
               )}
 
-              <Button type="submit" className="w-full">Registrar Miembro</Button>
+              <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
+                {isSubmitting ? "Registrando..." : "Registrar Miembro"}
+              </Button>
             </form>
           </CardContent>
         </Card>
@@ -223,8 +297,13 @@ export default function EquipoPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading && <p>Cargando miembros...</p>}
-            {teamMembers && teamMembers.length > 0 ? (
+            {isLoading ? (
+               <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+              </div>
+            ) : teamMembers && teamMembers.length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -239,14 +318,14 @@ export default function EquipoPage() {
                       <TableRow key={member.id}>
                         <TableCell className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
-                                <AvatarImage src={`https://picsum.photos/seed/${member.id}/40/40`} alt={member.firstName} data-ai-hint="person face" />
-                                <AvatarFallback>{member.firstName.charAt(0)}{member.lastName.charAt(0)}</AvatarFallback>
+                                <AvatarImage src={`https://picsum.photos/seed/${member.id}/40/40`} alt={member.first_name} data-ai-hint="person face" />
+                                <AvatarFallback>{member.first_name.charAt(0)}{member.last_name.charAt(0)}</AvatarFallback>
                             </Avatar>
-                          {member.firstName} {member.lastName}
+                          {member.first_name} {member.last_name}
                         </TableCell>
-                        <TableCell>{getFunctionName(member.function)}</TableCell>
+                        <TableCell>{getFunctionName(member.member_function)}</TableCell>
                         <TableCell>{member.email}</TableCell>
-                        <TableCell>{getRoleName(member.roleId)}</TableCell>
+                        <TableCell>{getRoleName(member.role_id)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -262,3 +341,5 @@ export default function EquipoPage() {
     </div>
   )
 }
+
+    
