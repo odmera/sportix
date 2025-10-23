@@ -177,7 +177,7 @@ export default function EquipoPage() {
       lastName: data.lastName,
       email: data.email,
       phone: data.phone,
-      function: data.function, // The API expects a field named 'function'
+      function: data.function,
       password: data.password,
       roleId: data.roleId,
       shouldCreateUser,
@@ -197,7 +197,6 @@ export default function EquipoPage() {
         throw new Error(result.error || 'Ocurrió un error desconocido.');
       }
       
-      // Add the new member to the local state to update the UI
       setTeamMembers(prev => [...prev, result.data]);
 
       toast({
