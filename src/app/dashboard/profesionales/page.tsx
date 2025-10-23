@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -160,30 +161,53 @@ export default function EquipoPage() {
     setIsSubmitting(true);
     const formData = new FormData(event.currentTarget);
 
-    const data = {
-      firstName: formData.get('firstName'),
-      lastName: formData.get('lastName'),
-      email: formData.get('email'),
-      phone: formData.get('phone'),
-      function: formData.get('function'),
-      shouldCreateUser,
-      password: formData.get('password'),
-      roleId: formData.get('roleId'),
+    const requestBody = {
+      firstName: formData.get('firstName') as string,
+      lastName: formData.get('lastName') as string,
+      email: formData.get('email') as string,
+      phone: formData.get('phone') as string,
+      function: formData.get('function') as string,
+      shouldCreateUser: shouldCreateUser,
+      password: formData.get('password') as string,
+      roleId: formData.get('roleId') as string,
       establishmentId: establishmentId
     };
-    
-    console.log("Datos a enviar:", data);
 
-    toast({
-      title: "Registro de Miembro (Demo)",
-      description: `El miembro ${data.firstName} se registraría aquí. Revisa la consola.`,
-    });
-    
-    // The actual fetch logic will be re-implemented in the next step.
-    
-    setTimeout(() => {
-        setIsSubmitting(false);
-    }, 1000);
+    try {
+      const response = await fetch('/api/create-member', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Ocurrió un error desconocido.');
+      }
+
+      toast({
+        title: "¡Éxito!",
+        description: `El miembro ${result.data.first_name} ha sido registrado.`,
+      });
+
+      // Add the new member to the state to update the UI
+      setTeamMembers(prev => [...prev, result.data]);
+      formRef.current?.reset();
+      setShouldCreateUser(false);
+
+    } catch (error: any) {
+      console.error("Error submitting form:", error);
+      toast({
+        variant: "destructive",
+        title: "Error al registrar",
+        description: error.message,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -343,5 +367,3 @@ export default function EquipoPage() {
     </div>
   )
 }
-
-    
