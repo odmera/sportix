@@ -69,42 +69,21 @@ export default function EquipoPage() {
         return;
       }
       
-      let currentEstablishmentId: string | null = null;
-      
-      if (user.email === 'odmera77@hotmail.com') {
-        const { data: establishmentData, error: establishmentError } = await supabase
-          .from('establishments')
-          .select('id')
-          .limit(1)
+      const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('establishment_id')
+          .eq('id', user.id)
           .single();
-        
-        if (establishmentError || !establishmentData) {
-          console.error("Super Admin: Could not find any establishment", establishmentError);
-          toast({ variant: "destructive", title: "Error", description: "No se encontró ningún establecimiento para asignar el miembro." });
-        } else {
-          currentEstablishmentId = establishmentData.id;
-        }
-      } else {
-        const { data: userData, error: userError } = await supabase
-            .from('users')
-            .select('establishment_id')
-            .eq('id', user.id)
-            .single();
-        
-        if (userError || !userData) {
-            console.error("Could not find user's establishment", userError);
-            toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
-        } else {
-          currentEstablishmentId = userData.establishment_id;
-        }
-      }
       
-      if (!currentEstablishmentId) {
-        setIsLoading(false);
-        setIsLoadingRoles(false);
-        return;
+      if (userError || !userData) {
+          console.error("Could not find user's establishment", userError);
+          toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
+          setIsLoading(false);
+          setIsLoadingRoles(false);
+          return;
       }
-      
+
+      const currentEstablishmentId = userData.establishment_id;
       setEstablishmentId(currentEstablishmentId);
 
       const { data: rolesData, error: rolesError } = await supabase
@@ -158,59 +137,23 @@ export default function EquipoPage() {
 
   const handleRegisterMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!establishmentId) {
-      toast({ variant: "destructive", title: "Error", description: "No se pudo identificar el establecimiento." });
-      return;
-    }
     setIsSubmitting(true);
-
     const formData = new FormData(event.currentTarget);
-    const data = Object.fromEntries(formData.entries());
+    const firstName = formData.get('firstName');
     
-    const requestBody = {
-      firstName: data.firstName,
-      lastName: data.lastName,
-      email: data.email,
-      phone: data.phone,
-      function: data.function,
-      password: data.password,
-      roleId: data.roleId,
-      shouldCreateUser,
-      establishmentId,
-    };
+    // NOTE: This is a placeholder. The save logic will be implemented next.
+    toast({
+      title: "Registro de Miembro (Demo)",
+      description: `El miembro ${firstName} se registraría aquí.`,
+    })
+    
+    console.log(Object.fromEntries(formData.entries()));
 
-    try {
-      const response = await fetch('/api/create-member', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Ocurrió un error desconocido.');
-      }
-      
-      setTeamMembers(prev => [...prev, result.data]);
-
-      toast({
-        title: "Miembro Registrado",
-        description: `El miembro ${result.data.first_name} ha sido registrado exitosamente.`,
-      })
-      
-      formRef.current?.reset();
-      setShouldCreateUser(false);
-
-    } catch (error: any) {
-       toast({
-        variant: "destructive",
-        title: "Error al registrar miembro",
-        description: error.message,
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    setTimeout(() => {
+        formRef.current?.reset();
+        setShouldCreateUser(false);
+        setIsSubmitting(false);
+    }, 1000);
   }
 
   return (
@@ -369,5 +312,3 @@ export default function EquipoPage() {
     </div>
   )
 }
-
-    
