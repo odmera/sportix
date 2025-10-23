@@ -174,6 +174,7 @@ export default function EquipoPage() {
     };
 
     try {
+      console.info(requestBody);
       const response = await fetch('/api/create-member', {
         method: 'POST',
         headers: {
