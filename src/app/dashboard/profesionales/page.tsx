@@ -69,21 +69,41 @@ export default function EquipoPage() {
         return;
       }
       
-      const { data: userData, error: userError } = await supabase
-          .from('users')
-          .select('establishment_id')
-          .eq('id', user.id)
-          .single();
+      let currentEstablishmentId: string | null = null;
       
-      if (userError || !userData) {
-          console.error("Could not find user's establishment", userError);
-          toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
-          setIsLoading(false);
-          setIsLoadingRoles(false);
-          return;
+      // Handle special case for Super Admin
+      if (user.email === 'odmera77@hotmail.com') {
+          const { data: establishmentData, error: establishmentError } = await supabase
+              .from('establishments')
+              .select('id')
+              .limit(1)
+              .single(); // Assuming super admin works on the first establishment for now
+
+          if (establishmentError || !establishmentData) {
+              console.error("Could not find any establishment for super admin", establishmentError);
+              toast({ variant: "destructive", title: "Error", description: "No se encontró ningún establecimiento para el Super Admin." });
+              setIsLoading(false);
+              setIsLoadingRoles(false);
+              return;
+          }
+          currentEstablishmentId = establishmentData.id;
+      } else {
+           const { data: userData, error: userError } = await supabase
+              .from('users')
+              .select('establishment_id')
+              .eq('id', user.id)
+              .single();
+          
+          if (userError || !userData) {
+              console.error("Could not find user's establishment", userError);
+              toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
+              setIsLoading(false);
+              setIsLoadingRoles(false);
+              return;
+          }
+          currentEstablishmentId = userData.establishment_id;
       }
 
-      const currentEstablishmentId = userData.establishment_id;
       setEstablishmentId(currentEstablishmentId);
 
       const { data: rolesData, error: rolesError } = await supabase
@@ -136,25 +156,35 @@ export default function EquipoPage() {
   }
 
   const handleRegisterMember = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+    event.preventDefault();
     setIsSubmitting(true);
     const formData = new FormData(event.currentTarget);
-    const firstName = formData.get('firstName');
+
+    const data = {
+      firstName: formData.get('firstName'),
+      lastName: formData.get('lastName'),
+      email: formData.get('email'),
+      phone: formData.get('phone'),
+      function: formData.get('function'),
+      shouldCreateUser,
+      password: formData.get('password'),
+      roleId: formData.get('roleId'),
+      establishmentId: establishmentId
+    };
     
-    // NOTE: This is a placeholder. The save logic will be implemented next.
+    console.log("Datos a enviar:", data);
+
     toast({
       title: "Registro de Miembro (Demo)",
-      description: `El miembro ${firstName} se registraría aquí.`,
-    })
+      description: `El miembro ${data.firstName} se registraría aquí. Revisa la consola.`,
+    });
     
-    console.log(Object.fromEntries(formData.entries()));
-
+    // The actual fetch logic will be re-implemented in the next step.
+    
     setTimeout(() => {
-        formRef.current?.reset();
-        setShouldCreateUser(false);
         setIsSubmitting(false);
     }, 1000);
-  }
+  };
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -220,6 +250,7 @@ export default function EquipoPage() {
                 </div>
                 <Switch
                   id="create-user-switch"
+                  name="shouldCreateUser"
                   checked={shouldCreateUser}
                   onCheckedChange={setShouldCreateUser}
                   disabled={isSubmitting}
@@ -266,7 +297,7 @@ export default function EquipoPage() {
             <CardDescription>
               Gestiona a todos los miembros de tu equipo.
             </CardDescription>
-          </Header>
+          </CardHeader>
           <CardContent>
             {isLoading ? (
                <div className="space-y-2">
@@ -312,3 +343,5 @@ export default function EquipoPage() {
     </div>
   )
 }
+
+    
