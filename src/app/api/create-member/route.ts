@@ -1,13 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-
-// WARNING: Hardcoding keys is a security risk. This is for temporary testing only.
-// This should be replaced with environment variables in a real application.
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZXJjdHhwZmNza2RpZ3lzYnh1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDU0NTU1OCwiZXhwIjoyMDc2MTIxNTU4fQ.mMkYZIEgJUb23nD441htLk-MSF2Wp92rMjOFNkN5R-U"
-);
+import { supabaseAdmin } from '@/lib/supabase/admin';
 
 
 export async function POST(req: Request) {
@@ -37,7 +30,7 @@ export async function POST(req: Request) {
                 return NextResponse.json({ error: 'La contraseña y el rol son obligatorios para crear un usuario.' }, { status: 400 });
             }
 
-            const { data: authData, error: authError } = await supabaseAdmin.auth.createUser({
+            const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
                 email,
                 password,
                 email_confirm: true, // Auto-confirm user for simplicity
