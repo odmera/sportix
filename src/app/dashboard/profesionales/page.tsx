@@ -71,8 +71,6 @@ export default function EquipoPage() {
       
       let currentEstablishmentId: string | null = null;
       
-      // Super Admin case: Get the first establishment available to assign members to.
-      // A better approach for multi-establishment would be a selector.
       if (user.email === 'odmera77@hotmail.com') {
         const { data: establishmentData, error: establishmentError } = await supabase
           .from('establishments')
@@ -87,7 +85,6 @@ export default function EquipoPage() {
           currentEstablishmentId = establishmentData.id;
         }
       } else {
-         // Regular user case
         const { data: userData, error: userError } = await supabase
             .from('users')
             .select('establishment_id')
@@ -110,7 +107,6 @@ export default function EquipoPage() {
       
       setEstablishmentId(currentEstablishmentId);
 
-      // Fetch enabled roles for the determined establishment
       const { data: rolesData, error: rolesError } = await supabase
         .from('roles')
         .select('id, name')
@@ -125,7 +121,6 @@ export default function EquipoPage() {
       }
       setIsLoadingRoles(false);
 
-      // Fetch team members for the determined establishment
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
         .select('*')
@@ -374,3 +369,5 @@ export default function EquipoPage() {
     </div>
   )
 }
+
+    
