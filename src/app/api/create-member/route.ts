@@ -82,7 +82,6 @@ export async function POST(req: Request) {
                 member_function: member_function,
                 establishment_id: establishmentId,
                 user_id: userId, // This will be the new user's ID or undefined
-                role_id: roleId || null,
             })
             .select()
             .single();
