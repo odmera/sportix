@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 export async function POST(req: Request) {
-    
+    console.log('--- Petición recibida en /api/create-member ---');
     try {
         const { 
             firstName, 
