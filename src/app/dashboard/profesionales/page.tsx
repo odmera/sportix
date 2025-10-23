@@ -42,6 +42,7 @@ interface TeamMember {
   member_function: string;
   role_id?: string;
   user_id?: string;
+  enabled: boolean;
 }
 
 export default function EquipoPage() {
@@ -124,7 +125,9 @@ export default function EquipoPage() {
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
         .select('*')
-        .eq('establishment_id', currentEstablishmentId);
+        .eq('establishment_id', currentEstablishmentId)
+        .order('enabled', { ascending: false });
+
 
       if (membersError) {
         console.error("Error fetching team members:", membersError);
@@ -155,6 +158,29 @@ export default function EquipoPage() {
         return functionValue;
     }
   }
+  
+  const handleEnabledChange = async (member: TeamMember, enabled: boolean) => {
+    // Optimistically update the UI and re-sort
+    const updatedMembers = teamMembers.map(m => m.id === member.id ? { ...m, enabled } : m);
+    setTeamMembers(updatedMembers.sort((a, b) => Number(b.enabled) - Number(a.enabled)));
+
+    const { error } = await supabase
+      .from('team_members')
+      .update({ enabled })
+      .eq('id', member.id);
+
+    if (error) {
+      // Revert UI change on error
+      const revertedMembers = teamMembers.map(m => m.id === member.id ? { ...m, enabled: !enabled } : m);
+      setTeamMembers(revertedMembers.sort((a, b) => Number(b.enabled) - Number(a.enabled)));
+      toast({
+        variant: "destructive",
+        title: "Error al actualizar",
+        description: `No se pudo cambiar el estado del miembro: ${error.message}`,
+      });
+    }
+  }
+
 
   const handleRegisterMember = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -194,8 +220,8 @@ export default function EquipoPage() {
         description: `El miembro ${result.data.first_name} ha sido registrado.`,
       });
 
-      // Add the new member to the state to update the UI
-      setTeamMembers(prev => [...prev, result.data]);
+      // Add the new member to the state, sort, and update the UI
+      setTeamMembers(prev => [...prev, result.data].sort((a, b) => Number(b.enabled) - Number(a.enabled)));
       formRef.current?.reset();
       setShouldCreateUser(false);
 
@@ -336,13 +362,13 @@ export default function EquipoPage() {
                     <TableRow>
                       <TableHead>Nombre</TableHead>
                       <TableHead>Función</TableHead>
-                      <TableHead>Email</TableHead>
                       <TableHead>Rol de Usuario</TableHead>
+                      <TableHead className="text-center">Estado</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {teamMembers.map((member) => (
-                      <TableRow key={member.id}>
+                      <TableRow key={member.id} className={!member.enabled ? 'text-muted-foreground opacity-70' : ''}>
                         <TableCell className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
                                 <AvatarImage src={`https://picsum.photos/seed/${member.id}/40/40`} alt={member.first_name} data-ai-hint="person face" />
@@ -351,8 +377,14 @@ export default function EquipoPage() {
                           {member.first_name} {member.last_name}
                         </TableCell>
                         <TableCell>{getFunctionName(member.member_function)}</TableCell>
-                        <TableCell>{member.email}</TableCell>
                         <TableCell>{getRoleName(member.role_id)}</TableCell>
+                        <TableCell className="text-center">
+                           <Switch
+                              checked={member.enabled}
+                              onCheckedChange={(checked) => handleEnabledChange(member, checked)}
+                              aria-label="Habilitar miembro"
+                            />
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
