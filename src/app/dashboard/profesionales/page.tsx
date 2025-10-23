@@ -147,15 +147,15 @@ export default function EquipoPage() {
     return role ? role.name : 'N/A';
   }
   
-  const getFunctionName = (functionName?: string) => {
-    if (!functionName) return '-';
-    switch (functionName) {
+  const getFunctionName = (functionValue?: string) => {
+    if (!functionValue) return '-';
+    switch (functionValue) {
       case 'PROFESIONAL_SERVICIOS':
         return 'Profesional de Servicios';
       case 'PERSONAL_ADMINISTRATIVO':
         return 'Personal Administrativo';
       default:
-        return functionName;
+        return functionValue;
     }
   }
 
@@ -169,16 +169,24 @@ export default function EquipoPage() {
 
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
+    
+    const requestBody = {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email,
+      phone: data.phone,
+      function: data.function, // The API expects a field named 'function'
+      password: data.password,
+      roleId: data.roleId,
+      shouldCreateUser,
+      establishmentId,
+    };
 
     try {
-      console.info(data)
-      console.info(shouldCreateUser)
-      console.info(establishmentId)
-      console.info(JSON.stringify({ ...data, shouldCreateUser, establishmentId }))
       const response = await fetch('/api/create-member', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, shouldCreateUser, establishmentId }),
+        body: JSON.stringify(requestBody),
       });
 
       const result = await response.json();
