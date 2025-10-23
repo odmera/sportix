@@ -71,9 +71,9 @@ export default function EquipoPage() {
       
       let currentEstablishmentId: string | null = null;
       
+      // Super Admin case: Get the first establishment available to assign members to.
+      // A better approach for multi-establishment would be a selector.
       if (user.email === 'odmera77@hotmail.com') {
-        // Super Admin case: Get the first establishment available to assign members to.
-        // A better approach for multi-establishment would be a selector.
         const { data: establishmentData, error: establishmentError } = await supabase
           .from('establishments')
           .select('id')
@@ -83,11 +83,9 @@ export default function EquipoPage() {
         if (establishmentError || !establishmentData) {
           console.error("Super Admin: Could not find any establishment", establishmentError);
           toast({ variant: "destructive", title: "Error", description: "No se encontró ningún establecimiento para asignar el miembro." });
-          setIsLoading(false);
-          setIsLoadingRoles(false);
-          return;
+        } else {
+          currentEstablishmentId = establishmentData.id;
         }
-        currentEstablishmentId = establishmentData.id;
       } else {
          // Regular user case
         const { data: userData, error: userError } = await supabase
@@ -99,11 +97,15 @@ export default function EquipoPage() {
         if (userError || !userData) {
             console.error("Could not find user's establishment", userError);
             toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
-            setIsLoading(false);
-            setIsLoadingRoles(false);
-            return;
+        } else {
+          currentEstablishmentId = userData.establishment_id;
         }
-        currentEstablishmentId = userData.establishment_id;
+      }
+      
+      if (!currentEstablishmentId) {
+        setIsLoading(false);
+        setIsLoadingRoles(false);
+        return;
       }
       
       setEstablishmentId(currentEstablishmentId);
