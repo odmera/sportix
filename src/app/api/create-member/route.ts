@@ -1,6 +1,14 @@
 
 import { NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase/admin';
+import { createClient } from '@supabase/supabase-js';
+
+// WARNING: Hardcoding keys is a security risk. This is for temporary testing only.
+// This should be replaced with environment variables in a real application.
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnZXJjdHhwZmNza2RpZ3lzYnh1Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2MDU0NTU1OCwiZXhwIjoyMDc2MTIxNTU4fQ.mMkYZIEgJUb23nD441htLk-MSF2Wp92rMjOFNkN5R-U"
+);
+
 
 export async function POST(req: Request) {
     console.log('--- Petición recibida en /api/create-member ---');
