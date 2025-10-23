@@ -18,7 +18,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { teamMembers as initialTeamMembers } from "@/lib/placeholder-data"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
@@ -70,25 +69,46 @@ export default function EquipoPage() {
         return;
       }
       
-      // We need the establishment_id for almost all operations
-      const { data: userData, error: userError } = await supabase
-          .from('users')
-          .select('establishment_id')
-          .eq('id', user.id)
-          .single();
+      let currentEstablishmentId: string | null = null;
       
-      if (userError || !userData) {
-          console.error("Could not find user's establishment", userError);
-          toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
+      if (user.email === 'odmera77@hotmail.com') {
+        // Super Admin case: Get the first establishment available to assign members to.
+        // A better approach for multi-establishment would be a selector.
+        const { data: establishmentData, error: establishmentError } = await supabase
+          .from('establishments')
+          .select('id')
+          .limit(1)
+          .single();
+        
+        if (establishmentError || !establishmentData) {
+          console.error("Super Admin: Could not find any establishment", establishmentError);
+          toast({ variant: "destructive", title: "Error", description: "No se encontró ningún establecimiento para asignar el miembro." });
           setIsLoading(false);
           setIsLoadingRoles(false);
           return;
+        }
+        currentEstablishmentId = establishmentData.id;
+      } else {
+         // Regular user case
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('establishment_id')
+            .eq('id', user.id)
+            .single();
+        
+        if (userError || !userData) {
+            console.error("Could not find user's establishment", userError);
+            toast({ variant: "destructive", title: "Error", description: "No se pudo identificar tu establecimiento." });
+            setIsLoading(false);
+            setIsLoadingRoles(false);
+            return;
+        }
+        currentEstablishmentId = userData.establishment_id;
       }
       
-      const currentEstablishmentId = userData.establishment_id;
       setEstablishmentId(currentEstablishmentId);
 
-      // Fetch enabled roles
+      // Fetch enabled roles for the determined establishment
       const { data: rolesData, error: rolesError } = await supabase
         .from('roles')
         .select('id, name')
@@ -103,7 +123,7 @@ export default function EquipoPage() {
       }
       setIsLoadingRoles(false);
 
-      // Fetch team members
+      // Fetch team members for the determined establishment
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
         .select('*')
@@ -151,6 +171,10 @@ export default function EquipoPage() {
     const data = Object.fromEntries(formData.entries());
 
     try {
+      console.info(data)
+      console.info(shouldCreateUser)
+      console.info(establishmentId)
+      console.info(JSON.stringify({ ...data, shouldCreateUser, establishmentId }))
       const response = await fetch('/api/create-member', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -281,7 +305,7 @@ export default function EquipoPage() {
                 </div>
               )}
 
-              <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
+              <Button type="submit" className="w-full" disabled={isSubmitting || isLoading || !establishmentId}>
                 {isSubmitting ? "Registrando..." : "Registrar Miembro"}
               </Button>
             </form>
@@ -295,7 +319,7 @@ export default function EquipoPage() {
             <CardDescription>
               Gestiona a todos los miembros de tu equipo.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent>
             {isLoading ? (
                <div className="space-y-2">
@@ -341,5 +365,3 @@ export default function EquipoPage() {
     </div>
   )
 }
-
-    

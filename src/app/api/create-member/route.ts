@@ -22,7 +22,6 @@ export async function POST(req: Request) {
         }
 
         let userId: string | undefined = undefined;
-        let newUserData;
 
         // --- Step 1: Create Auth User if requested ---
         if (shouldCreateUser) {
@@ -48,15 +47,13 @@ export async function POST(req: Request) {
             userId = authData.user.id;
 
             // --- Step 2: Insert into public.users table ---
-            const { data: publicUser, error: publicUserError } = await supabaseAdmin
+            const { error: publicUserError } = await supabaseAdmin
                 .from('users')
                 .insert({
                     id: userId,
                     establishment_id: establishmentId,
                     role_id: roleId,
-                })
-                .select()
-                .single();
+                });
             
             if (publicUserError) {
                 console.error('Error inserting into public.users:', publicUserError);
@@ -64,7 +61,6 @@ export async function POST(req: Request) {
                 await supabaseAdmin.auth.admin.deleteUser(userId);
                 return NextResponse.json({ error: `Error al registrar los datos del usuario: ${publicUserError.message}` }, { status: 500 });
             }
-            newUserData = publicUser;
         }
 
         // --- Step 3: Insert into team_members table ---
@@ -96,6 +92,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: 'Miembro creado exitosamente', data: teamMemberData }, { status: 201 });
     } catch (error: any) {
         console.error('Error global en API /api/create-member:', error);
+        console.error('Error completo:', error);
         
         // Error común: JSON inválido
         if (error.name === 'SyntaxError') {
