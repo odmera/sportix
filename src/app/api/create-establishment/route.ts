@@ -19,7 +19,6 @@ export async function POST(req: Request) {
         imagen: logo_url
     } = body;
 
-    // --- Validación de campos básicos ---
     if (!email || !password || !establishmentName || !nombres || !apellidos) {
         return NextResponse.json({ error: 'Los campos de correo, contraseña, nombre del propietario y nombre de la barbería son obligatorios.' }, { status: 400 });
     }
@@ -43,8 +42,16 @@ export async function POST(req: Request) {
         if (!authData.user) throw new Error('No se pudo crear el usuario en el sistema de autenticación.');
         
         newUserId = authData.user.id;
+        
+        // --- Step 2: Insert into public.users to satisfy foreign key constraints early ---
+        const { error: publicUserInsertError } = await supabaseAdmin
+            .from('users')
+            .insert({ id: newUserId });
+        
+        if (publicUserInsertError) throw new Error(`Error al pre-registrar al usuario en public.users: ${publicUserInsertError.message}`);
 
-        // --- Step 2: Create Establishment ---
+
+        // --- Step 3: Create Establishment ---
         const { data: establishmentData, error: establishmentError } = await supabaseAdmin
             .from('establishments')
             .insert({
@@ -64,7 +71,7 @@ export async function POST(req: Request) {
         if (!establishmentData) throw new Error('No se pudo obtener el ID del establecimiento creado.');
         newEstablishmentId = establishmentData.id;
 
-        // --- Step 3: Create a default "Administrador" Role for the new establishment ---
+        // --- Step 4: Create a default "Administrador" Role for the new establishment ---
         const { data: roleData, error: roleError } = await supabaseAdmin
             .from('roles')
             .insert({
@@ -79,7 +86,7 @@ export async function POST(req: Request) {
         if (!roleData) throw new Error('No se pudo obtener el ID del rol creado.');
         newRoleId = roleData.id;
 
-        // --- Step 4: Assign all permissions except '/dashboard/negocios' to this new role ---
+        // --- Step 5: Assign all permissions except '/dashboard/negocios' to this new role ---
         const { data: allPermissions, error: permissionsError } = await supabaseAdmin
             .from('permissions')
             .select('id, path');
@@ -100,18 +107,18 @@ export async function POST(req: Request) {
             if (rolePermsError) throw new Error(`Error al asignar permisos al rol: ${rolePermsError.message}`);
         }
 
-        // --- Step 5: Insert into public.users to link the owner with their new role/establishment ---
-        const { error: publicUserError } = await supabaseAdmin
+        // --- Step 6: Update public.users with the new role and establishment ---
+        const { error: publicUserUpdateError } = await supabaseAdmin
             .from('users')
-            .insert({
-                id: newUserId,
+            .update({
                 establishment_id: newEstablishmentId,
                 role_id: newRoleId,
-            });
+            })
+            .eq('id', newUserId);
             
-        if (publicUserError) throw new Error(`Error al asignar rol al usuario: ${publicUserError.message}`);
+        if (publicUserUpdateError) throw new Error(`Error al actualizar rol y establecimiento del usuario: ${publicUserUpdateError.message}`);
 
-        // --- Step 6: Create a team member entry for the owner ---
+        // --- Step 7: Create a team member entry for the owner ---
         const { error: teamMemberError } = await supabaseAdmin
             .from('team_members')
             .insert({
@@ -140,19 +147,12 @@ export async function POST(req: Request) {
         if (newUserId) {
             console.log(`Iniciando limpieza para el usuario ${newUserId}...`);
             await supabaseAdmin.auth.admin.deleteUser(newUserId);
-            console.log('Usuario de autenticación eliminado.');
-            // Deleting the user from auth should cascade to public.users and team_members if set up correctly.
-            // Deleting the establishment should cascade to roles.
+            console.log('Usuario de autenticación eliminado (cascadas deberían limpiar public.users, team_members, etc).');
         }
          if (newEstablishmentId) {
-            // Manually delete related items if cascades are not guaranteed
-            if(newRoleId) {
-                await supabaseAdmin.from('role_permissions').delete().eq('role_id', newRoleId);
-                await supabaseAdmin.from('roles').delete().eq('id', newRoleId);
-                console.log('Rol y permisos de rol eliminados.');
-            }
+             // Deleting the establishment should cascade to roles if set up correctly.
             await supabaseAdmin.from('establishments').delete().eq('id', newEstablishmentId);
-            console.log('Establecimiento eliminado.');
+            console.log('Establecimiento y roles asociados eliminados.');
         }
 
         return NextResponse.json({ error: 'Error interno del servidor.', details: error.message }, { status: 500 });
