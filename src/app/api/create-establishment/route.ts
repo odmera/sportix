@@ -14,7 +14,7 @@ export async function POST(req: Request) {
         contrasena: password,
         nombre: establishmentName,
         direccion,
-        slogan,
+slogan,
         descripcion,
         imagen: logo_url
     } = body;
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
                 slogan: slogan || null,
                 description: descripcion || null,
                 logo_url: logo_url || null,
-                owner_id: newUserId,
+                user_id: newUserId,
                 phone: telefono || null,
                 dni: identificacion || null,
             })
