@@ -14,7 +14,7 @@ export async function POST(req: Request) {
         contrasena: password,
         nombre: establishmentName,
         direccion,
-slogan,
+        slogan,
         descripcion,
         imagen: logo_url
     } = body;
@@ -61,6 +61,7 @@ slogan,
             .single();
 
         if (establishmentError) throw new Error(`Error al registrar el establecimiento: ${establishmentError.message}`);
+        if (!establishmentData) throw new Error('No se pudo obtener el ID del establecimiento creado.');
         newEstablishmentId = establishmentData.id;
 
         // --- Step 3: Create a default "Administrador" Role for the new establishment ---
@@ -75,6 +76,7 @@ slogan,
             .single();
 
         if (roleError) throw new Error(`Error al crear el rol por defecto: ${roleError.message}`);
+        if (!roleData) throw new Error('No se pudo obtener el ID del rol creado.');
         newRoleId = roleData.id;
 
         // --- Step 4: Assign all permissions except '/dashboard/negocios' to this new role ---
