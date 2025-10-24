@@ -52,28 +52,39 @@ export default function ConfiguracionPage() {
       setIsLoadingRoles(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        // Fetch establishment id
-        const { data: establishment, error: establishmentError } = await supabase
-          .from('establishments')
-          .select('id')
-          .eq('owner_id', user.id)
+        // Fetch establishment id from the public.users table
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('establishment_id')
+          .eq('id', user.id)
           .single();
 
-        if (establishmentError) {
-          console.error('Error fetching establishment:', establishmentError);
-          toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
-          setIsLoadingRoles(false);
-          return;
+        if (userError || !userData?.establishment_id) {
+          console.error('Error fetching user establishment:', userError);
+          // Fallback for super admin or if user is not in users table yet
+          const { data: establishment, error: establishmentError } = await supabase
+            .from('establishments')
+            .select('id')
+            .eq('user_id', user.id)
+            .single();
+          
+          if (establishmentError || !establishment) {
+            console.error('Error fetching establishment directly:', establishmentError);
+            toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
+            setIsLoadingRoles(false);
+            return;
+          }
+          setEstablishmentId(establishment.id);
+        } else {
+          setEstablishmentId(userData.establishment_id);
         }
 
-        if (establishment) {
-          setEstablishmentId(establishment.id);
-
+        if (establishmentId) {
           // Fetch roles for the establishment
           const { data: rolesData, error: rolesError } = await supabase
             .from('roles')
             .select('*')
-            .eq('establishment_id', establishment.id);
+            .eq('establishment_id', establishmentId);
 
           if (rolesError) {
             console.error('Error fetching roles:', rolesError);
@@ -87,7 +98,7 @@ export default function ConfiguracionPage() {
     };
 
     fetchEstablishmentAndRoles();
-  }, [supabase, toast]);
+  }, [supabase, toast, establishmentId]);
 
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -323,3 +334,5 @@ export default function ConfiguracionPage() {
     </>
   )
 }
+
+    
