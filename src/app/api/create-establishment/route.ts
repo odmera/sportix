@@ -55,7 +55,7 @@ export async function POST(req: Request) {
                 logo_url: logo_url || null,
                 user_id: newUserId,
                 phone: telefono || null,
-                dni: identificacion || null,
+                owner_identification: identificacion || null,
             })
             .select('id')
             .single();
