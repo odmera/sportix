@@ -22,7 +22,7 @@ export default function NegociosPage() {
     setLoading(true)
     const formData = new FormData(e.currentTarget)
     
-    // We need the owner_id to create an establishment.
+    // We need the user_id to create an establishment.
     // For this simplified example, we'll get the current logged-in user.
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -42,7 +42,7 @@ export default function NegociosPage() {
         slogan: formData.get('slogan'),
         description: formData.get('descripcion'),
         logo_url: formData.get('imagen'),
-        owner_id: user.id, // Associate the establishment with the current user
+        user_id: user.id, // Associate the establishment with the current user
     });
 
 
