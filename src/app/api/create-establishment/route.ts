@@ -32,6 +32,7 @@ export async function POST(req: Request) {
 
     try {
         // --- Step 1: Create Auth User ---
+        console.log('Paso 1: Creando usuario de autenticación...');
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
             email,
             password,
@@ -42,16 +43,20 @@ export async function POST(req: Request) {
         if (!authData.user) throw new Error('No se pudo crear el usuario en el sistema de autenticación.');
         
         newUserId = authData.user.id;
+        console.log(`Usuario de autenticación creado con ID: ${newUserId}`);
         
         // --- Step 2: Insert into public.users to satisfy foreign key constraints early ---
+        console.log('Paso 2: Pre-registrando usuario en public.users...');
         const { error: publicUserInsertError } = await supabaseAdmin
             .from('users')
             .insert({ id: newUserId });
         
         if (publicUserInsertError) throw new Error(`Error al pre-registrar al usuario en public.users: ${publicUserInsertError.message}`);
+        console.log('Usuario pre-registrado en public.users.');
 
 
         // --- Step 3: Create Establishment ---
+        console.log('Paso 3: Creando establecimiento...');
         const { data: establishmentData, error: establishmentError } = await supabaseAdmin
             .from('establishments')
             .insert({
@@ -72,8 +77,10 @@ export async function POST(req: Request) {
         if (establishmentError) throw new Error(`Error al registrar el establecimiento: ${establishmentError.message}`);
         if (!establishmentData) throw new Error('No se pudo obtener el ID del establecimiento creado.');
         newEstablishmentId = establishmentData.id;
+        console.log(`Establecimiento creado con ID: ${newEstablishmentId}`);
 
         // --- Step 4: Create a default "Administrador" Role for the new establishment ---
+        console.log('Paso 4: Creando rol por defecto "Administrador"...');
         const { data: roleData, error: roleError } = await supabaseAdmin
             .from('roles')
             .insert({
@@ -87,8 +94,10 @@ export async function POST(req: Request) {
         if (roleError) throw new Error(`Error al crear el rol por defecto: ${roleError.message}`);
         if (!roleData) throw new Error('No se pudo obtener el ID del rol creado.');
         newRoleId = roleData.id;
+        console.log(`Rol creado con ID: ${newRoleId}`);
 
         // --- Step 5: Assign all permissions except '/dashboard/negocios' to this new role ---
+        console.log('Paso 5: Asignando permisos al nuevo rol...');
         const { data: allPermissions, error: permissionsError } = await supabaseAdmin
             .from('permissions')
             .select('id, path');
@@ -108,8 +117,10 @@ export async function POST(req: Request) {
                 .insert(permissionsToAssign);
             if (rolePermsError) throw new Error(`Error al asignar permisos al rol: ${rolePermsError.message}`);
         }
+        console.log(`${permissionsToAssign.length} permisos asignados.`);
 
         // --- Step 6: Update public.users with the new role and establishment ---
+        console.log('Paso 6: Actualizando public.users con el rol y establecimiento...');
         const { error: publicUserUpdateError } = await supabaseAdmin
             .from('users')
             .update({
@@ -119,8 +130,10 @@ export async function POST(req: Request) {
             .eq('id', newUserId);
             
         if (publicUserUpdateError) throw new Error(`Error al actualizar rol y establecimiento del usuario: ${publicUserUpdateError.message}`);
+        console.log('public.users actualizado correctamente.');
 
         // --- Step 7: Create a team member entry for the owner ---
+        console.log('Paso 7: Registrando propietario como miembro del equipo...');
         const { error: teamMemberError } = await supabaseAdmin
             .from('team_members')
             .insert({
@@ -135,8 +148,10 @@ export async function POST(req: Request) {
             });
 
         if (teamMemberError) throw new Error(`Error al registrar al propietario como miembro del equipo: ${teamMemberError.message}`);
+        console.log('Propietario registrado como miembro del equipo.');
 
         // --- All steps successful ---
+        console.log('--- Proceso de creación completado exitosamente ---');
         return NextResponse.json({ 
             message: '¡Cuenta y establecimiento creados exitosamente!', 
             data: { userId: newUserId, establishmentId: newEstablishmentId } 
