@@ -63,6 +63,8 @@ export async function POST(req: Request) {
                 user_id: newUserId,
                 owner_phone: telefono || null,
                 owner_identification: identificacion || null,
+                owner_first_name: nombres || null,
+                owner_last_name: apellidos || null,
             })
             .select('id')
             .single();
