@@ -52,16 +52,16 @@ export default function ConfiguracionPage() {
       setIsLoadingRoles(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        // Fetch establishment id from the public.users table
+        // Fetch establishment id from the public.users_team table
         const { data: userData, error: userError } = await supabase
-          .from('users')
+          .from('users_team')
           .select('establishment_id')
           .eq('id', user.id)
           .single();
 
         if (userError || !userData?.establishment_id) {
           console.error('Error fetching user establishment:', userError);
-          // Fallback for super admin or if user is not in users table yet
+          // Fallback for super admin or if user is not in users_team table yet
           const { data: establishment, error: establishmentError } = await supabase
             .from('establishments')
             .select('id')
@@ -334,5 +334,3 @@ export default function ConfiguracionPage() {
     </>
   )
 }
-
-    

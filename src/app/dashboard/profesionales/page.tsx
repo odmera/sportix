@@ -91,7 +91,7 @@ export default function EquipoPage() {
           currentEstablishmentId = establishmentData.id;
       } else {
            const { data: userData, error: userError } = await supabase
-              .from('users')
+              .from('users_team')
               .select('establishment_id')
               .eq('id', user.id)
               .single();
@@ -400,5 +400,3 @@ export default function EquipoPage() {
     </div>
   )
 }
-
-    

@@ -45,15 +45,6 @@ export async function POST(req: Request) {
         newUserId = authData.user.id;
         console.log(`Usuario de autenticación creado con ID: ${newUserId}`);
         
-        // --- Step 2: Insert into public.users to satisfy foreign key constraints early ---
-        console.log('Paso 2: Pre-registrando usuario en public.users...');
-        const { error: publicUserInsertError } = await supabaseAdmin
-            .from('users')
-            .insert({ id: newUserId });
-        
-        if (publicUserInsertError) throw new Error(`Error al pre-registrar al usuario en public.users: ${publicUserInsertError.message}`);
-        console.log('Usuario pre-registrado en public.users.');
-
 
         // --- Step 3: Create Establishment ---
         console.log('Paso 3: Creando establecimiento...');
@@ -119,18 +110,17 @@ export async function POST(req: Request) {
         }
         console.log(`${permissionsToAssign.length} permisos asignados.`);
 
-        // --- Step 6: Update public.users with the new role and establishment ---
-        console.log('Paso 6: Actualizando public.users con el rol y establecimiento...');
-        const { error: publicUserUpdateError } = await supabaseAdmin
-            .from('users')
-            .update({
-                establishment_id: newEstablishmentId,
-                role_id: newRoleId,
-            })
-            .eq('id', newUserId);
-            
-        if (publicUserUpdateError) throw new Error(`Error al actualizar rol y establecimiento del usuario: ${publicUserUpdateError.message}`);
-        console.log('public.users actualizado correctamente.');
+        // --- Step 6: Insertar en public.users_team---
+        console.log('Paso 6: Creando perfil de usuario en public.users_team...');
+        const { error: publicUserInsertError } = await supabaseAdmin
+            .from('users_team')
+            .insert({
+                id: newUserId, // FK a auth.users
+                establishment_id: newEstablishmentId, // FK a establishments
+                role_id: newRoleId, // FK a roles
+            });
+        if (publicUserInsertError) throw new Error(`Error al crear perfil de usuario: ${publicUserInsertError.message}`);
+        console.log('Perfil public.users_team creado.');
 
         // --- Step 7: Create a team member entry for the owner ---
         console.log('Paso 7: Registrando propietario como miembro del equipo...');
@@ -164,7 +154,7 @@ export async function POST(req: Request) {
         if (newUserId) {
             console.log(`Iniciando limpieza para el usuario ${newUserId}...`);
             await supabaseAdmin.auth.admin.deleteUser(newUserId);
-            console.log('Usuario de autenticación eliminado (cascadas deberían limpiar public.users, team_members, etc).');
+            console.log('Usuario de autenticación eliminado (cascadas deberían limpiar public.users_team, team_members, etc).');
         }
          if (newEstablishmentId) {
              // Deleting the establishment should cascade to roles if set up correctly.

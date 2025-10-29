@@ -46,9 +46,9 @@ export default function ServiciosPage() {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (user) {
-        // Find the user in the public users table to get their establishment_id
+        // Find the user in the public users_team table to get their establishment_id
         const { data: userData, error: userError } = await supabase
-          .from('users')
+          .from('users_team')
           .select('establishment_id')
           .eq('id', user.id)
           .single();
