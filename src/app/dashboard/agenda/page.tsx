@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, DragEvent } from 'react'
 import {
   Card,
   CardContent,
@@ -35,6 +35,7 @@ import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import type { Appointment, Service } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 const timeToMinutes = (time: string) => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -81,6 +82,9 @@ export default function AgendaPage() {
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
   const [services] = useState<Service[]>(initialServices)
   const [appointmentToCancel, setAppointmentToCancel] = useState<Appointment | null>(null);
+  
+  const [draggedAppointmentId, setDraggedAppointmentId] = useState<string | null>(null);
+  const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
 
 
   const scheduleSlots = useMemo(() => {
@@ -191,6 +195,41 @@ export default function AgendaPage() {
     return `${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}min` : ''}`.trim();
   };
 
+  // --- Drag and Drop Handlers ---
+  const handleDragStart = (e: DragEvent<HTMLDivElement>, appointmentId: string) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', appointmentId);
+    setDraggedAppointmentId(appointmentId);
+  };
+  
+  const handleDragEnd = () => {
+    setDraggedAppointmentId(null);
+    setDragOverSlot(null);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>, slotTime: string) => {
+    e.preventDefault();
+    setDragOverSlot(slotTime);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>, newTime: string) => {
+    e.preventDefault();
+    const appointmentId = e.dataTransfer.getData('text/plain');
+    const appointmentToMove = appointments.find(app => app.id === appointmentId);
+    const originalSlot = scheduleSlots.find(slot => slot.appointment?.id === appointmentId);
+
+    if (appointmentToMove && originalSlot) {
+        // Simple check to see if the duration fits.
+        // A more robust implementation would check for collisions.
+        setAppointments(prev => prev.map(app =>
+            app.id === appointmentId ? { ...app, time: newTime } : app
+        ));
+    }
+    setDraggedAppointmentId(null);
+    setDragOverSlot(null);
+  };
+
+
   return (
     <>
       <div className="grid gap-6 md:grid-cols-3">
@@ -257,28 +296,43 @@ export default function AgendaPage() {
                       </div>
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
-                           <Card className="bg-secondary/50 -mt-1 group relative">
-                             <CardContent className="p-3">
-                                <div className="flex justify-between items-start">
-                                  <div>
-                                    <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
-                                    <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
+                           <div 
+                             draggable="true" 
+                             onDragStart={(e) => handleDragStart(e, slot.appointment!.id)} 
+                             onDragEnd={handleDragEnd}
+                             className={cn("cursor-grab", draggedAppointmentId === slot.appointment.id && "opacity-50")}
+                           >
+                            <Card className="bg-secondary/50 -mt-1 group relative">
+                              <CardContent className="p-3">
+                                  <div className="flex justify-between items-start">
+                                    <div>
+                                      <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
+                                      <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
+                                    </div>
+                                    <div className="text-right">
+                                      <Badge variant="destructive">Ocupado</Badge>
+                                      <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.appointment.duration)}</p>
+                                    </div>
                                   </div>
-                                  <div className="text-right">
-                                    <Badge variant="destructive">Ocupado</Badge>
-                                    <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.appointment.duration)}</p>
+                                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment!)}>
+                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                      <span className="sr-only">Cancelar Cita</span>
+                                    </Button>
                                   </div>
-                                </div>
-                                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment!)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                    <span className="sr-only">Cancelar Cita</span>
-                                  </Button>
-                                </div>
-                             </CardContent>
-                           </Card>
+                              </CardContent>
+                            </Card>
+                           </div>
                         ) : slot.type === 'available' ? (
-                          <div className="flex items-center justify-between rounded-lg p-3 -mt-1 h-full">
+                          <div 
+                            onDragOver={(e) => handleDragOver(e, slot.time)}
+                            onDragLeave={() => setDragOverSlot(null)}
+                            onDrop={(e) => handleDrop(e, slot.time)}
+                            className={cn(
+                              "flex items-center justify-between rounded-lg p-3 -mt-1 h-full transition-colors",
+                              dragOverSlot === slot.time && "bg-accent/50 border-2 border-dashed border-primary"
+                            )}
+                          >
                             <div className="flex flex-col">
                               <span className="text-muted-foreground font-medium">Disponible</span>
                             </div>

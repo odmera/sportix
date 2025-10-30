@@ -384,7 +384,7 @@ export default function EquipoPage() {
                               onCheckedChange={(checked) => handleEnabledChange(member, checked)}
                               aria-label="Habilitar miembro"
                             />
-                        </TableCell>二百
+                        </TableCell>
                     </TableRow>
                   ))}
                   </TableBody>
