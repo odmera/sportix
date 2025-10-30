@@ -36,6 +36,7 @@ import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import type { Appointment, Service } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useToast } from '@/hooks/use-toast'
 
 const timeToMinutes = (time: string) => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -49,6 +50,8 @@ const minutesToTime = (minutes: number) => {
 };
 
 const SLOT_DURATION = 30; // 30 minutes
+const DAY_START_TIME = '08:00';
+const DAY_END_TIME = '23:00';
 
 interface TimeSlot {
   time: string;
@@ -75,6 +78,7 @@ const generateDaySlots = (start: string, end: string): TimeSlot[] => {
 
 
 export default function AgendaPage() {
+  const { toast } = useToast()
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<{ time: string; date: Date, duration: number } | null>(null);
@@ -88,7 +92,7 @@ export default function AgendaPage() {
 
 
   const scheduleSlots = useMemo(() => {
-    const daySlots = generateDaySlots('08:00', '23:00');
+    const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
     // First, place all appointments and mark occupied slots
@@ -138,7 +142,7 @@ export default function AgendaPage() {
     if (selectedDate) {
       // Find the real available duration from this point
       const startMinutes = timeToMinutes(time);
-      let nextAppointmentTime = timeToMinutes('23:00'); // End of day
+      let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
 
       const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
       const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) > startMinutes);
@@ -216,19 +220,54 @@ export default function AgendaPage() {
 
   const handleDrop = (e: DragEvent<HTMLDivElement>, newTime: string) => {
     e.preventDefault();
+    setDragOverSlot(null);
     const appointmentId = e.dataTransfer.getData('text/plain');
     const appointmentToMove = appointments.find(app => app.id === appointmentId);
-    const originalSlot = scheduleSlots.find(slot => slot.appointment?.id === appointmentId);
 
-    if (appointmentToMove && originalSlot) {
-        // Simple check to see if the duration fits.
-        // A more robust implementation would check for collisions.
-        setAppointments(prev => prev.map(app =>
-            app.id === appointmentId ? { ...app, time: newTime } : app
-        ));
+    if (!appointmentToMove) return;
+
+    // --- Collision and boundary detection ---
+    const newStartMinutes = timeToMinutes(newTime);
+    const newEndMinutes = newStartMinutes + (appointmentToMove.duration || SLOT_DURATION);
+
+    // Check if it's dropped outside working hours
+    if (newEndMinutes > timeToMinutes(DAY_END_TIME)) {
+        toast({
+            variant: "destructive",
+            title: "Horario Inválido",
+            description: "La cita no puede terminar fuera del horario de trabajo.",
+        });
+        setDraggedAppointmentId(null);
+        return;
     }
+
+    // Check for collisions with other appointments
+    const hasCollision = appointments
+      .filter(app => app.id !== appointmentId) // Exclude the one we're moving
+      .some(app => {
+        const existingStart = timeToMinutes(app.time);
+        const existingEnd = existingStart + (app.duration || SLOT_DURATION);
+        // Check for overlap: (StartA < EndB) and (EndA > StartB)
+        return newStartMinutes < existingEnd && newEndMinutes > existingStart;
+      });
+
+    if (hasCollision) {
+        toast({
+            variant: "destructive",
+            title: "Conflicto de Citas",
+            description: "El nuevo horario se solapa con otra cita existente.",
+        });
+        setDraggedAppointmentId(null);
+        return; // Important: do not update state
+    }
+    
+    // --- Update appointment if no collision is detected ---
+    setAppointments(prev => 
+        prev.map(app =>
+            app.id === appointmentId ? { ...app, time: newTime } : app
+        )
+    );
     setDraggedAppointmentId(null);
-    setDragOverSlot(null);
   };
 
 
@@ -375,3 +414,5 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
