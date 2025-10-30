@@ -91,14 +91,15 @@ export default function AgendaPage() {
     const daySlots = generateDaySlots('08:00', '23:00');
     const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
+    // First, place all appointments and mark occupied slots
     sortedAppointments.forEach(app => {
         const appStartMinutes = timeToMinutes(app.time);
         const appDuration = app.duration || SLOT_DURATION;
         const appSlotsCount = Math.ceil(appDuration / SLOT_DURATION);
 
         const startIndex = daySlots.findIndex(slot => timeToMinutes(slot.time) === appStartMinutes);
-
-        if (startIndex !== -1) {
+        
+        if (startIndex !== -1 && daySlots[startIndex].type === 'available') {
             // Mark the first slot as the appointment start
             daySlots[startIndex] = {
                 ...daySlots[startIndex],
@@ -116,7 +117,8 @@ export default function AgendaPage() {
         }
     });
 
-    return daySlots.filter(slot => slot.type !== 'blocked');
+    // We return all slots, and filter *during render*
+    return daySlots;
   }, [appointments]);
 
 
@@ -289,7 +291,7 @@ export default function AgendaPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                <div className="flex flex-col gap-2 text-sm">
-                  {scheduleSlots.map((slot) => (
+                  {scheduleSlots.filter(slot => slot.type !== 'blocked').map((slot) => (
                      <div key={slot.time} className="flex gap-4 border-b pb-2 last:border-b-0 min-h-[4rem]">
                       <div className="w-20 text-right text-muted-foreground pt-1">
                          <span className="font-semibold">{slot.time}</span>
