@@ -125,6 +125,10 @@ export default function AgendaPage() {
     return daySlots;
   }, [appointments]);
 
+  const serviceProfessionals = useMemo(() => {
+    return profesionales.filter(p => p.member_function === 'PROFESIONAL_SERVICIOS');
+  }, []);
+
 
   const handlePrevDay = () => {
     setSelectedDate(prevDate => subDays(prevDate || new Date(), 1));
@@ -313,12 +317,12 @@ export default function AgendaPage() {
                   </CardDescription>
                 </div>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                   <Select defaultValue={profesionales[0].id}>
+                   <Select defaultValue={serviceProfessionals.length > 0 ? serviceProfessionals[0].id : undefined}>
                       <SelectTrigger className="w-full sm:w-[200px]">
                         <SelectValue placeholder="Seleccionar profesional" />
                       </SelectTrigger>
                       <SelectContent>
-                        {profesionales.map((profesional) => (
+                        {serviceProfessionals.map((profesional) => (
                           <SelectItem key={profesional.id} value={profesional.id}>
                             {profesional.firstName} {profesional.lastName}
                           </SelectItem>
@@ -414,5 +418,3 @@ export default function AgendaPage() {
     </>
   )
 }
-
-    

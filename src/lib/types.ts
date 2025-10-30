@@ -16,3 +16,13 @@ export interface Service {
     duration: number; // Duration in minutes
     enabled?: boolean;
 }
+
+export interface TeamMember {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  roleId?: string;
+  member_function: 'PROFESIONAL_SERVICIOS' | 'PERSONAL_ADMINISTRATIVO';
+}
