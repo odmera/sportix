@@ -93,9 +93,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           }
         } else {
           // Logic for regular users
-          const { data: roleData, error: roleError } = await supabase.rpc('get_user_role', {
-            p_user_id: authUser.id
-          }).single();
+          const { data: roleData, error: roleError } = await supabase.rpc('get_user_role')
+           .single();
 
           if (roleError || !roleData || !roleData.role_id) {
             console.error("Error fetching user role:", roleError);
@@ -108,8 +107,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
           const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
             p_role_id: roleData.role_id
-          }).order('order', { foreignTable: 'permissions', ascending: true });
-
+          }); 
 
           if (permissionError) {
             console.error("Error fetching permissions:", permissionError);

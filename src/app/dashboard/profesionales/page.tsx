@@ -91,7 +91,7 @@ export default function EquipoPage() {
           currentEstablishmentId = establishmentData.id;
       } else {
            const { data: userData, error: userError } = await supabase
-              .from('users_team')
+              .from('team_users')
               .select('establishment_id')
               .eq('id', user.id)
               .single();
@@ -384,9 +384,9 @@ export default function EquipoPage() {
                               onCheckedChange={(checked) => handleEnabledChange(member, checked)}
                               aria-label="Habilitar miembro"
                             />
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                        </TableCell>二百
+                    </TableRow>
+                  ))}
                   </TableBody>
                 </Table>
               ) : (

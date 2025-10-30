@@ -47,9 +47,9 @@ export async function POST(req: Request) {
             
             userId = authData.user.id;
 
-            // --- Step 2: Insert into public.users_team table ---
+            // --- Step 2: Insert into public.team_users table ---
             const { error: publicUserError } = await supabaseAdmin
-                .from('users_team')
+                .from('team_users')
                 .insert({
                     id: userId,
                     establishment_id: establishmentId,
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
                 });
             
             if (publicUserError) {
-                console.error('Error inserting into public.users_team:', publicUserError);
+                console.error('Error inserting into public.team_users:', publicUserError);
                 // Attempt to clean up the created auth user to avoid orphans
                 await supabaseAdmin.auth.admin.deleteUser(userId);
                 return NextResponse.json({ error: `Error al registrar los datos del usuario: ${publicUserError.message}` }, { status: 500 });
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
             // If user creation was part of this, we should clean it up
             if (userId) {
                 await supabaseAdmin.auth.admin.deleteUser(userId);
-                // The insert into `users_team` will cascade delete, hopefully. If not, more cleanup is needed.
+                // The insert into `team_users` will cascade delete, hopefully. If not, more cleanup is needed.
             }
             return NextResponse.json({ error: `Error al registrar el miembro del equipo: ${teamMemberError.message}` }, { status: 500 });
         }
