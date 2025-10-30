@@ -1,6 +1,9 @@
 
 import { PlaceHolderImages } from './placeholder-images';
 import type { Appointment, Service, TeamMember } from './types';
+import { subDays, addDays } from 'date-fns';
+
+const today = new Date();
 
 export const salesData = [
   { time: '10:00', sales: 40 },
@@ -16,6 +19,7 @@ export const initialAppointments: Appointment[] = [
   {
     id: '1',
     professionalId: '1',
+    date: today.toISOString(),
     time: '10:00',
     duration: 60, // in minutes
     client: 'Juan Pérez',
@@ -26,6 +30,7 @@ export const initialAppointments: Appointment[] = [
   {
     id: '2',
     professionalId: '1',
+    date: today.toISOString(),
     time: '11:30',
     duration: 30,
     client: 'Pedro Ramirez',
@@ -36,6 +41,7 @@ export const initialAppointments: Appointment[] = [
   {
     id: '3',
     professionalId: '2',
+    date: today.toISOString(),
     time: '14:00',
     duration: 90,
     client: 'Luis García',
@@ -46,12 +52,24 @@ export const initialAppointments: Appointment[] = [
     {
     id: '4',
     professionalId: '1',
+    date: addDays(today, 1).toISOString(), // Cita para mañana
     time: '16:00',
     duration: 30,
     client: 'Andrés Gómez',
     service: 'Corte de Niño',
     barber: 'Carlos',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+  },
+   {
+    id: '5',
+    professionalId: '3',
+    date: subDays(today, 1).toISOString(), // Cita para ayer
+    time: '09:00',
+    duration: 45,
+    client: 'Jorge Campos',
+    service: 'Corte y Barba',
+    barber: 'Javier',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
   },
 ];
 

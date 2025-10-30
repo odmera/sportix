@@ -1,6 +1,7 @@
 
 export interface Appointment {
   id: string;
+  date: string; // ISO date string
   time: string;
   duration: number; // Duration in minutes
   client: string;

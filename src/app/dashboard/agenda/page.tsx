@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { profesionales, initialServices, initialAppointments } from '@/lib/placeholder-data'
 import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
-import { addDays, subDays, format } from 'date-fns'
+import { addDays, subDays, format, isSameDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import type { Appointment, Service, TeamMember } from '@/lib/types'
@@ -98,12 +98,12 @@ export default function AgendaPage() {
 
 
   const scheduleSlots = useMemo(() => {
+    if (!selectedDate) return [];
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     
     // Filter appointments for the selected professional and date
     const filteredAppointments = appointments.filter(app => 
-        app.professionalId === selectedProfessionalId
-        // && isSameDay(new Date(app.date), selectedDate) // Assuming app.date exists
+        app.professionalId === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate)
     );
 
     const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
@@ -136,7 +136,7 @@ export default function AgendaPage() {
 
     // We return all slots, and filter *during render*
     return daySlots;
-  }, [appointments, selectedProfessionalId]);
+  }, [appointments, selectedProfessionalId, selectedDate]);
 
 
   const handlePrevDay = () => {
@@ -157,7 +157,7 @@ export default function AgendaPage() {
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
       
-      const professionalAppointments = appointments.filter(app => app.professionalId === selectedProfessionalId);
+      const professionalAppointments = appointments.filter(app => app.professionalId === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate));
       const sortedAppointments = [...professionalAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
       const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) > startMinutes);
 
@@ -173,7 +173,7 @@ export default function AgendaPage() {
   };
 
   const handleCreateAppointment = (formData: { clientName: string, serviceId: string, notes: string }) => {
-    if (!selectedSlot || !selectedProfessionalId) return;
+    if (!selectedSlot || !selectedProfessionalId || !selectedDate) return;
 
     const selectedService = services.find(s => s.id === formData.serviceId);
     if (!selectedService) return;
@@ -187,6 +187,7 @@ export default function AgendaPage() {
 
     const newAppointment: Appointment = {
       id: crypto.randomUUID(),
+      date: selectedDate.toISOString(),
       time: selectedSlot.time,
       client: formData.clientName,
       service: selectedService.name,
@@ -241,7 +242,7 @@ export default function AgendaPage() {
     const appointmentId = e.dataTransfer.getData('text/plain');
     const appointmentToMove = appointments.find(app => app.id === appointmentId);
 
-    if (!appointmentToMove) return;
+    if (!appointmentToMove || !selectedDate) return;
 
     // --- Collision and boundary detection ---
     const newStartMinutes = timeToMinutes(newTime);
@@ -258,9 +259,13 @@ export default function AgendaPage() {
         return;
     }
 
-    // Check for collisions with other appointments FOR THE SAME PROFESSIONAL
+    // Check for collisions with other appointments FOR THE SAME PROFESSIONAL on the SAME DAY
     const hasCollision = appointments
-      .filter(app => app.id !== appointmentId && app.professionalId === selectedProfessionalId) // Exclude self, check only current professional
+      .filter(app => 
+        app.id !== appointmentId && 
+        app.professionalId === selectedProfessionalId &&
+        isSameDay(new Date(app.date), selectedDate)
+      )
       .some(app => {
         const existingStart = timeToMinutes(app.time);
         const existingEnd = existingStart + (app.duration || SLOT_DURATION);
