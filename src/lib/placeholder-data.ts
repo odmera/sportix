@@ -15,6 +15,7 @@ export const salesData = [
 export const initialAppointments: Appointment[] = [
   {
     id: '1',
+    professionalId: '1',
     time: '10:00',
     duration: 60, // in minutes
     client: 'Juan Pérez',
@@ -24,6 +25,7 @@ export const initialAppointments: Appointment[] = [
   },
   {
     id: '2',
+    professionalId: '1',
     time: '11:30',
     duration: 30,
     client: 'Pedro Ramirez',
@@ -33,15 +35,17 @@ export const initialAppointments: Appointment[] = [
   },
   {
     id: '3',
+    professionalId: '2',
     time: '14:00',
     duration: 90,
     client: 'Luis García',
     service: 'Corte y Tinte',
-    barber: 'Carlos',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+    barber: 'Miguel',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
   },
     {
     id: '4',
+    professionalId: '1',
     time: '16:00',
     duration: 30,
     client: 'Andrés Gómez',

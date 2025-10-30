@@ -34,7 +34,7 @@ import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
 import { addDays, subDays, format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
-import type { Appointment, Service } from '@/lib/types'
+import type { Appointment, Service, TeamMember } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 
@@ -89,11 +89,24 @@ export default function AgendaPage() {
   
   const [draggedAppointmentId, setDraggedAppointmentId] = useState<string | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
+  
+  const serviceProfessionals = useMemo(() => {
+    return profesionales.filter(p => p.member_function === 'PROFESIONAL_SERVICIOS');
+  }, []);
+
+  const [selectedProfessionalId, setSelectedProfessionalId] = useState<string | undefined>(serviceProfessionals[0]?.id);
 
 
   const scheduleSlots = useMemo(() => {
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
-    const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+    
+    // Filter appointments for the selected professional and date
+    const filteredAppointments = appointments.filter(app => 
+        app.professionalId === selectedProfessionalId
+        // && isSameDay(new Date(app.date), selectedDate) // Assuming app.date exists
+    );
+
+    const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
     // First, place all appointments and mark occupied slots
     sortedAppointments.forEach(app => {
@@ -123,11 +136,7 @@ export default function AgendaPage() {
 
     // We return all slots, and filter *during render*
     return daySlots;
-  }, [appointments]);
-
-  const serviceProfessionals = useMemo(() => {
-    return profesionales.filter(p => p.member_function === 'PROFESIONAL_SERVICIOS');
-  }, []);
+  }, [appointments, selectedProfessionalId]);
 
 
   const handlePrevDay = () => {
@@ -147,8 +156,9 @@ export default function AgendaPage() {
       // Find the real available duration from this point
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
-
-      const sortedAppointments = [...appointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+      
+      const professionalAppointments = appointments.filter(app => app.professionalId === selectedProfessionalId);
+      const sortedAppointments = [...professionalAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
       const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) > startMinutes);
 
       if (nextApp) {
@@ -163,7 +173,7 @@ export default function AgendaPage() {
   };
 
   const handleCreateAppointment = (formData: { clientName: string, serviceId: string, notes: string }) => {
-    if (!selectedSlot) return;
+    if (!selectedSlot || !selectedProfessionalId) return;
 
     const selectedService = services.find(s => s.id === formData.serviceId);
     if (!selectedService) return;
@@ -172,6 +182,8 @@ export default function AgendaPage() {
       alert("Error: El servicio seleccionado no cabe en el horario disponible.");
       return;
     }
+    
+    const professional = serviceProfessionals.find(p => p.id === selectedProfessionalId);
 
     const newAppointment: Appointment = {
       id: crypto.randomUUID(),
@@ -179,8 +191,9 @@ export default function AgendaPage() {
       client: formData.clientName,
       service: selectedService.name,
       duration: selectedService.duration || 30,
-      barber: 'Carlos',
-      barberAvatar: 'https://picsum.photos/seed/barber1/100/100',
+      professionalId: selectedProfessionalId,
+      barber: professional ? `${professional.firstName} ${professional.lastName}` : 'N/A',
+      barberAvatar: `https://picsum.photos/seed/${selectedProfessionalId}/100/100`,
     };
     
     const updatedAppointments = [...appointments, newAppointment];
@@ -245,9 +258,9 @@ export default function AgendaPage() {
         return;
     }
 
-    // Check for collisions with other appointments
+    // Check for collisions with other appointments FOR THE SAME PROFESSIONAL
     const hasCollision = appointments
-      .filter(app => app.id !== appointmentId) // Exclude the one we're moving
+      .filter(app => app.id !== appointmentId && app.professionalId === selectedProfessionalId) // Exclude self, check only current professional
       .some(app => {
         const existingStart = timeToMinutes(app.time);
         const existingEnd = existingStart + (app.duration || SLOT_DURATION);
@@ -317,7 +330,7 @@ export default function AgendaPage() {
                   </CardDescription>
                 </div>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                   <Select defaultValue={serviceProfessionals.length > 0 ? serviceProfessionals[0].id : undefined}>
+                   <Select value={selectedProfessionalId} onValueChange={setSelectedProfessionalId}>
                       <SelectTrigger className="w-full sm:w-[200px]">
                         <SelectValue placeholder="Seleccionar profesional" />
                       </SelectTrigger>

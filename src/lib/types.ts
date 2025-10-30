@@ -5,8 +5,9 @@ export interface Appointment {
   duration: number; // Duration in minutes
   client: string;
   service: string;
-  barber: string;
+  professionalId: string;
   barberAvatar?: string;
+  barber: string; // Keep for compatibility if needed, but professionalId is preferred
 }
 
 export interface Service {
