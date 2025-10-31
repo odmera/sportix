@@ -38,4 +38,5 @@ export interface Sale {
     service_id: string;
     amount: number;
     duration?: number;
+    payment_method: 'efectivo' | 'tarjeta' | 'transferencia';
 }

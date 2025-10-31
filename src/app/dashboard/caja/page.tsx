@@ -39,8 +39,9 @@ export default function CajaPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [selectedServicePrice, setSelectedServicePrice] = useState(0);
+  const [selectedServicePrice, setSelectedServicePrice] = useState<number | '' >('');
   const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState('efectivo');
   
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -124,8 +125,9 @@ export default function CajaPage() {
     const professional_id = formData.get('professionalId') as string;
     const service_id = formData.get('serviceId') as string;
     const amount = parseFloat(formData.get('amount') as string);
+    const payment_method = formData.get('paymentMethod') as string;
 
-    if (!professional_id || !service_id || !amount || !establishmentId) {
+    if (!professional_id || !service_id || !amount || !establishmentId || !payment_method) {
         toast({ variant: "destructive", title: "Error", description: "Faltan datos para registrar la venta." });
         setIsSubmitting(false);
         return;
@@ -149,7 +151,8 @@ export default function CajaPage() {
         service_id,
         amount,
         duration,
-        created_by: user.id
+        created_by: user.id,
+        payment_method
       })
       .select()
       .single();
@@ -170,7 +173,8 @@ export default function CajaPage() {
         setRecentTransactions(prev => [saleData as Sale, ...prev]);
 
         formRef.current?.reset();
-        setSelectedServicePrice(0);
+        setSelectedServicePrice('');
+        setPaymentMethod('efectivo');
     }
     
     setIsSubmitting(false);
@@ -180,6 +184,8 @@ export default function CajaPage() {
     const service = services.find(s => s.id === serviceId);
     if (service) {
       setSelectedServicePrice(service.price);
+    } else {
+      setSelectedServicePrice('');
     }
   }
 
@@ -190,6 +196,15 @@ export default function CajaPage() {
 
   const getServiceName = (serviceId: string) => {
     return services?.find(s => s.id === serviceId)?.name || 'N/A'
+  }
+  
+  const getPaymentMethodName = (methodKey: string) => {
+    switch (methodKey) {
+      case 'efectivo': return 'Efectivo';
+      case 'tarjeta': return 'Tarjeta';
+      case 'transferencia': return 'Transferencia';
+      default: return 'N/A';
+    }
   }
 
   return (
@@ -238,9 +253,22 @@ export default function CajaPage() {
                   </Select>
                 )}
               </div>
+               <div className="space-y-2">
+                <Label>Método de Pago</Label>
+                <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod} required disabled={isSubmitting}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona un método" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="efectivo">Efectivo</SelectItem>
+                    <SelectItem value="tarjeta">Tarjeta</SelectItem>
+                    <SelectItem value="transferencia">Transferencia</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">Monto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : ''} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
+                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading || isSubmitting}>
                 {isSubmitting ? 'Registrando...' : (isLoading ? 'Cargando...' : 'Registrar Venta')}
@@ -266,6 +294,7 @@ export default function CajaPage() {
                       <TableHead>Hora</TableHead>
                       <TableHead>Profesional</TableHead>
                       <TableHead>Servicio</TableHead>
+                      <TableHead>Método</TableHead>
                       <TableHead className="text-right">Monto</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -277,6 +306,7 @@ export default function CajaPage() {
                         <TableCell>
                           <Badge variant="secondary">{getServiceName(tx.service_id)}</Badge>
                         </TableCell>
+                        <TableCell>{getPaymentMethodName(tx.payment_method)}</TableCell>
                         <TableCell className="text-right">${Number(tx.amount).toFixed(2)}</TableCell>
                       </TableRow>
                     ))}
@@ -293,5 +323,4 @@ export default function CajaPage() {
     </div>
   )
 }
-
     
