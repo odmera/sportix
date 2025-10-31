@@ -26,6 +26,7 @@ export const initialAppointments: Appointment[] = [
     service: 'Corte de Caballero',
     barber: 'Carlos',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+    status: 'pending',
   },
   {
     id: '2',
@@ -37,6 +38,7 @@ export const initialAppointments: Appointment[] = [
     service: 'Afeitado Clásico',
     barber: 'Carlos',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+    status: 'pending',
   },
   {
     id: '3',
@@ -48,6 +50,7 @@ export const initialAppointments: Appointment[] = [
     service: 'Corte y Tinte',
     barber: 'Miguel',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
+    status: 'pending',
   },
     {
     id: '4',
@@ -59,6 +62,7 @@ export const initialAppointments: Appointment[] = [
     service: 'Corte de Niño',
     barber: 'Carlos',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+    status: 'pending',
   },
    {
     id: '5',
@@ -70,6 +74,7 @@ export const initialAppointments: Appointment[] = [
     service: 'Corte y Barba',
     barber: 'Javier',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
+    status: 'pending',
   },
 ];
 

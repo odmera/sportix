@@ -9,6 +9,7 @@ export interface Appointment {
   professionalId: string;
   barberAvatar?: string;
   barber: string; // Keep for compatibility if needed, but professionalId is preferred
+  status: 'pending' | 'paid';
 }
 
 export interface Service {

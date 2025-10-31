@@ -31,7 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { profesionales, initialServices, initialAppointments } from '@/lib/placeholder-data'
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, CheckCircle } from 'lucide-react'
 import { addDays, subDays, format, isSameDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -198,6 +198,7 @@ export default function AgendaPage() {
       professionalId: selectedProfessionalId,
       barber: professional ? `${professional.firstName} ${professional.lastName}` : 'N/A',
       barberAvatar: `https://picsum.photos/seed/${selectedProfessionalId}/100/100`,
+      status: 'pending'
     };
     
     const updatedAppointments = [...appointments, newAppointment];
@@ -216,9 +217,14 @@ export default function AgendaPage() {
   }
 
   const handleProcessPayment = (appointment: Appointment) => {
+    setAppointments(prev => 
+      prev.map(app => 
+        app.id === appointment.id ? { ...app, status: 'paid' } : app
+      )
+    );
     toast({
-        title: "Procesando Pago (Demo)",
-        description: `Enviando la cita de ${appointment.client} a la caja.`,
+        title: "Pago Procesado (Demo)",
+        description: `La cita de ${appointment.client} ha sido marcada como pagada.`,
     });
   }
 
@@ -370,27 +376,50 @@ export default function AgendaPage() {
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
                            <div 
-                             draggable="true" 
-                             onDragStart={(e) => handleDragStart(e, slot.appointment!.id)} 
+                             draggable={slot.appointment.status !== 'paid'} 
+                             onDragStart={(e) => slot.appointment.status !== 'paid' && handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
-                             className={cn("cursor-grab", draggedAppointmentId === slot.appointment.id && "opacity-50")}
+                             className={cn(
+                               "cursor-grab", 
+                               draggedAppointmentId === slot.appointment.id && "opacity-50",
+                               slot.appointment.status === 'paid' && "cursor-not-allowed"
+                              )}
                            >
-                            <Card className="bg-secondary/50 -mt-1">
+                            <Card className={cn(
+                                "bg-secondary/50 -mt-1",
+                                slot.appointment.status === 'paid' && "bg-green-100 dark:bg-green-900/30 border-green-500"
+                              )}>
                               <CardContent className="p-3">
                                   <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
                                   <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
                               </CardContent>
                               <CardFooter className="p-2 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
                                 <div className='flex items-center gap-4'>
-                                    <Badge variant="destructive">Ocupado</Badge>
+                                    {slot.appointment.status === 'paid' ? (
+                                      <Badge className="bg-green-600 hover:bg-green-700">Pagado</Badge>
+                                    ) : (
+                                      <Badge variant="destructive">Pendiente</Badge>
+                                    )}
                                     <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
                                 </div>
-                                <div className="flex items-center transition-opacity">
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleProcessPayment(slot.appointment!)}>
+                                <div className="flex items-center">
+                                    <Button 
+                                      variant="ghost" 
+                                      size="icon" 
+                                      className="h-7 w-7" 
+                                      onClick={() => handleProcessPayment(slot.appointment!)}
+                                      disabled={slot.appointment.status === 'paid'}
+                                    >
                                       <Banknote className="h-4 w-4 text-green-600" />
                                       <span className="sr-only">Procesar Pago</span>
                                     </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment!)}>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="icon" 
+                                      className="h-7 w-7" 
+                                      onClick={() => handleCancelAppointment(slot.appointment!)}
+                                      disabled={slot.appointment.status === 'paid'}
+                                    >
                                       <Trash2 className="h-4 w-4 text-destructive" />
                                       <span className="sr-only">Cancelar Cita</span>
                                     </Button>
@@ -448,5 +477,3 @@ export default function AgendaPage() {
     </>
   )
 }
-
-    
