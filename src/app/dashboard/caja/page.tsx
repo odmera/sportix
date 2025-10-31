@@ -39,7 +39,7 @@ export default function CajaPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [selectedServicePrice, setSelectedServicePrice] = useState<number | '' >('');
+  const [selectedServicePrice, setSelectedServicePrice] = useState<number | ''>('');
   const [establishmentId, setEstablishmentId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState('efectivo');
   
@@ -253,7 +253,11 @@ export default function CajaPage() {
                   </Select>
                 )}
               </div>
-               <div className="space-y-2">
+              <div className="space-y-2">
+                <Label htmlFor="amount">Monto ($)</Label>
+                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice || ''} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
+              </div>
+              <div className="space-y-2">
                 <Label>Método de Pago</Label>
                 <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod} required disabled={isSubmitting}>
                   <SelectTrigger>
@@ -265,10 +269,6 @@ export default function CajaPage() {
                     <SelectItem value="transferencia">Transferencia</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="amount">Monto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading || isSubmitting}>
                 {isSubmitting ? 'Registrando...' : (isLoading ? 'Cargando...' : 'Registrar Venta')}
@@ -323,4 +323,5 @@ export default function CajaPage() {
     </div>
   )
 }
+
     
