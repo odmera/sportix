@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -22,23 +23,83 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
-import { profesionales, services as initialServices, recentTransactions as initialTransactions } from "@/lib/placeholder-data"
+import { recentTransactions as initialTransactions } from "@/lib/placeholder-data"
 import { format } from "date-fns"
-
+import { createClient } from "@/lib/supabase/client"
+import type { TeamMember, Service } from "@/lib/types"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function CajaPage() {
   const { toast } = useToast()
-  
-  const [services] = useState(initialServices);
+  const supabase = createClient()
+
+  const [professionals, setProfessionals] = useState<TeamMember[]>([])
+  const [services, setServices] = useState<Service[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
   const [recentTransactions] = useState(initialTransactions);
   const [selectedServicePrice, setSelectedServicePrice] = useState(0);
-  const isLoading = false;
   
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      setIsLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (user) {
+        const { data: userData, error: userError } = await supabase
+          .from('team_users')
+          .select('establishment_id')
+          .eq('id', user.id)
+          .single();
+
+        if (userError || !userData) {
+          toast({ variant: "destructive", title: "Error", description: "No se pudo obtener la información de tu establecimiento." });
+          setIsLoading(false);
+          return;
+        }
+
+        const establishmentId = userData.establishment_id;
+
+        // Fetch active service professionals
+        const { data: professionalsData, error: professionalsError } = await supabase
+          .from('team_members')
+          .select('*')
+          .eq('establishment_id', establishmentId)
+          .eq('member_function', 'PROFESIONAL_SERVICIOS')
+          .eq('enabled', true);
+
+        if (professionalsError) {
+          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los profesionales." });
+        } else {
+          setProfessionals(professionalsData as TeamMember[]);
+        }
+
+        // Fetch active services
+        const { data: servicesData, error: servicesError } = await supabase
+          .from('services')
+          .select('*')
+          .eq('establishment_id', establishmentId)
+          .eq('enabled', true);
+        
+        if (servicesError) {
+            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los servicios." });
+        } else {
+            setServices(servicesData as Service[]);
+        }
+      }
+      setIsLoading(false);
+    };
+
+    fetchInitialData();
+  }, [supabase, toast]);
+
+
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const amount = parseFloat(formData.get('amount') as string);
     
+    // TODO: Implement saving logic to the 'sales' table
     toast({
       title: "Venta Registrada (Demo)",
       description: `Se ha registrado una venta de $${amount.toFixed(2)}.`,
@@ -55,8 +116,8 @@ export default function CajaPage() {
   }
 
   const getProfessionalName = (professionalId: string) => {
-    const professional = profesionales.find(b => b.id === professionalId)
-    return professional ? `${professional.firstName} ${professional.lastName}` : 'N/A'
+    const professional = professionals.find(b => b.id === professionalId)
+    return professional ? `${professional.first_name} ${professional.last_name}` : 'N/A'
   }
 
   const getServiceName = (serviceId: string) => {
@@ -77,39 +138,45 @@ export default function CajaPage() {
             <form onSubmit={onSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label>Profesional</Label>
-                <Select name="professionalId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un profesional" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {profesionales?.map(professional => (
-                      <SelectItem key={professional.id} value={professional.id}>
-                        {professional.firstName} {professional.lastName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                  <Select name="professionalId" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona un profesional" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {professionals?.map(professional => (
+                        <SelectItem key={professional.id} value={professional.id}>
+                          {professional.first_name} {professional.last_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Servicio</Label>
-                <Select name="serviceId" onValueChange={handleServiceChange} required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un servicio" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {services?.map(service => (
-                      <SelectItem key={service.id} value={service.id}>
-                        {service.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                  <Select name="serviceId" onValueChange={handleServiceChange} required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona un servicio" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {services?.map(service => (
+                        <SelectItem key={service.id} value={service.id}>
+                          {service.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">Monto ($)</Label>
                 <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : undefined} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required />
               </div>
-              <Button type="submit" className="w-full">Registrar Venta</Button>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? 'Cargando...' : 'Registrar Venta'}
+              </Button>
             </form>
           </CardContent>
         </Card>
@@ -123,7 +190,7 @@ export default function CajaPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-             {isLoading && <p>Cargando transacciones...</p>}
+             {false && <p>Cargando transacciones...</p>}
              {recentTransactions && recentTransactions.length > 0 ? (
                 <Table>
                   <TableHeader>

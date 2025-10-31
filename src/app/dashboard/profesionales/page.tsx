@@ -27,22 +27,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { TeamMember } from "@/lib/types"
 
 interface Role {
   id: string;
   name: string;
-}
-
-interface TeamMember {
-  id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone?: string;
-  member_function: string;
-  role_id?: string;
-  user_id?: string;
-  enabled: boolean;
 }
 
 export default function EquipoPage() {
@@ -341,7 +330,7 @@ export default function EquipoPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="md:col-span-2">
+      <div className="md-col-span-2">
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Lista de Miembros del Equipo</CardTitle>

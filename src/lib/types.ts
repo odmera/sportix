@@ -22,10 +22,11 @@ export interface Service {
 
 export interface TeamMember {
   id: string;
-  firstName: string;
-  lastName: string;
+  first_name: string;
+  last_name: string;
   email: string;
   phone?: string;
   roleId?: string;
   member_function: 'PROFESIONAL_SERVICIOS' | 'PERSONAL_ADMINISTRATIVO';
+  enabled: boolean;
 }

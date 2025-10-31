@@ -92,11 +92,11 @@ export const lowStockItems = [
 
 // Renamed from 'profesionales' to 'teamMembers' and added optional roleId
 export const teamMembers: TeamMember[] = [
-  { id: '1', firstName: 'Carlos', lastName: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS' },
-  { id: '2', firstName: 'Miguel', lastName: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS' },
-  { id: '3', firstName: 'Javier', lastName: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS' },
-  { id: 'user1', firstName: 'Ana', lastName: 'Lopez', email: 'ana.lopez@email.com', roleId: '1', member_function: 'PERSONAL_ADMINISTRATIVO' },
-  { id: 'user2', firstName: 'Luis', lastName: 'Martin', email: 'luis.martin@email.com', roleId: '2', member_function: 'PERSONAL_ADMINISTRATIVO' },
+  { id: '1', first_name: 'Carlos', last_name: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
+  { id: '2', first_name: 'Miguel', last_name: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
+  { id: '3', first_name: 'Javier', last_name: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
+  { id: 'user1', first_name: 'Ana', last_name: 'Lopez', email: 'ana.lopez@email.com', roleId: '1', member_function: 'PERSONAL_ADMINISTRATIVO', enabled: true },
+  { id: 'user2', first_name: 'Luis', last_name: 'Martin', email: 'luis.martin@email.com', roleId: '2', member_function: 'PERSONAL_ADMINISTRATIVO', enabled: false },
 ];
 
 // Compatibility alias
