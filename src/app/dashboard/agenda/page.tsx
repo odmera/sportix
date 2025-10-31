@@ -373,7 +373,7 @@ export default function AgendaPage() {
                              draggable="true" 
                              onDragStart={(e) => handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
-                             className={cn("cursor-grab group", draggedAppointmentId === slot.appointment.id && "opacity-50")}
+                             className={cn("cursor-grab", draggedAppointmentId === slot.appointment.id && "opacity-50")}
                            >
                             <Card className="bg-secondary/50 -mt-1">
                               <CardContent className="p-3">
@@ -385,7 +385,7 @@ export default function AgendaPage() {
                                     <Badge variant="destructive">Ocupado</Badge>
                                     <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
                                 </div>
-                                <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                <div className="flex items-center transition-opacity">
                                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleProcessPayment(slot.appointment!)}>
                                       <Banknote className="h-4 w-4 text-green-600" />
                                       <span className="sr-only">Procesar Pago</span>
