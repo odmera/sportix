@@ -6,6 +6,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -30,7 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { profesionales, initialServices, initialAppointments } from '@/lib/placeholder-data'
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock } from 'lucide-react'
 import { addDays, subDays, format, isSameDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -99,14 +100,19 @@ export default function AgendaPage() {
 
   const scheduleSlots = useMemo(() => {
     if (!selectedDate) return [];
+    
+    // 1. Generate a clean slate of all available slots for the day.
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     
+    // 2. Filter appointments for the currently selected professional and date.
     const filteredAppointments = appointments.filter(app => 
         app.professionalId === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate)
     );
 
+    // 3. Sort appointments by time to handle them in chronological order.
     const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
+    // 4. Place appointments onto the schedule grid.
     sortedAppointments.forEach(app => {
         const appStartMinutes = timeToMinutes(app.time);
         const appDuration = app.duration || SLOT_DURATION;
@@ -114,6 +120,7 @@ export default function AgendaPage() {
 
         const startIndex = daySlots.findIndex(slot => timeToMinutes(slot.time) === appStartMinutes);
         
+        // If the slot is found and is available, place the appointment.
         if (startIndex !== -1 && daySlots[startIndex].type === 'available') {
             daySlots[startIndex] = {
                 ...daySlots[startIndex],
@@ -122,6 +129,7 @@ export default function AgendaPage() {
                 span: appSlotsCount
             };
             
+            // 5. Block out all subsequent slots that this appointment occupies.
             for (let i = 1; i < appSlotsCount; i++) {
                 if (startIndex + i < daySlots.length) {
                     daySlots[startIndex + i].type = 'blocked';
@@ -130,6 +138,7 @@ export default function AgendaPage() {
         }
     });
 
+    // 6. Return the final schedule, containing available slots and appointments.
     return daySlots;
   }, [appointments, selectedProfessionalId, selectedDate]);
 
@@ -364,21 +373,19 @@ export default function AgendaPage() {
                              draggable="true" 
                              onDragStart={(e) => handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
-                             className={cn("cursor-grab", draggedAppointmentId === slot.appointment.id && "opacity-50")}
+                             className={cn("cursor-grab group", draggedAppointmentId === slot.appointment.id && "opacity-50")}
                            >
-                            <Card className="bg-secondary/50 -mt-1 group relative">
+                            <Card className="bg-secondary/50 -mt-1">
                               <CardContent className="p-3">
-                                  <div className="flex justify-between items-start">
-                                    <div>
-                                      <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
-                                      <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
-                                    </div>
-                                    <div className="text-right">
-                                      <Badge variant="destructive">Ocupado</Badge>
-                                      <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.appointment.duration)}</p>
-                                    </div>
-                                  </div>
-                                  <div className="absolute top-1 right-1 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
+                                  <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
+                              </CardContent>
+                              <CardFooter className="p-2 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
+                                <div className='flex items-center gap-4'>
+                                    <Badge variant="destructive">Ocupado</Badge>
+                                    <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
+                                </div>
+                                <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
                                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleProcessPayment(slot.appointment!)}>
                                       <Banknote className="h-4 w-4 text-green-600" />
                                       <span className="sr-only">Procesar Pago</span>
@@ -388,7 +395,7 @@ export default function AgendaPage() {
                                       <span className="sr-only">Cancelar Cita</span>
                                     </Button>
                                   </div>
-                              </CardContent>
+                              </CardFooter>
                             </Card>
                            </div>
                         ) : slot.type === 'available' ? (
