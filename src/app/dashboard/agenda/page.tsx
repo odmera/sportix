@@ -30,7 +30,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { profesionales, initialServices, initialAppointments } from '@/lib/placeholder-data'
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2 } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote } from 'lucide-react'
 import { addDays, subDays, format, isSameDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -101,14 +101,12 @@ export default function AgendaPage() {
     if (!selectedDate) return [];
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     
-    // Filter appointments for the selected professional and date
     const filteredAppointments = appointments.filter(app => 
         app.professionalId === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate)
     );
 
     const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
-    // First, place all appointments and mark occupied slots
     sortedAppointments.forEach(app => {
         const appStartMinutes = timeToMinutes(app.time);
         const appDuration = app.duration || SLOT_DURATION;
@@ -117,7 +115,6 @@ export default function AgendaPage() {
         const startIndex = daySlots.findIndex(slot => timeToMinutes(slot.time) === appStartMinutes);
         
         if (startIndex !== -1 && daySlots[startIndex].type === 'available') {
-            // Mark the first slot as the appointment start
             daySlots[startIndex] = {
                 ...daySlots[startIndex],
                 type: 'appointment',
@@ -125,7 +122,6 @@ export default function AgendaPage() {
                 span: appSlotsCount
             };
             
-            // Block the subsequent slots covered by the appointment's duration
             for (let i = 1; i < appSlotsCount; i++) {
                 if (startIndex + i < daySlots.length) {
                     daySlots[startIndex + i].type = 'blocked';
@@ -134,7 +130,6 @@ export default function AgendaPage() {
         }
     });
 
-    // We return all slots, and filter *during render*
     return daySlots;
   }, [appointments, selectedProfessionalId, selectedDate]);
 
@@ -153,7 +148,6 @@ export default function AgendaPage() {
   
   const openAppointmentDialog = (time: string) => {
     if (selectedDate) {
-      // Find the real available duration from this point
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
       
@@ -210,6 +204,13 @@ export default function AgendaPage() {
     if (!appointmentToCancel) return;
     setAppointments(prev => prev.filter(app => app.id !== appointmentToCancel.id));
     setAppointmentToCancel(null);
+  }
+
+  const handleProcessPayment = (appointment: Appointment) => {
+    toast({
+        title: "Procesando Pago (Demo)",
+        description: `Enviando la cita de ${appointment.client} a la caja.`,
+    });
   }
 
   const formatDuration = (minutes?: number) => {
@@ -377,7 +378,11 @@ export default function AgendaPage() {
                                       <p className="text-xs text-muted-foreground mt-1">{formatDuration(slot.appointment.duration)}</p>
                                     </div>
                                   </div>
-                                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <div className="absolute top-1 right-1 flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleProcessPayment(slot.appointment!)}>
+                                      <Banknote className="h-4 w-4 text-green-600" />
+                                      <span className="sr-only">Procesar Pago</span>
+                                    </Button>
                                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleCancelAppointment(slot.appointment!)}>
                                       <Trash2 className="h-4 w-4 text-destructive" />
                                       <span className="sr-only">Cancelar Cita</span>
@@ -436,3 +441,5 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
