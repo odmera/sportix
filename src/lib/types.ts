@@ -30,3 +30,12 @@ export interface TeamMember {
   member_function: 'PROFESIONAL_SERVICIOS' | 'PERSONAL_ADMINISTRATIVO';
   enabled: boolean;
 }
+
+export interface Sale {
+    id: string;
+    created_at: string;
+    professional_id: string;
+    service_id: string;
+    amount: number;
+    duration?: number;
+}

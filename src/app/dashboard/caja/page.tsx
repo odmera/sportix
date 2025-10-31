@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Select,
@@ -23,22 +23,24 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from "@/components/ui/badge"
-import { recentTransactions as initialTransactions } from "@/lib/placeholder-data"
-import { format } from "date-fns"
+import { format, startOfDay, endOfDay } from "date-fns"
 import { createClient } from "@/lib/supabase/client"
-import type { TeamMember, Service } from "@/lib/types"
+import type { TeamMember, Service, Sale } from "@/lib/types"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function CajaPage() {
   const { toast } = useToast()
   const supabase = createClient()
+  const formRef = useRef<HTMLFormElement>(null)
 
   const [professionals, setProfessionals] = useState<TeamMember[]>([])
   const [services, setServices] = useState<Service[]>([])
+  const [recentTransactions, setRecentTransactions] = useState<Sale[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const [recentTransactions] = useState(initialTransactions);
   const [selectedServicePrice, setSelectedServicePrice] = useState(0);
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
   
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -58,13 +60,14 @@ export default function CajaPage() {
           return;
         }
 
-        const establishmentId = userData.establishment_id;
+        const currentEstablishmentId = userData.establishment_id;
+        setEstablishmentId(currentEstablishmentId);
 
         // Fetch active service professionals
         const { data: professionalsData, error: professionalsError } = await supabase
           .from('team_members')
           .select('*')
-          .eq('establishment_id', establishmentId)
+          .eq('establishment_id', currentEstablishmentId)
           .eq('member_function', 'PROFESIONAL_SERVICIOS')
           .eq('enabled', true);
 
@@ -78,7 +81,7 @@ export default function CajaPage() {
         const { data: servicesData, error: servicesError } = await supabase
           .from('services')
           .select('*')
-          .eq('establishment_id', establishmentId)
+          .eq('establishment_id', currentEstablishmentId)
           .eq('enabled', true);
         
         if (servicesError) {
@@ -86,6 +89,25 @@ export default function CajaPage() {
         } else {
             setServices(servicesData as Service[]);
         }
+
+        // Fetch today's transactions
+        const todayStart = startOfDay(new Date()).toISOString();
+        const todayEnd = endOfDay(new Date()).toISOString();
+
+        const { data: salesData, error: salesError } = await supabase
+          .from('sales')
+          .select('*')
+          .eq('establishment_id', currentEstablishmentId)
+          .gte('created_at', todayStart)
+          .lte('created_at', todayEnd)
+          .order('created_at', { ascending: false });
+
+        if (salesError) {
+            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar las transacciones de hoy." });
+        } else {
+            setRecentTransactions(salesData as Sale[]);
+        }
+
       }
       setIsLoading(false);
     };
@@ -94,18 +116,64 @@ export default function CajaPage() {
   }, [supabase, toast]);
 
 
-  function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setIsSubmitting(true);
     const formData = new FormData(event.currentTarget);
-    const amount = parseFloat(formData.get('amount') as string);
     
-    // TODO: Implement saving logic to the 'sales' table
-    toast({
-      title: "Venta Registrada (Demo)",
-      description: `Se ha registrado una venta de $${amount.toFixed(2)}.`,
-    })
-    event.currentTarget.reset();
-    setSelectedServicePrice(0);
+    const professional_id = formData.get('professionalId') as string;
+    const service_id = formData.get('serviceId') as string;
+    const amount = parseFloat(formData.get('amount') as string);
+
+    if (!professional_id || !service_id || !amount || !establishmentId) {
+        toast({ variant: "destructive", title: "Error", description: "Faltan datos para registrar la venta." });
+        setIsSubmitting(false);
+        return;
+    }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+        toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario." });
+        setIsSubmitting(false);
+        return;
+    }
+
+    const selectedService = services.find(s => s.id === service_id);
+    const duration = selectedService?.duration;
+
+    const { data: saleData, error } = await supabase
+      .from('sales')
+      .insert({
+        establishment_id: establishmentId,
+        professional_id,
+        service_id,
+        amount,
+        duration,
+        created_by: user.id
+      })
+      .select()
+      .single();
+
+    if (error) {
+        toast({
+            variant: "destructive",
+            title: "Error al registrar la venta",
+            description: error.message,
+        });
+    } else {
+        toast({
+            title: "Venta Registrada",
+            description: `Se ha registrado una venta de $${amount.toFixed(2)}.`,
+        });
+        
+        // Add new transaction to the top of the list
+        setRecentTransactions(prev => [saleData as Sale, ...prev]);
+
+        formRef.current?.reset();
+        setSelectedServicePrice(0);
+    }
+    
+    setIsSubmitting(false);
   }
 
   const handleServiceChange = (serviceId: string) => {
@@ -135,11 +203,11 @@ export default function CajaPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={onSubmit} className="space-y-6">
+            <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label>Profesional</Label>
                 {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                  <Select name="professionalId" required>
+                  <Select name="professionalId" required disabled={isSubmitting}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona un profesional" />
                     </SelectTrigger>
@@ -156,7 +224,7 @@ export default function CajaPage() {
               <div className="space-y-2">
                 <Label>Servicio</Label>
                 {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                  <Select name="serviceId" onValueChange={handleServiceChange} required>
+                  <Select name="serviceId" onValueChange={handleServiceChange} required disabled={isSubmitting}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona un servicio" />
                     </SelectTrigger>
@@ -172,10 +240,10 @@ export default function CajaPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">Monto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : undefined} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required />
+                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : undefined} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
               </div>
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? 'Cargando...' : 'Registrar Venta'}
+              <Button type="submit" className="w-full" disabled={isLoading || isSubmitting}>
+                {isSubmitting ? 'Registrando...' : (isLoading ? 'Cargando...' : 'Registrar Venta')}
               </Button>
             </form>
           </CardContent>
@@ -190,8 +258,8 @@ export default function CajaPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-             {false && <p>Cargando transacciones...</p>}
-             {recentTransactions && recentTransactions.length > 0 ? (
+             {isLoading ? <p>Cargando transacciones...</p> : 
+             recentTransactions && recentTransactions.length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -204,12 +272,12 @@ export default function CajaPage() {
                   <TableBody>
                     {recentTransactions?.map((tx) => (
                       <TableRow key={tx.id}>
-                        <TableCell>{tx.dateTime ? format(new Date(tx.dateTime), 'HH:mm') : '...'}</TableCell>
-                        <TableCell className="font-medium">{getProfessionalName(tx.barberId)}</TableCell>
+                        <TableCell>{tx.created_at ? format(new Date(tx.created_at), 'HH:mm') : '...'}</TableCell>
+                        <TableCell className="font-medium">{getProfessionalName(tx.professional_id)}</TableCell>
                         <TableCell>
-                          <Badge variant="secondary">{getServiceName(tx.serviceId)}</Badge>
+                          <Badge variant="secondary">{getServiceName(tx.service_id)}</Badge>
                         </TableCell>
-                        <TableCell className="text-right">${tx.amount.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">${Number(tx.amount).toFixed(2)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
