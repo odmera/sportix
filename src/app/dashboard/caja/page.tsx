@@ -240,7 +240,7 @@ export default function CajaPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">Monto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : undefined} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
+                <Input name="amount" id="amount" type="number" placeholder="0.00" value={selectedServicePrice > 0 ? selectedServicePrice : ''} onChange={(e) => setSelectedServicePrice(parseFloat(e.target.value))} required disabled={isSubmitting} />
               </div>
               <Button type="submit" className="w-full" disabled={isLoading || isSubmitting}>
                 {isSubmitting ? 'Registrando...' : (isLoading ? 'Cargando...' : 'Registrar Venta')}
@@ -293,3 +293,5 @@ export default function CajaPage() {
     </div>
   )
 }
+
+    
