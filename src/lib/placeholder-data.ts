@@ -24,7 +24,7 @@ export const initialAppointments: Appointment[] = [
     duration: 60, // in minutes
     client: 'Juan Pérez',
     service: 'Corte de Caballero',
-    barber: 'Carlos Ruiz',
+    barber: 'Jean PI',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
     status: 'pending',
   },
@@ -36,7 +36,7 @@ export const initialAppointments: Appointment[] = [
     duration: 30,
     client: 'Pedro Ramirez',
     service: 'Afeitado Clásico',
-    barber: 'Carlos Ruiz',
+    barber: 'Jean PI',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
     status: 'pending',
   },
@@ -48,7 +48,7 @@ export const initialAppointments: Appointment[] = [
     duration: 90,
     client: 'Luis García',
     service: 'Corte y Tinte',
-    barber: 'Miguel Gomez',
+    barber: 'Jefferson Arango',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
     status: 'pending',
   },
@@ -60,7 +60,7 @@ export const initialAppointments: Appointment[] = [
     duration: 30,
     client: 'Andrés Gómez',
     service: 'Corte de Niño',
-    barber: 'Carlos Ruiz',
+    barber: 'Jean PI',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
     status: 'pending',
   },
@@ -72,7 +72,7 @@ export const initialAppointments: Appointment[] = [
     duration: 45,
     client: 'Jorge Campos',
     service: 'Corte y Barba',
-    barber: 'Javier Diaz',
+    barber: 'Oscar Mera',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
     status: 'pending',
   },
@@ -84,16 +84,16 @@ export const initialAppointments: Appointment[] = [
     duration: 45,
     client: 'Sara Connor',
     service: 'Corte y Barba',
-    barber: 'Miguel Gomez',
+    barber: 'Jefferson Arango',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
     status: 'pending',
   },
 ];
 
 export const professionalPerformance = [
-  { name: 'Carlos Ruiz', services: 12, avatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl },
-  { name: 'Miguel Gomez', services: 9, avatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl },
-  { name: 'Javier Diaz', services: 7, avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl },
+  { name: 'Jean PI', services: 12, avatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl },
+  { name: 'Jefferson Arango', services: 9, avatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl },
+  { name: 'Oscar Mera', services: 7, avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl },
 ];
 
 export const lowStockItems = [
@@ -104,9 +104,9 @@ export const lowStockItems = [
 
 // Renamed from 'profesionales' to 'teamMembers' and added optional roleId
 export const teamMembers: TeamMember[] = [
-  { id: '1', first_name: 'Carlos', last_name: 'Ruiz', email: 'carlos.ruiz@email.com', phone: '111-222-3333', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
-  { id: '2', first_name: 'Miguel', last_name: 'Gomez', email: 'miguel.gomez@email.com', phone: '444-555-6666', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
-  { id: '3', first_name: 'Javier', last_name: 'Diaz', email: 'javier.diaz@email.com', phone: '777-888-9999', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
+  { id: '1', first_name: 'Jean', last_name: 'PI', email: 'jean.pi@email.com', phone: '111-222-3333', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
+  { id: '2', first_name: 'Jefferson', last_name: 'Arango', email: 'jefferson.arango@email.com', phone: '444-555-6666', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
+  { id: '3', first_name: 'Oscar', last_name: 'Mera', email: 'oscar.mera@email.com', phone: '777-888-9999', roleId: '3', member_function: 'PROFESIONAL_SERVICIOS', enabled: true },
   { id: 'user1', first_name: 'Ana', last_name: 'Lopez', email: 'ana.lopez@email.com', roleId: '1', member_function: 'PERSONAL_ADMINISTRATIVO', enabled: true },
   { id: 'user2', first_name: 'Luis', last_name: 'Martin', email: 'luis.martin@email.com', roleId: '2', member_function: 'PERSONAL_ADMINISTRATIVO', enabled: false },
 ];
@@ -134,7 +134,7 @@ export const initialVouchers: Voucher[] = [
   {
     id: 'v1',
     professionalId: '1',
-    professionalName: 'Carlos Ruiz',
+    professionalName: 'Jean PI',
     amount: 20000,
     reason: 'Almuerzo',
     status: 'approved',
@@ -144,7 +144,7 @@ export const initialVouchers: Voucher[] = [
   {
     id: 'v2',
     professionalId: '2',
-    professionalName: 'Miguel Gomez',
+    professionalName: 'Jefferson Arango',
     amount: 15000,
     reason: 'Transporte',
     status: 'pending',
@@ -153,7 +153,7 @@ export const initialVouchers: Voucher[] = [
   {
     id: 'v3',
     professionalId: '3',
-    professionalName: 'Javier Diaz',
+    professionalName: 'Oscar Mera',
     amount: 25000,
     reason: 'Adelanto',
     status: 'rejected',
@@ -163,7 +163,7 @@ export const initialVouchers: Voucher[] = [
   {
     id: 'v4',
     professionalId: '1',
-    professionalName: 'Carlos Ruiz',
+    professionalName: 'Jean PI',
     amount: 10000,
     status: 'approved',
     processedBy: 'Ana Lopez',
