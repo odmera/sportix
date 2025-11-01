@@ -17,6 +17,7 @@ import {
   UserPlus,
   Icon,
   HandCoins,
+  ClipboardCheck,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -58,6 +59,7 @@ const iconMap: { [key: string]: React.ElementType } = {
   Store,
   Settings,
   HandCoins,
+  ClipboardCheck,
 };
 
 
@@ -120,25 +122,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
 
         // Build the menu from the final permissions list
-        const dynamicMenuItems = finalPermissions.map((p: any) => ({
+        let dynamicMenuItems = finalPermissions.map((p: any) => ({
             href: p.path,
             label: p.label,
             icon: iconMap[p.icon] || LayoutDashboard,
         }));
         
         // Manual addition for now
-         const valeItem = {
-          href: '/dashboard/vales',
-          label: 'Gestión de Vales',
+        const valeRequestItem = {
+          href: '/dashboard/solicitar-vale',
+          label: 'Solicitar Vale',
           icon: HandCoins,
+        };
+        const valeManageItem = {
+          href: '/dashboard/gestionar-vales',
+          label: 'Gestionar Vales',
+          icon: ClipboardCheck,
         };
 
         const itemsWithVale = [...dynamicMenuItems];
         const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
+        
+        // Insert vale items before settings, or at the end if settings not found
         if (settingsIndex !== -1) {
-          itemsWithVale.splice(settingsIndex, 0, valeItem);
+          itemsWithVale.splice(settingsIndex, 0, valeRequestItem, valeManageItem);
         } else {
-          itemsWithVale.push(valeItem);
+          itemsWithVale.push(valeRequestItem, valeManageItem);
         }
         
         setMenuItems(itemsWithVale);

@@ -76,6 +76,18 @@ export const initialAppointments: Appointment[] = [
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
     status: 'pending',
   },
+   {
+    id: '6',
+    professionalId: '2',
+    date: today.toISOString(),
+    time: '08:00',
+    duration: 45,
+    client: 'Sara Connor',
+    service: 'Corte y Barba',
+    barber: 'Miguel Gomez',
+    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
+    status: 'pending',
+  },
 ];
 
 export const professionalPerformance = [
