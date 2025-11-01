@@ -196,7 +196,7 @@ export default function AgendaPage() {
       service: selectedService.name,
       duration: selectedService.duration || 30,
       professionalId: selectedProfessionalId,
-      barber: professional ? `${professional.firstName} ${professional.lastName}` : 'N/A',
+      barber: professional ? `${professional.first_name} ${professional.last_name}` : 'N/A',
       barberAvatar: `https://picsum.photos/seed/${selectedProfessionalId}/100/100`,
       status: 'pending'
     };
@@ -358,7 +358,7 @@ export default function AgendaPage() {
                       <SelectContent>
                         {serviceProfessionals.map((profesional) => (
                           <SelectItem key={profesional.id} value={profesional.id}>
-                            {profesional.firstName} {profesional.lastName}
+                            {profesional.first_name} {profesional.last_name}
                           </SelectItem>
                         ))}
                       </SelectContent>
