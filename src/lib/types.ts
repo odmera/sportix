@@ -40,3 +40,14 @@ export interface Sale {
     duration?: number;
     payment_method: 'efectivo' | 'tarjeta' | 'transferencia';
 }
+
+export interface Voucher {
+  id: string;
+  professionalId: string;
+  professionalName: string;
+  amount: number;
+  reason?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  processedBy?: string; // Name of admin/cashier
+  createdAt: string; // ISO String
+}

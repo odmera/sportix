@@ -1,7 +1,7 @@
 
 import { PlaceHolderImages } from './placeholder-images';
-import type { Appointment, Service, TeamMember } from './types';
-import { subDays, addDays } from 'date-fns';
+import type { Appointment, Service, TeamMember, Voucher } from './types';
+import { subDays, addDays, formatISO, subHours } from 'date-fns';
 
 const today = new Date();
 
@@ -24,7 +24,7 @@ export const initialAppointments: Appointment[] = [
     duration: 60, // in minutes
     client: 'Juan Pérez',
     service: 'Corte de Caballero',
-    barber: 'Carlos',
+    barber: 'Carlos Ruiz',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
     status: 'pending',
   },
@@ -36,7 +36,7 @@ export const initialAppointments: Appointment[] = [
     duration: 30,
     client: 'Pedro Ramirez',
     service: 'Afeitado Clásico',
-    barber: 'Carlos',
+    barber: 'Carlos Ruiz',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
     status: 'pending',
   },
@@ -48,7 +48,7 @@ export const initialAppointments: Appointment[] = [
     duration: 90,
     client: 'Luis García',
     service: 'Corte y Tinte',
-    barber: 'Miguel',
+    barber: 'Miguel Gomez',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
     status: 'pending',
   },
@@ -60,7 +60,7 @@ export const initialAppointments: Appointment[] = [
     duration: 30,
     client: 'Andrés Gómez',
     service: 'Corte de Niño',
-    barber: 'Carlos',
+    barber: 'Carlos Ruiz',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
     status: 'pending',
   },
@@ -72,16 +72,16 @@ export const initialAppointments: Appointment[] = [
     duration: 45,
     client: 'Jorge Campos',
     service: 'Corte y Barba',
-    barber: 'Javier',
+    barber: 'Javier Diaz',
     barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
     status: 'pending',
   },
 ];
 
 export const professionalPerformance = [
-  { name: 'Carlos', services: 12, avatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl },
-  { name: 'Miguel', services: 9, avatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl },
-  { name: 'Javier', services: 7, avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl },
+  { name: 'Carlos Ruiz', services: 12, avatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl },
+  { name: 'Miguel Gomez', services: 9, avatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl },
+  { name: 'Javier Diaz', services: 7, avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl },
 ];
 
 export const lowStockItems = [
@@ -116,6 +116,49 @@ export const recentTransactions = [
     { id: 'tx2', dateTime: new Date().toISOString(), barberId: '2', serviceId: '2', amount: 15000 },
     { id: 'tx3', dateTime: new Date().toISOString(), barberId: '1', serviceId: '3', amount: 30000 },
 ];
+
+
+export const initialVouchers: Voucher[] = [
+  {
+    id: 'v1',
+    professionalId: '1',
+    professionalName: 'Carlos Ruiz',
+    amount: 20000,
+    reason: 'Almuerzo',
+    status: 'approved',
+    processedBy: 'Ana Lopez',
+    createdAt: formatISO(subHours(new Date(), 1)),
+  },
+  {
+    id: 'v2',
+    professionalId: '2',
+    professionalName: 'Miguel Gomez',
+    amount: 15000,
+    reason: 'Transporte',
+    status: 'pending',
+    createdAt: formatISO(subHours(new Date(), 2)),
+  },
+  {
+    id: 'v3',
+    professionalId: '3',
+    professionalName: 'Javier Diaz',
+    amount: 25000,
+    reason: 'Adelanto',
+    status: 'rejected',
+    processedBy: 'Ana Lopez',
+    createdAt: formatISO(subDays(new Date(), 1)),
+  },
+  {
+    id: 'v4',
+    professionalId: '1',
+    professionalName: 'Carlos Ruiz',
+    amount: 10000,
+    status: 'approved',
+    processedBy: 'Ana Lopez',
+    createdAt: formatISO(subDays(new Date(), 1)),
+  },
+];
+
 
 // Note: The logic for generating the schedule is now handled within the AgendaPage component
 // to allow for dynamic updates. These exports are kept for other pages that might use them.

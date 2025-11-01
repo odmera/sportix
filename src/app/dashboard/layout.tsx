@@ -16,6 +16,7 @@ import {
   Store,
   UserPlus,
   Icon,
+  HandCoins,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -56,6 +57,7 @@ const iconMap: { [key: string]: React.ElementType } = {
   UserPlus,
   Store,
   Settings,
+  HandCoins,
 };
 
 
@@ -123,7 +125,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             label: p.label,
             icon: iconMap[p.icon] || LayoutDashboard,
         }));
-        setMenuItems(dynamicMenuItems);
+        
+        // Manual addition for now
+         const valeItem = {
+          href: '/dashboard/vales',
+          label: 'Gestión de Vales',
+          icon: HandCoins,
+        };
+
+        const itemsWithVale = [...dynamicMenuItems];
+        const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
+        if (settingsIndex !== -1) {
+          itemsWithVale.splice(settingsIndex, 0, valeItem);
+        } else {
+          itemsWithVale.push(valeItem);
+        }
+        
+        setMenuItems(itemsWithVale);
+
 
       } else {
         router.push('/');
