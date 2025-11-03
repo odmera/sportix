@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect, FormEvent, useRef } from "react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import {
@@ -36,46 +36,171 @@ import {
   PlusCircle,
 } from "lucide-react"
 
-import { initialVouchers, profesionales as allProfessionals } from "@/lib/placeholder-data"
 import { useToast } from "@/hooks/use-toast"
-import { cn, formatNumber } from "@/lib/utils"
+import { formatNumber } from "@/lib/utils"
 import type { Voucher, TeamMember } from "@/lib/types"
+import { createClient } from "@/lib/supabase/client"
+import { Skeleton } from "../ui/skeleton"
 
 export function AdminView() {
   const { toast } = useToast()
-  const [vouchers, setVouchers] = useState<Voucher[]>(initialVouchers)
+  const supabase = createClient()
+  const formRef = useRef<HTMLFormElement>(null)
 
-  const professionals = useMemo(() => {
-    return allProfessionals.filter(p => p.member_function === 'PROFESIONAL_SERVICIOS');
-  }, []);
+  const [vouchers, setVouchers] = useState<Voucher[]>([])
+  const [professionals, setProfessionals] = useState<TeamMember[]>([])
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null)
+  const [userId, setUserId] = useState<string | null>(null)
+  
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      setIsLoading(true)
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        toast({ variant: "destructive", title: "Error de autenticación", description: "No se pudo identificar al usuario." })
+        setIsLoading(false)
+        return
+      }
+      setUserId(user.id)
+
+      const { data: teamUserData, error: teamUserError } = await supabase
+        .from('team_users')
+        .select('establishment_id')
+        .eq('id', user.id)
+        .single()
+      
+      if (teamUserError || !teamUserData) {
+        toast({ variant: "destructive", title: "Error de datos", description: "No se encontró la configuración de tu establecimiento." })
+        setIsLoading(false)
+        return
+      }
+      const currentEstablishmentId = teamUserData.establishment_id;
+      setEstablishmentId(currentEstablishmentId)
+
+      // Fetch Professionals
+      const { data: professionalsData, error: professionalsError } = await supabase
+        .from('team_members')
+        .select('*')
+        .eq('establishment_id', currentEstablishmentId)
+        .eq('member_function', 'PROFESIONAL_SERVICIOS')
+        .eq('enabled', true)
+
+      if (professionalsError) {
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los profesionales." })
+      } else {
+        setProfessionals(professionalsData as TeamMember[])
+      }
+
+      // Fetch Vouchers
+      const { data: vouchersData, error: vouchersError } = await supabase
+        .from('vouchers')
+        .select('*')
+        .eq('establishment_id', currentEstablishmentId)
+        .order('created_at', { ascending: false })
+
+      if (vouchersError) {
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales." })
+      } else {
+        setVouchers(vouchersData as Voucher[])
+      }
+
+      setIsLoading(false)
+    }
+
+    fetchInitialData()
+  }, [supabase, toast])
   
 
-  const handleCreateVoucher = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleCreateVoucher = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    toast({
-      title: "Vale Creado (Demo)",
-      description: "Se ha registrado un nuevo vale.",
-    })
-    // In a real app, you would add the new voucher to the state here
+    if (!establishmentId || !userId) {
+      toast({ variant: "destructive", title: "Error de sistema", description: "No se puede identificar al usuario o establecimiento." })
+      return
+    }
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    const professional_id = formData.get('professionalId') as string
+    const amount = parseFloat(formData.get('amount') as string)
+    const reason = formData.get('reason') as string
+
+    if (!professional_id || !amount) {
+        toast({ variant: "destructive", title: "Datos incompletos", description: "Debes seleccionar un profesional y un monto." })
+        setIsSubmitting(false)
+        return
+    }
+
+    const { data: newVoucher, error } = await supabase
+      .from('vouchers')
+      .insert({
+        establishment_id: establishmentId,
+        professional_id,
+        amount,
+        reason,
+        status: 'approved', // Created directly as approved
+        processed_by: userId,
+        processed_at: new Date().toISOString(),
+      })
+      .select()
+      .single()
+
+    if (error) {
+      toast({ variant: "destructive", title: "Error al crear vale", description: error.message })
+    } else {
+      toast({
+        title: "Vale Creado y Aprobado",
+        description: "Se ha registrado un nuevo vale.",
+      })
+      setVouchers(prev => [newVoucher as Voucher, ...prev])
+      formRef.current?.reset()
+    }
+    setIsSubmitting(false)
+  }
+
+  const updateVoucherStatus = async (voucherId: string, status: 'approved' | 'rejected') => {
+    if (!userId) return
+
+    // Optimistic update
+    const originalVouchers = vouchers
+    const updatedVouchers = vouchers.map(v => 
+        v.id === voucherId 
+        ? { ...v, status, processed_by: userId, processed_at: new Date().toISOString() } 
+        : v
+    )
+    setVouchers(updatedVouchers)
+
+    const { error } = await supabase
+      .from('vouchers')
+      .update({
+        status,
+        processed_by: userId,
+        processed_at: new Date().toISOString(),
+      })
+      .eq('id', voucherId)
+    
+    if (error) {
+      setVouchers(originalVouchers) // Revert on error
+      toast({ variant: "destructive", title: `Error al ${status === 'approved' ? 'aprobar' : 'rechazar'}`, description: error.message })
+    } else {
+      toast({ title: `Vale ${status === 'approved' ? 'Aprobado' : 'Rechazado'}` })
+    }
   }
 
   const handleApprove = (voucherId: string) => {
-    setVouchers(vouchers.map(v => v.id === voucherId ? { ...v, status: 'approved', processedBy: 'Ana Lopez' } : v))
-    toast({
-        title: "Vale Aprobado",
-        description: "El vale ha sido marcado como aprobado.",
-    })
+    updateVoucherStatus(voucherId, 'approved')
   }
   
   const handleReject = (voucherId: string) => {
-    setVouchers(vouchers.map(v => v.id === voucherId ? { ...v, status: 'rejected', processedBy: 'Ana Lopez' } : v))
-     toast({
-        variant: "destructive",
-        title: "Vale Rechazado",
-        description: "El vale ha sido marcado como rechazado.",
-    })
+    updateVoucherStatus(voucherId, 'rejected')
   }
   
+  const getProfessionalName = (professionalId: string) => {
+    const p = professionals.find(prof => prof.id === professionalId);
+    return p ? `${p.first_name} ${p.last_name}` : professionalId;
+  }
+
   const renderStatusBadge = (status: Voucher['status']) => {
     switch (status) {
       case 'approved':
@@ -98,30 +223,32 @@ export function AdminView() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateVoucher} className="space-y-6">
+            <form ref={formRef} onSubmit={handleCreateVoucher} className="space-y-6">
               <div className="space-y-2">
                 <Label>Profesional</Label>
-                <Select name="professionalId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un profesional" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {professionals.map(p => (
-                      <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                  <Select name="professionalId" required disabled={isSubmitting}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona un profesional" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {professionals.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">Monto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0" required />
+                <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="reason">Motivo (Opcional)</Label>
-                <Textarea name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." />
+                <Textarea name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
               </div>
-              <Button type="submit" className="w-full">
-                <PlusCircle className="mr-2 h-4 w-4" /> Crear y Aprobar Vale
+              <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
+                {isSubmitting ? "Creando..." : <><PlusCircle className="mr-2 h-4 w-4" /> Crear y Aprobar Vale</>}
               </Button>
             </form>
           </CardContent>
@@ -136,45 +263,56 @@ export function AdminView() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Profesional</TableHead>
-                  <TableHead>Motivo</TableHead>
-                  <TableHead>Estado</TableHead>
-                  <TableHead className="text-right">Monto</TableHead>
-                  <TableHead className="text-center">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {vouchers.map((voucher) => (
-                  <TableRow key={voucher.id}>
-                    <TableCell>{format(new Date(voucher.createdAt), "dd MMM, HH:mm", { locale: es })}</TableCell>
-                    <TableCell className="font-medium">{voucher.professionalName}</TableCell>
-                    <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
-                    <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
-                    <TableCell className="text-right font-bold">${formatNumber(voucher.amount)}</TableCell>
-                    <TableCell className="text-center">
-                      {voucher.status === 'pending' ? (
-                        <div className="flex gap-2 justify-center">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" onClick={() => handleApprove(voucher.id)}>
-                            <CheckCircle />
-                            <span className="sr-only">Aprobar</span>
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600" onClick={() => handleReject(voucher.id)}>
-                            <XCircle />
-                            <span className="sr-only">Rechazar</span>
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Procesado</span>
-                      )}
-                    </TableCell>
+            {isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            ) : vouchers.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Fecha</TableHead>
+                    <TableHead>Profesional</TableHead>
+                    <TableHead>Motivo</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead className="text-right">Monto</TableHead>
+                    <TableHead className="text-center">Acciones</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {vouchers.map((voucher) => (
+                    <TableRow key={voucher.id}>
+                      <TableCell>{format(new Date(voucher.created_at), "dd MMM, HH:mm", { locale: es })}</TableCell>
+                      <TableCell className="font-medium">{getProfessionalName(voucher.professional_id)}</TableCell>
+                      <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
+                      <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
+                      <TableCell className="text-right font-bold">${formatNumber(voucher.amount)}</TableCell>
+                      <TableCell className="text-center">
+                        {voucher.status === 'pending' ? (
+                          <div className="flex gap-2 justify-center">
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" onClick={() => handleApprove(voucher.id)}>
+                              <CheckCircle />
+                              <span className="sr-only">Aprobar</span>
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600" onClick={() => handleReject(voucher.id)}>
+                              <XCircle />
+                              <span className="sr-only">Rechazar</span>
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Procesado</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                    <p>No hay vales para mostrar.</p>
+                </div>
+            )}
           </CardContent>
         </Card>
       </div>
