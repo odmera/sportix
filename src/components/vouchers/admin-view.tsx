@@ -1,7 +1,8 @@
+
 "use client"
 
-import { useState, useMemo, useEffect, FormEvent, useRef } from "react"
-import { format } from "date-fns"
+import { useState, useEffect, FormEvent, useRef } from "react"
+import { format, startOfDay, endOfDay } from "date-fns"
 import { es } from "date-fns/locale"
 import {
   Card,
@@ -80,7 +81,7 @@ export function AdminView() {
       const currentEstablishmentId = teamUserData.establishment_id;
       setEstablishmentId(currentEstablishmentId)
 
-      // Fetch Professionals
+      // Fetch Professionals first
       const { data: professionalsData, error: professionalsError } = await supabase
         .from('team_members')
         .select('*')
@@ -94,15 +95,20 @@ export function AdminView() {
         setProfessionals(professionalsData as TeamMember[])
       }
 
-      // Fetch Vouchers
+      // Fetch Today's Vouchers
+      const todayStart = startOfDay(new Date()).toISOString()
+      const todayEnd = endOfDay(new Date()).toISOString()
+
       const { data: vouchersData, error: vouchersError } = await supabase
         .from('vouchers')
         .select('*')
         .eq('establishment_id', currentEstablishmentId)
+        .gte('created_at', todayStart)
+        .lte('created_at', todayEnd)
         .order('created_at', { ascending: false })
 
       if (vouchersError) {
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales." })
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales de hoy." })
       } else {
         setVouchers(vouchersData as Voucher[])
       }
@@ -153,7 +159,11 @@ export function AdminView() {
         title: "Vale Creado y Aprobado",
         description: "Se ha registrado un nuevo vale.",
       })
-      setVouchers(prev => [newVoucher as Voucher, ...prev])
+      // Add to the list only if it was created today (which it always should be)
+      const isToday = new Date(newVoucher.created_at).toDateString() === new Date().toDateString();
+      if (isToday) {
+        setVouchers(prev => [newVoucher as Voucher, ...prev])
+      }
       formRef.current?.reset()
     }
     setIsSubmitting(false)
@@ -197,6 +207,7 @@ export function AdminView() {
   }
   
   const getProfessionalName = (professionalId: string) => {
+    if (professionals.length === 0) return professionalId; // Return ID if professionals not loaded yet
     const p = professionals.find(prof => prof.id === professionalId);
     return p ? `${p.first_name} ${p.last_name}` : professionalId;
   }
@@ -257,9 +268,9 @@ export function AdminView() {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Historial de Vales</CardTitle>
+            <CardTitle className="font-headline">Vales de Hoy</CardTitle>
             <CardDescription>
-              Todos los vales solicitados y creados.
+              Vales solicitados y creados en el día de hoy.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -272,7 +283,7 @@ export function AdminView() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Fecha</TableHead>
+                    <TableHead>Hora</TableHead>
                     <TableHead>Profesional</TableHead>
                     <TableHead>Motivo</TableHead>
                     <TableHead>Estado</TableHead>
@@ -283,7 +294,7 @@ export function AdminView() {
                 <TableBody>
                   {vouchers.map((voucher) => (
                     <TableRow key={voucher.id}>
-                      <TableCell>{format(new Date(voucher.created_at), "dd MMM, HH:mm", { locale: es })}</TableCell>
+                      <TableCell>{format(new Date(voucher.created_at), "HH:mm", { locale: es })}</TableCell>
                       <TableCell className="font-medium">{getProfessionalName(voucher.professional_id)}</TableCell>
                       <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
                       <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
@@ -310,7 +321,7 @@ export function AdminView() {
               </Table>
             ) : (
                 <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No hay vales para mostrar.</p>
+                    <p>No hay vales registrados hoy.</p>
                 </div>
             )}
           </CardContent>
@@ -319,3 +330,5 @@ export function AdminView() {
     </div>
   );
 }
+
+    
