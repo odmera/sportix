@@ -29,6 +29,7 @@ export interface TeamMember {
   roleId?: string;
   member_function: 'PROFESIONAL_SERVICIOS' | 'PERSONAL_ADMINISTRATIVO';
   enabled: boolean;
+  user_id?: string;
 }
 
 export interface Sale {
@@ -43,11 +44,11 @@ export interface Sale {
 
 export interface Voucher {
   id: string;
-  professionalId: string;
-  professionalName: string;
+  professional_id: string;
+  professionalName?: string; // This might become redundant if we join tables
   amount: number;
   reason?: string;
   status: 'pending' | 'approved' | 'rejected';
-  processedBy?: string; // Name of admin/cashier
-  createdAt: string; // ISO String
+  processed_by?: string; // User ID of admin/cashier
+  created_at: string; // ISO String
 }

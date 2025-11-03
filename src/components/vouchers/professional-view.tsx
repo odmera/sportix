@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import {
@@ -25,23 +25,122 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Clock } from "lucide-react"
 
-import { initialVouchers } from "@/lib/placeholder-data"
 import { useToast } from "@/hooks/use-toast"
 import { formatNumber } from "@/lib/utils"
-import type { Voucher } from "@/lib/types"
+import type { Voucher, TeamMember } from "@/lib/types"
+import { createClient } from "@/lib/supabase/client"
+import { Skeleton } from "../ui/skeleton"
 
 export function ProfessionalView() {
   const { toast } = useToast()
-  // In a real app, '2' would be the logged-in professional's ID.
-  const myVouchers = initialVouchers.filter(v => v.professionalId === '2');
+  const supabase = createClient()
+  const formRef = useRef<HTMLFormElement>(null)
 
-  const handleRequestVoucher = (e: React.FormEvent<HTMLFormElement>) => {
+  const [myVouchers, setMyVouchers] = useState<Voucher[]>([])
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null)
+  const [professionalId, setProfessionalId] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      setIsLoading(true)
+      const { data: { user } } = await supabase.auth.getUser()
+
+      if (!user) {
+        toast({ variant: "destructive", title: "Error de autenticación", description: "No se pudo identificar al usuario." })
+        setIsLoading(false)
+        return
+      }
+
+      // 1. Get establishment_id from team_users
+      const { data: teamUserData, error: teamUserError } = await supabase
+        .from('team_users')
+        .select('establishment_id')
+        .eq('id', user.id)
+        .single()
+      
+      if (teamUserError || !teamUserData) {
+        toast({ variant: "destructive", title: "Error de datos", description: "No se encontró la configuración de tu establecimiento." })
+        setIsLoading(false)
+        return
+      }
+      setEstablishmentId(teamUserData.establishment_id)
+      
+      // 2. Get professional_id from team_members
+      const { data: teamMemberData, error: teamMemberError } = await supabase
+        .from('team_members')
+        .select('id')
+        .eq('user_id', user.id)
+        .single()
+
+      if (teamMemberError || !teamMemberData) {
+        toast({ variant: "destructive", title: "Error de perfil", description: "No se encontró tu perfil de profesional." })
+        setIsLoading(false)
+        return
+      }
+      setProfessionalId(teamMemberData.id)
+
+      // 3. Fetch existing vouchers for this professional
+      const { data: vouchersData, error: vouchersError } = await supabase
+        .from('vouchers')
+        .select('*')
+        .eq('professional_id', teamMemberData.id)
+        .order('created_at', { ascending: false })
+
+      if (vouchersError) {
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar tus vales anteriores." })
+      } else {
+        setMyVouchers(vouchersData as Voucher[])
+      }
+
+      setIsLoading(false)
+    }
+
+    fetchUserData()
+  }, [supabase, toast])
+
+
+  const handleRequestVoucher = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    toast({
-      title: "Solicitud Enviada (Demo)",
-      description: "Tu solicitud de vale ha sido enviada para aprobación.",
-    })
-     // In a real app, you would create a new voucher with 'pending' status here.
+    if (!professionalId || !establishmentId) {
+      toast({ variant: "destructive", title: "Error", description: "No se ha podido verificar tu información. Recarga la página." })
+      return
+    }
+
+    setIsSubmitting(true)
+    const formData = new FormData(e.currentTarget)
+    const amount = parseFloat(formData.get('amount') as string)
+    const reason = formData.get('reason') as string
+
+    const { data: newVoucher, error } = await supabase
+      .from('vouchers')
+      .insert({
+        establishment_id: establishmentId,
+        professional_id: professionalId,
+        amount,
+        reason,
+        status: 'pending',
+      })
+      .select()
+      .single()
+
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Error al enviar la solicitud",
+        description: error.message,
+      })
+    } else {
+      toast({
+        title: "Solicitud Enviada",
+        description: "Tu solicitud de vale ha sido enviada para aprobación.",
+      })
+      // Add new voucher to the top of the list
+      setMyVouchers(prev => [newVoucher as Voucher, ...prev])
+      formRef.current?.reset()
+    }
+    setIsSubmitting(false)
   }
 
   const renderStatusBadge = (status: Voucher['status']) => {
@@ -66,17 +165,17 @@ export function ProfessionalView() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={handleRequestVoucher} className="space-y-6">
+                <form ref={formRef} onSubmit={handleRequestVoucher} className="space-y-6">
                 <div className="space-y-2">
                     <Label htmlFor="amount-req">Monto ($)</Label>
-                    <Input name="amount" id="amount-req" type="number" placeholder="Ej: 20000" required />
+                    <Input name="amount" id="amount-req" type="number" step="0.01" placeholder="Ej: 20000" required disabled={isSubmitting} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="reason-req">Motivo (Opcional)</Label>
-                    <Textarea name="reason" id="reason-req" placeholder="Ej: Almuerzo, transporte..." />
+                    <Textarea name="reason" id="reason-req" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
                 </div>
-                <Button type="submit" className="w-full">
-                    <Clock className="mr-2 h-4 w-4" /> Enviar Solicitud
+                <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
+                    {isSubmitting ? 'Enviando...' : (<><Clock className="mr-2 h-4 w-4" /> Enviar Solicitud</>)}
                 </Button>
                 </form>
             </CardContent>
@@ -91,7 +190,12 @@ export function ProfessionalView() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-              {myVouchers.length > 0 ? (
+              {isLoading ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
+                </div>
+              ) : myVouchers.length > 0 ? (
                 <Table>
                   <TableHeader>
                       <TableRow>
@@ -104,7 +208,7 @@ export function ProfessionalView() {
                   <TableBody>
                       {myVouchers.map((voucher) => (
                       <TableRow key={voucher.id}>
-                          <TableCell>{format(new Date(voucher.createdAt), "dd MMM, HH:mm", { locale: es })}</TableCell>
+                          <TableCell>{format(new Date(voucher.created_at), "dd MMM, HH:mm", { locale: es })}</TableCell>
                           <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
                           <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
                           <TableCell className="text-right font-bold">${formatNumber(voucher.amount)}</TableCell>
