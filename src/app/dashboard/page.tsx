@@ -4,21 +4,12 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
 import ProfessionalDashboard from '@/components/dashboards/professional-dashboard';
+import { useUserRole } from '@/contexts/user-role-context';
 
-interface DashboardPageProps {
-  userRole: 'admin' | 'professional' | null;
-}
 
-export default function DashboardPage({ userRole }: DashboardPageProps) {
+export default function DashboardPage() {
+  const { userRole } = useUserRole();
   
-  if (userRole === 'admin') {
-    return <AdminDashboard />;
-  }
-
-  if (userRole === 'professional') {
-    return <ProfessionalDashboard />;
-  }
-
   // Render loading state if userRole is not determined yet
   if (userRole === null) {
       return (
@@ -35,6 +26,14 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
             </div>
         </div>
     );
+  }
+
+  if (userRole === 'admin') {
+    return <AdminDashboard />;
+  }
+
+  if (userRole === 'professional') {
+    return <ProfessionalDashboard />;
   }
 
   return (

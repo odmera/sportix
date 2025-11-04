@@ -39,6 +39,7 @@ import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
+import { UserRoleProvider, useUserRole } from '@/contexts/user-role-context'
 
 
 interface MenuItem {
@@ -62,7 +63,7 @@ const iconMap: { [key: string]: React.ElementType } = {
 };
 
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
@@ -71,7 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
-  const [userRole, setUserRole] = React.useState<'admin' | 'professional' | null>(null);
+  const { setUserRole } = useUserRole();
   const [isLoading, setIsLoading] = React.useState(true);
 
 
@@ -113,34 +114,33 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         if (memberError || !memberData) {
           console.error("Error fetching user's member data:", memberError);
-          toast({ variant: "destructive", title: "Error de permisos", description: "No se encontró tu perfil de miembro. Contacta al administrador." });
-          setIsLoading(false);
-          return;
-        }
-        
-        const roleInfo = memberData.team_users?.[0]?.roles;
-        const memberFunction = memberData.member_function;
-
-        if (memberFunction === 'PERSONAL_ADMINISTRATIVO') {
-          finalRole = 'admin';
-        } else if (memberFunction === 'PROFESIONAL_SERVICIOS') {
-          finalRole = 'professional';
-        }
-
-        if (roleInfo?.id) {
-          finalRoleName = roleInfo.name;
-          const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-            p_role_id: roleInfo.id
-          });
-          if (permissionError) {
-            console.error("Error fetching permissions:", permissionError);
-            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
-          } else {
-            finalPermissions = permissionData;
+          // Don't show toast for this, as it might just mean the user has no role yet.
+          finalRole = null;
+        } else {
+          const roleInfo = memberData.team_users?.[0]?.roles;
+          const memberFunction = memberData.member_function;
+  
+          if (memberFunction === 'PERSONAL_ADMINISTRATIVO') {
+            finalRole = 'admin';
+          } else if (memberFunction === 'PROFESIONAL_SERVICIOS') {
+            finalRole = 'professional';
+          }
+  
+          if (roleInfo?.id) {
+            finalRoleName = roleInfo.name;
+            const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
+              p_role_id: roleInfo.id
+            });
+            if (permissionError) {
+              console.error("Error fetching permissions:", permissionError);
+              toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
+            } else {
+              finalPermissions = permissionData;
+            }
           }
         }
       }
-
+      
       setUserRole(finalRole);
       setRoleName(finalRoleName);
 
@@ -156,7 +156,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
 
     fetchUserAndPermissions();
-  }, [router, supabase, toast]);
+  }, [router, supabase, toast, setUserRole]);
 
 
   const handleLogout = async () => {
@@ -173,15 +173,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
   
   if (!user) {
+    // This case is typically handled by the redirect, but it's a good failsafe.
     return null;
   }
-  
-  const childrenWithProps = React.Children.map(children, child => {
-    if (React.isValidElement(child)) {
-        return React.cloneElement(child, { userRole } as any);
-    }
-    return child;
-  });
 
   return (
     <SidebarProvider>
@@ -250,8 +244,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {menuItems.find((item) => pathname.startsWith(item.href))?.label}
           </h1>
         </header>
-        <main className="flex-1 p-4 sm:p-6">{childrenWithProps}</main>
+        <main className="flex-1 p-4 sm:p-6">{children}</main>
       </SidebarInset>
     </SidebarProvider>
+  )
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <UserRoleProvider>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </UserRoleProvider>
   )
 }
