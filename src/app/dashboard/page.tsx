@@ -293,23 +293,29 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
-              {financials.map((prof) => (
-                <div key={prof.id} className="flex items-center">
-                  <Avatar className="h-9 w-9">
-                    <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
-                    <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div className="ml-4 space-y-1">
-                    <p className="text-sm font-medium leading-none">{prof.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                        <span className="text-green-600">${formatNumber(prof.sales)}</span> Ventas / <span className="text-destructive">${formatNumber(prof.vouchers)}</span> Vales
-                    </p>
-                  </div>
-                  <div className="ml-auto font-medium font-headline text-green-700">${formatNumber(prof.net)}</div>
+             {financials.length > 0 ? (
+                <div className="space-y-6">
+                {financials.map((prof) => (
+                    <div key={prof.id} className="flex items-center">
+                    <Avatar className="h-9 w-9">
+                        <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
+                        <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="ml-4 space-y-1">
+                        <p className="text-sm font-medium leading-none">{prof.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                            <span className="text-green-600">${formatNumber(prof.sales)}</span> Ventas / <span className="text-destructive">${formatNumber(prof.vouchers)}</span> Vales
+                        </p>
+                    </div>
+                    <div className="ml-auto font-medium font-headline text-green-700">${formatNumber(prof.net)}</div>
+                    </div>
+                ))}
                 </div>
-              ))}
-            </div>
+            ) : (
+                <div className="flex items-center justify-center h-full">
+                    <p className="text-sm text-muted-foreground">No hay datos financieros para mostrar hoy.</p>
+                </div>
+            )}
           </CardContent>
         </Card>
       </div>
