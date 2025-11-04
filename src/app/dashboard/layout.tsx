@@ -113,8 +113,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         if (memberError || !memberData) {
           console.error("Error fetching user's member data:", memberError);
-          // If the user does not have a member profile, they can't access the dashboard.
-          // This can happen if a user is created in auth but not as a team_member.
           toast({ variant: "destructive", title: "Error de permisos", description: "No se encontró tu perfil de miembro. Contacta al administrador." });
           setIsLoading(false);
           return;
@@ -146,41 +144,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setUserRole(finalRole);
       setRoleName(finalRoleName);
 
-      // Build the menu from the final permissions list
       let dynamicMenuItems = finalPermissions.map((p: any) => ({
           href: p.path,
           label: p.label,
           icon: iconMap[p.icon] || LayoutDashboard,
       }));
       
-      // Manual addition for now - this should be permission driven later
-      const valeRequestItem = { href: '/dashboard/solicitar-vale', label: 'Solicitar Vale', icon: HandCoins };
-      const valeManageItem = { href: '/dashboard/gestionar-vales', label: 'Gestionar Vales', icon: ClipboardCheck };
-
-      const itemsWithVale = [...dynamicMenuItems];
-      if (finalRole === 'admin' || isSuperAdmin) {
-        // Find settings and insert before it
-        const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
-        if (settingsIndex !== -1) {
-          itemsWithVale.splice(settingsIndex, 0, valeManageItem);
-        } else {
-          itemsWithVale.push(valeManageItem);
-        }
-      }
-      if (finalRole === 'professional') {
-        const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
-         if (settingsIndex !== -1) {
-          itemsWithVale.splice(settingsIndex, 0, valeRequestItem);
-        } else {
-          itemsWithVale.push(valeRequestItem);
-        }
-      }
-      
-      setMenuItems(itemsWithVale.filter(item => {
-        if(item.href === '/dashboard/solicitar-vale') return finalRole === 'professional';
-        if(item.href === '/dashboard/gestionar-vales') return finalRole === 'admin' || isSuperAdmin;
-        return true;
-      }));
+      setMenuItems(dynamicMenuItems);
 
       setIsLoading(false);
     };
@@ -203,7 +173,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
   
   if (!user) {
-    // This can happen briefly while redirecting.
     return null;
   }
   
