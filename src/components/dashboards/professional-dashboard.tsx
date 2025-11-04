@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { Banknote } from 'lucide-react'
+import { Banknote, Scissors, Star, Award } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -25,6 +25,7 @@ import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { startOfDay, endOfDay } from 'date-fns';
+import { ComingSoonOverlay } from '../coming-soon-overlay';
 
 export default function ProfessionalDashboard() {
   const supabase = createClient();
@@ -80,6 +81,7 @@ export default function ProfessionalDashboard() {
                 <Skeleton className="h-28" />
             </div>
             <Skeleton className="h-80" />
+            <Skeleton className="h-60" />
         </div>
     )
   }
@@ -115,34 +117,76 @@ export default function ProfessionalDashboard() {
               </CardContent>
           </Card>
       </div>
+
+       <Card>
+        <CardHeader>
+          <CardTitle className="font-headline">Mis Estadísticas del Mes</CardTitle>
+          <CardDescription>Un resumen de tu rendimiento en lo que va del mes (Datos de ejemplo).</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-3">
+            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Scissors className="h-6 w-6" />
+                </div>
+                <div>
+                    <p className="text-sm text-muted-foreground">Servicios Este Mes</p>
+                    <p className="text-2xl font-bold font-headline">45</p>
+                </div>
+            </div>
+            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground">
+                    <Star className="h-6 w-6 text-amber-500" />
+                </div>
+                <div>
+                    <p className="text-sm text-muted-foreground">Servicio Más Popular</p>
+                    <p className="text-lg font-semibold font-headline">Corte y Barba</p>
+                </div>
+            </div>
+            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+                    <Award className="h-6 w-6" />
+                </div>
+                <div>
+                    <p className="text-sm text-muted-foreground">Día Más Productivo</p>
+                    <p className="text-lg font-semibold font-headline">Viernes</p>
+                </div>
+            </div>
+        </CardContent>
+       </Card>
+
        <Card>
         <CardHeader>
           <CardTitle className="font-headline">Próximas Citas</CardTitle>
           <CardDescription>Tus siguientes citas programadas para hoy.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Cliente</TableHead>
-                <TableHead>Hora</TableHead>
-                <TableHead>Servicio</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {appointments.slice(0, 4).map((appointment) => (
-                <TableRow key={appointment.id}>
-                  <TableCell className="font-medium">{appointment.client}</TableCell>
-                  <TableCell>{appointment.time}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{appointment.service}</Badge>
-                  </TableCell>
+        <CardContent className="relative">
+          <div className="blur-sm opacity-40">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Cliente</TableHead>
+                  <TableHead>Hora</TableHead>
+                  <TableHead>Servicio</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {appointments.slice(0, 4).map((appointment) => (
+                  <TableRow key={appointment.id}>
+                    <TableCell className="font-medium">{appointment.client}</TableCell>
+                    <TableCell>{appointment.time}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{appointment.service}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ComingSoonOverlay />
         </CardContent>
       </Card>
     </div>
   )
 }
+
+    
