@@ -11,8 +11,17 @@ interface DashboardPageProps {
 
 export default function DashboardPage({ userRole }: DashboardPageProps) {
   
-  if (!userRole) {
-    return (
+  if (userRole === 'admin') {
+    return <AdminDashboard />;
+  }
+
+  if (userRole === 'professional') {
+    return <ProfessionalDashboard />;
+  }
+
+  // Render loading state if userRole is not determined yet
+  if (userRole === null) {
+      return (
         <div className="grid gap-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <Skeleton className="h-28" />
@@ -25,15 +34,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                 <Skeleton className="h-80" />
             </div>
         </div>
-    )
-  }
-  
-  if (userRole === 'admin') {
-    return <AdminDashboard />;
-  }
-
-  if (userRole === 'professional') {
-    return <ProfessionalDashboard />;
+    );
   }
 
   return (
