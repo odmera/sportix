@@ -89,11 +89,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         
         if (isSuperAdmin) {
             setUserRole('admin');
+            setRoleName('Super Admin');
         }
 
         // Special case for Super Admin
         if (isSuperAdmin) {
-          setRoleName('Super Admin');
           const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
           if (error) {
             console.error("Error fetching all permissions for admin:", error);
@@ -103,27 +103,49 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           }
         } else {
           // Logic for regular users
-          const { data: roleData, error: roleError } = await supabase.rpc('get_user_role')
-           .single();
+          const { data: memberData, error: memberError } = await supabase
+            .from('team_members')
+            .select(`
+              member_function,
+              team_users (
+                roles (
+                  name,
+                  id
+                )
+              )
+            `)
+            .eq('user_id', authUser.id)
+            .single();
 
-          if (roleError || !roleData || !roleData.role_id) {
-            console.error("Error fetching user role:", roleError);
-            toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
-            setIsLoading(false);
-            return;
+          if (memberError || !memberData) {
+              console.error("Error fetching user's member data:", memberError);
+              toast({ variant: "destructive", title: "Error de permisos", description: "No se encontró tu perfil de miembro. Contacta al administrador." });
+              setIsLoading(false);
+              return;
+          }
+
+          const roleInfo = memberData.team_users[0]?.roles;
+          const memberFunction = memberData.member_function;
+          
+          if (!roleInfo?.id) {
+              toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
+              setIsLoading(false);
+              return;
           }
           
-          setRoleName(roleData.role_name);
-          // Set userRole for conditional rendering
-          if (roleData.role_name === 'Administrador') {
+          setRoleName(roleInfo.name);
+
+          // Set userRole for conditional rendering based on member_function
+          if (memberFunction === 'PERSONAL_ADMINISTRATIVO') {
               setUserRole('admin');
-          } else {
+          } else if (memberFunction === 'PROFESIONAL_SERVICIOS') {
               setUserRole('professional');
+          } else {
+              setUserRole(null); // Or a default role
           }
 
-
           const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-            p_role_id: roleData.role_id
+            p_role_id: roleInfo.id
           }); 
 
           if (permissionError) {
