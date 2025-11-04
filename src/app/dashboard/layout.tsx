@@ -73,8 +73,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
-  const { userRole, setUserRole } = useUserRole();
+  const { setUserRole } = useUserRole();
   const [isLoading, setIsLoading] = React.useState(true);
+  const [establishmentName, setEstablishmentName] = React.useState('Barbería Suite');
+  const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
 
 
   React.useEffect(() => {
@@ -106,7 +108,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           finalPermissions = data;
         }
       } else {
-        // Step 1: Get user data from public.team_users to find role and establishment
         const { data: teamUserData, error: teamUserError } = await supabase
           .from('team_users')
           .select('role_id, establishment_id')
@@ -115,13 +116,22 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
         if (teamUserError || !teamUserData) {
           console.error("Error fetching user's role/establishment data:", teamUserError);
-          // This user is authenticated but not configured in the system.
           finalRole = null; 
         } else {
-            const { role_id } = teamUserData;
+            const { role_id, establishment_id } = teamUserData;
+            
+            const { data: establishmentData, error: establishmentError } = await supabase
+                .from('establishments')
+                .select('name, logo_url')
+                .eq('id', establishment_id)
+                .single();
+
+            if (establishmentData) {
+                setEstablishmentName(establishmentData.name);
+                setEstablishmentLogo(establishmentData.logo_url);
+            }
 
             if (role_id) {
-                // Step 2: Get role name
                 const { data: roleInfo, error: roleError } = await supabase
                     .from('roles')
                     .select('name')
@@ -129,7 +139,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                     .single();
                 if(roleInfo) finalRoleName = roleInfo.name;
 
-                // Step 3: Get permissions for that role
                 const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
                     p_role_id: role_id
                 });
@@ -138,13 +147,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                     console.error("Error fetching permissions for role:", permissionError);
                 } else {
                     finalPermissions = permissionData;
-                    // Step 4: Determine 'admin' or 'professional' based on permissions
-                    // A simple check: if they can see the 'profesionales' page, they are an admin.
                     const isAdmin = finalPermissions.some(p => p.path === '/dashboard/profesionales');
                     finalRole = isAdmin ? 'admin' : 'professional';
                 }
             } else {
-                finalRole = null; // No role assigned
+                finalRole = null;
             }
         }
       }
@@ -181,7 +188,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
   
   if (!user) {
-    // This case is typically handled by the redirect, but it's a good failsafe.
     return null;
   }
 
@@ -194,10 +200,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       >
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Logo className="h-6 w-6" />
-            </div>
-            <span className="text-lg font-semibold font-headline">Barbería Suite</span>
+             <Avatar className="h-10 w-10">
+                <AvatarImage src={establishmentLogo || undefined} alt={establishmentName} />
+                <AvatarFallback>
+                    {establishmentName?.split(' ').map(n => n[0]).join('').substring(0, 2) || <Logo className="h-6 w-6" />}
+                </AvatarFallback>
+            </Avatar>
+            <span className="text-lg font-semibold font-headline truncate">{establishmentName}</span>
           </div>
         </SidebarHeader>
 
@@ -265,5 +274,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserRoleProvider>
   )
 }
-
-    
