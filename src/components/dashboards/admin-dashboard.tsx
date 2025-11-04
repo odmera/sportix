@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { Banknote, Calendar, Scissors, Users } from 'lucide-react'
+import { Banknote, Calendar, Scissors, Users, Award, Star } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -190,6 +190,42 @@ export default function AdminDashboard() {
           </CardContent>
           </Card>
       </div>
+
+       <Card>
+        <CardHeader>
+          <CardTitle className="font-headline">Estadísticas del Mes</CardTitle>
+          <CardDescription>Un resumen del rendimiento del negocio en lo que va del mes (Datos de ejemplo).</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-3">
+            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Scissors className="h-6 w-6" />
+                </div>
+                <div>
+                    <p className="text-sm text-muted-foreground">Servicios Totales (Mes)</p>
+                    <p className="text-2xl font-bold font-headline">213</p>
+                </div>
+            </div>
+            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground">
+                    <Star className="h-6 w-6 text-amber-500" />
+                </div>
+                <div>
+                    <p className="text-sm text-muted-foreground">Servicio Más Rentable</p>
+                    <p className="text-lg font-semibold font-headline">Corte y Barba</p>
+                </div>
+            </div>
+            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+                    <Award className="h-6 w-6" />
+                </div>
+                <div>
+                    <p className="text-sm text-muted-foreground">Día de Mayor Ingreso</p>
+                    <p className="text-lg font-semibold font-headline">Sábado</p>
+                </div>
+            </div>
+        </CardContent>
+       </Card>
 
       <div className="grid grid-cols-1 gap-6">
           <Card>
