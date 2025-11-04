@@ -69,6 +69,11 @@ export default function AdminDashboard() {
         const currentEstablishmentId = teamUserData.establishment_id;
         setEstablishmentId(currentEstablishmentId);
         
+        if (!currentEstablishmentId) {
+          setIsLoading(false);
+          return;
+        }
+        
         const todayStart = startOfDay(new Date()).toISOString();
         const todayEnd = endOfDay(new Date()).toISOString();
 
@@ -82,9 +87,10 @@ export default function AdminDashboard() {
             const total = sales.reduce((acc, sale) => acc + sale.amount, 0);
             setTotalSales(total);
             setTotalAppointments(sales.length);
-            setActiveProfessionals(members.length);
+            setActiveProfessionals(members.filter(m => m.member_function === 'PROFESIONAL_SERVICIOS').length);
 
             const financialsByProfessional = members
+                .filter(m => m.member_function === 'PROFESIONAL_SERVICIOS')
                 .map(member => {
                     const memberSales = sales.filter(s => s.professional_id === member.id).reduce((acc, s) => acc + s.amount, 0);
                     const memberVouchers = vouchers.filter(v => v.professional_id === member.id).reduce((acc, v) => acc + v.amount, 0);
@@ -133,7 +139,7 @@ export default function AdminDashboard() {
             <Banknote className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-            <div className="text-2xl font-bold font-headline">${totalSales.toFixed(2)}</div>
+            <div className="text-2xl font-bold font-headline">${formatNumber(totalSales)}</div>
             <p className="text-xs text-muted-foreground">Total de hoy</p>
         </CardContent>
         </Card>
@@ -293,4 +299,3 @@ export default function AdminDashboard() {
     </div>
   )
 }
-

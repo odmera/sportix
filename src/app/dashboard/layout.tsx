@@ -45,7 +45,6 @@ interface MenuItem {
   href: string;
   label: string;
   icon: React.ElementType;
-  adminOnly?: boolean;
 }
 
 const iconMap: { [key: string]: React.ElementType } = {
@@ -81,73 +80,58 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setIsLoading(true);
       const { data: { user: authUser } } = await supabase.auth.getUser();
       
-      if (authUser) {
-        setUser(authUser);
+      if (!authUser) {
+        router.push('/');
+        setIsLoading(false);
+        return;
+      }
+      
+      setUser(authUser);
 
-        let finalPermissions: any[] = [];
-        let isSuperAdmin = authUser.email === 'odmera77@hotmail.com';
+      let finalPermissions: any[] = [];
+      let finalRole: 'admin' | 'professional' | null = null;
+      let finalRoleName: string = 'Usuario';
+      
+      const isSuperAdmin = authUser.email === 'odmera77@hotmail.com';
+
+      if (isSuperAdmin) {
+        finalRole = 'admin';
+        finalRoleName = 'Super Admin';
+        const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
+        if (error) {
+          console.error("Error fetching all permissions for admin:", error);
+          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
+        } else {
+          finalPermissions = data;
+        }
+      } else {
+        const { data: memberData, error: memberError } = await supabase
+          .from('team_members')
+          .select('member_function, team_users(roles(id, name))')
+          .eq('user_id', authUser.id)
+          .single();
+
+        if (memberError || !memberData) {
+          console.error("Error fetching user's member data:", memberError);
+          toast({ variant: "destructive", title: "Error de permisos", description: "No se encontró tu perfil de miembro. Contacta al administrador." });
+          setIsLoading(false);
+          return;
+        }
         
-        if (isSuperAdmin) {
-            setUserRole('admin');
-            setRoleName('Super Admin');
+        const roleInfo = memberData.team_users?.[0]?.roles;
+        const memberFunction = memberData.member_function;
+
+        if (memberFunction === 'PERSONAL_ADMINISTRATIVO') {
+          finalRole = 'admin';
+        } else if (memberFunction === 'PROFESIONAL_SERVICIOS') {
+          finalRole = 'professional';
         }
 
-        // Special case for Super Admin
-        if (isSuperAdmin) {
-          const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
-          if (error) {
-            console.error("Error fetching all permissions for admin:", error);
-            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
-          } else {
-            finalPermissions = data;
-          }
-        } else {
-          // Logic for regular users
-          const { data: memberData, error: memberError } = await supabase
-            .from('team_members')
-            .select(`
-              member_function,
-              team_users (
-                roles (
-                  name,
-                  id
-                )
-              )
-            `)
-            .eq('user_id', authUser.id)
-            .single();
-
-          if (memberError || !memberData) {
-              console.error("Error fetching user's member data:", memberError);
-              toast({ variant: "destructive", title: "Error de permisos", description: "No se encontró tu perfil de miembro. Contacta al administrador." });
-              setIsLoading(false);
-              return;
-          }
-
-          const roleInfo = memberData.team_users[0]?.roles;
-          const memberFunction = memberData.member_function;
-          
-          if (!roleInfo?.id) {
-              toast({ variant: "destructive", title: "Error de permisos", description: "No tienes un rol asignado. Contacta al administrador." });
-              setIsLoading(false);
-              return;
-          }
-          
-          setRoleName(roleInfo.name);
-
-          // Set userRole for conditional rendering based on member_function
-          if (memberFunction === 'PERSONAL_ADMINISTRATIVO') {
-              setUserRole('admin');
-          } else if (memberFunction === 'PROFESIONAL_SERVICIOS') {
-              setUserRole('professional');
-          } else {
-              setUserRole(null); // Or a default role
-          }
-
+        if (roleInfo?.id) {
+          finalRoleName = roleInfo.name;
           const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
             p_role_id: roleInfo.id
-          }); 
-
+          });
           if (permissionError) {
             console.error("Error fetching permissions:", permissionError);
             toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
@@ -155,42 +139,47 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             finalPermissions = permissionData;
           }
         }
-
-        // Build the menu from the final permissions list
-        let dynamicMenuItems = finalPermissions.map((p: any) => ({
-            href: p.path,
-            label: p.label,
-            icon: iconMap[p.icon] || LayoutDashboard,
-        }));
-        
-        // Manual addition for now
-        const valeRequestItem = {
-          href: '/dashboard/solicitar-vale',
-          label: 'Solicitar Vale',
-          icon: HandCoins,
-        };
-        const valeManageItem = {
-          href: '/dashboard/gestionar-vales',
-          label: 'Gestionar Vales',
-          icon: ClipboardCheck,
-        };
-
-        const itemsWithVale = [...dynamicMenuItems];
-        const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
-        
-        // Insert vale items before settings, or at the end if settings not found
-        if (settingsIndex !== -1) {
-          itemsWithVale.splice(settingsIndex, 0, valeRequestItem, valeManageItem);
-        } else {
-          itemsWithVale.push(valeRequestItem, valeManageItem);
-        }
-        
-        setMenuItems(itemsWithVale);
-
-
-      } else {
-        router.push('/');
       }
+
+      setUserRole(finalRole);
+      setRoleName(finalRoleName);
+
+      // Build the menu from the final permissions list
+      let dynamicMenuItems = finalPermissions.map((p: any) => ({
+          href: p.path,
+          label: p.label,
+          icon: iconMap[p.icon] || LayoutDashboard,
+      }));
+      
+      // Manual addition for now - this should be permission driven later
+      const valeRequestItem = { href: '/dashboard/solicitar-vale', label: 'Solicitar Vale', icon: HandCoins };
+      const valeManageItem = { href: '/dashboard/gestionar-vales', label: 'Gestionar Vales', icon: ClipboardCheck };
+
+      const itemsWithVale = [...dynamicMenuItems];
+      if (finalRole === 'admin' || isSuperAdmin) {
+        // Find settings and insert before it
+        const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
+        if (settingsIndex !== -1) {
+          itemsWithVale.splice(settingsIndex, 0, valeManageItem);
+        } else {
+          itemsWithVale.push(valeManageItem);
+        }
+      }
+      if (finalRole === 'professional') {
+        const settingsIndex = itemsWithVale.findIndex(item => item.href === '/dashboard/configuracion');
+         if (settingsIndex !== -1) {
+          itemsWithVale.splice(settingsIndex, 0, valeRequestItem);
+        } else {
+          itemsWithVale.push(valeRequestItem);
+        }
+      }
+      
+      setMenuItems(itemsWithVale.filter(item => {
+        if(item.href === '/dashboard/solicitar-vale') return finalRole === 'professional';
+        if(item.href === '/dashboard/gestionar-vales') return finalRole === 'admin' || isSuperAdmin;
+        return true;
+      }));
+
       setIsLoading(false);
     };
 
@@ -216,14 +205,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return null;
   }
   
-  // Clone children and pass userRole as a prop
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-      // Check if the child is the DashboardPage specifically to pass props
-      // This is a bit of a hack, a more robust solution would use React Context
-      // if (child.type.name === 'DashboardPage') {
         return React.cloneElement(child, { userRole } as any);
-      // }
     }
     return child;
   });
