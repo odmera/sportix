@@ -216,10 +216,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       >
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-             <Avatar className="h-10 w-10">
+             <Avatar className="h-14 w-14">
                 <AvatarImage src={establishmentLogo || undefined} alt={establishmentName} />
                 <AvatarFallback>
-                    {establishmentName?.split(' ').map(n => n[0]).join('').substring(0, 2) || <Logo className="h-6 w-6" />}
+                    {establishmentName?.split(' ').map(n => n[0]).join('').substring(0, 2) || <Logo className="h-8 w-8" />}
                 </AvatarFallback>
             </Avatar>
             <span className="text-lg font-semibold font-headline truncate">{establishmentName}</span>
