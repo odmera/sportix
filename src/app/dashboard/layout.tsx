@@ -75,104 +75,115 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { setUserRole } = useUserRole();
   const [isLoading, setIsLoading] = React.useState(true);
+  const [establishmentId, setEstablishmentId] = React.useState<string | null>(null);
   const [establishmentName, setEstablishmentName] = React.useState('Lixpres');
   const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
 
 
-  React.useEffect(() => {
-    const fetchUserAndPermissions = async () => {
+   React.useEffect(() => {
+    const fetchUserAndEstablishment = async () => {
       setIsLoading(true);
       const { data: { user: authUser } } = await supabase.auth.getUser();
-      
+
       if (!authUser) {
         router.push('/');
-        setIsLoading(false);
         return;
       }
-      
       setUser(authUser);
-
-      let finalPermissions: any[] = [];
-      let finalRole: 'admin' | 'professional' | null = null;
-      let finalRoleName: string = 'Usuario';
       
-      const isSuperAdmin = authUser.email === 'odmera77@hotmail.com';
+      if (authUser.email === 'odmera77@hotmail.com') {
+         setUserRole('admin');
+         setRoleName('Super Admin');
+         // For super admin, we might need a way to select an establishment
+         // For now, let's fetch all permissions and maybe the first establishment
+         const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
+         if (error) {
+            console.error("Error fetching all permissions for admin:", error);
+         } else {
+             setMenuItems(data.map((p: any) => ({
+                href: p.path,
+                label: p.label,
+                icon: iconMap[p.icon] || LayoutDashboard,
+            })));
+         }
+         setIsLoading(false);
+         return;
+      }
 
-      if (isSuperAdmin) {
-        finalRole = 'admin';
-        finalRoleName = 'Super Admin';
-        const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
-        if (error) {
-          console.error("Error fetching all permissions for admin:", error);
+      const { data: teamUserData, error: teamUserError } = await supabase
+        .from('team_users')
+        .select('establishment_id, role_id')
+        .eq('id', authUser.id)
+        .single();
+      
+      if (teamUserError || !teamUserData) {
+        console.error("Error fetching user's role/establishment data:", teamUserError);
+        toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu rol. Contacta al administrador.' });
+        setIsLoading(false);
+      } else {
+        setEstablishmentId(teamUserData.establishment_id);
+      }
+    };
+    
+    fetchUserAndEstablishment();
+  }, [router, supabase, toast, setUserRole]);
+
+  React.useEffect(() => {
+    if (!establishmentId) return;
+
+    const fetchPermissionsAndDetails = async () => {
+      const { data: establishmentData, error: establishmentError } = await supabase
+        .from('establishments')
+        .select('name, logo_url')
+        .eq('id', establishmentId)
+        .single();
+
+      if (establishmentData) {
+        setEstablishmentName(establishmentData.name);
+        setEstablishmentLogo(establishmentData.logo_url);
+      } else {
+         console.error("Error fetching establishment details:", establishmentError);
+      }
+        
+      const { data: teamUserData } = await supabase.from('team_users').select('role_id').eq('establishment_id', establishmentId).eq('id', user.id).single();
+
+      if (teamUserData?.role_id) {
+        const { role_id } = teamUserData;
+
+        const { data: roleInfo, error: roleError } = await supabase
+            .from('roles')
+            .select('name')
+            .eq('id', role_id)
+            .single();
+        if(roleInfo) setRoleName(roleInfo.name);
+
+        const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
+            p_role_id: role_id
+        });
+
+        if (permissionError) {
+            console.error("Error fetching permissions for role:", permissionError);
+            setUserRole(null);
         } else {
-          finalPermissions = data;
+            setMenuItems(permissionData.map((p: any) => ({
+                href: p.path,
+                label: p.label,
+                icon: iconMap[p.icon] || LayoutDashboard,
+            })));
+            const isAdmin = permissionData.some(p => p.path === '/dashboard/profesionales');
+            setUserRole(isAdmin ? 'admin' : 'professional');
         }
       } else {
-        const { data: teamUserData, error: teamUserError } = await supabase
-          .from('team_users')
-          .select('role_id, establishment_id')
-          .eq('id', authUser.id)
-          .single();
-
-        if (teamUserError || !teamUserData) {
-          console.error("Error fetching user's role/establishment data:", teamUserError);
-          finalRole = null; 
-        } else {
-            const { role_id, establishment_id } = teamUserData;
-            
-            const { data: establishmentData, error: establishmentError } = await supabase
-                .from('establishments')
-                .select('name, logo_url')
-                .eq('id', establishment_id)
-                .single();
-
-            if (establishmentData) {
-                setEstablishmentName(establishmentData.name);
-                setEstablishmentLogo(establishmentData.logo_url);
-            }
-
-            if (role_id) {
-                const { data: roleInfo, error: roleError } = await supabase
-                    .from('roles')
-                    .select('name')
-                    .eq('id', role_id)
-                    .single();
-                if(roleInfo) finalRoleName = roleInfo.name;
-
-                const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-                    p_role_id: role_id
-                });
-
-                if (permissionError) {
-                    console.error("Error fetching permissions for role:", permissionError);
-                } else {
-                    finalPermissions = permissionData;
-                    const isAdmin = finalPermissions.some(p => p.path === '/dashboard/profesionales');
-                    finalRole = isAdmin ? 'admin' : 'professional';
-                }
-            } else {
-                finalRole = null;
-            }
-        }
+        setUserRole(null);
       }
-      
-      setUserRole(finalRole);
-      setRoleName(finalRoleName);
-
-      let dynamicMenuItems = finalPermissions.map((p: any) => ({
-          href: p.path,
-          label: p.label,
-          icon: iconMap[p.icon] || LayoutDashboard,
-      }));
-      
-      setMenuItems(dynamicMenuItems);
 
       setIsLoading(false);
     };
 
-    fetchUserAndPermissions();
-  }, [router, supabase, setUserRole]);
-
+    if (establishmentId && user) {
+        fetchPermissionsAndDetails();
+    }
+  }, [establishmentId, user, supabase, setUserRole]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
