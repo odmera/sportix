@@ -63,5 +63,3 @@ export interface ProfessionalFinancials {
     vouchers: number;
     net: number;
 }
-
-    

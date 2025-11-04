@@ -113,6 +113,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         if (memberError || !memberData) {
           console.error("Error fetching user's member data:", memberError);
+          // If the user does not have a member profile, they can't access the dashboard.
+          // This can happen if a user is created in auth but not as a team_member.
           toast({ variant: "destructive", title: "Error de permisos", description: "No se encontró tu perfil de miembro. Contacta al administrador." });
           setIsLoading(false);
           return;
