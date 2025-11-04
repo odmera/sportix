@@ -96,6 +96,30 @@ export const professionalPerformance = [
   { name: 'Oscar Mera', services: 7, avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl },
 ];
 
+export const professionalFinancials = [
+  { 
+    name: 'Jean PI', 
+    avatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl, 
+    sales: 150000, 
+    vouchers: 20000, 
+    net: 130000 
+  },
+  { 
+    name: 'Jefferson Arango', 
+    avatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
+    sales: 120000, 
+    vouchers: 0, 
+    net: 120000 
+  },
+  { 
+    name: 'Oscar Mera', 
+    avatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl, 
+    sales: 95000, 
+    vouchers: 15000, 
+    net: 80000 
+  },
+];
+
 export const lowStockItems = [
   { name: 'Cera para peinar', stock: 5 },
   { name: 'Aceite para barba', stock: 3 },
@@ -133,41 +157,41 @@ export const recentTransactions = [
 export const initialVouchers: Voucher[] = [
   {
     id: 'v1',
-    professionalId: '1',
-    professionalName: 'Jean PI',
+    establishment_id: 'est1',
+    professional_id: '1',
     amount: 20000,
     reason: 'Almuerzo',
     status: 'approved',
-    processedBy: 'Ana Lopez',
-    createdAt: formatISO(subHours(new Date(), 1)),
+    processed_by: 'Ana Lopez',
+    created_at: formatISO(subHours(new Date(), 1)),
   },
   {
     id: 'v2',
-    professionalId: '2',
-    professionalName: 'Jefferson Arango',
+    establishment_id: 'est1',
+    professional_id: '2',
     amount: 15000,
     reason: 'Transporte',
     status: 'pending',
-    createdAt: formatISO(subHours(new Date(), 2)),
+    created_at: formatISO(subHours(new Date(), 2)),
   },
   {
     id: 'v3',
-    professionalId: '3',
-    professionalName: 'Oscar Mera',
+    establishment_id: 'est1',
+    professional_id: '3',
     amount: 25000,
     reason: 'Adelanto',
     status: 'rejected',
-    processedBy: 'Ana Lopez',
-    createdAt: formatISO(subDays(new Date(), 1)),
+    processed_by: 'Ana Lopez',
+    created_at: formatISO(subDays(new Date(), 1)),
   },
   {
     id: 'v4',
-    professionalId: '1',
-    professionalName: 'Jean PI',
+    establishment_id: 'est1',
+    professional_id: '1',
     amount: 10000,
     status: 'approved',
-    processedBy: 'Ana Lopez',
-    createdAt: formatISO(subDays(new Date(), 1)),
+    processed_by: 'Ana Lopez',
+    created_at: formatISO(subDays(new Date(), 1)),
   },
 ];
 

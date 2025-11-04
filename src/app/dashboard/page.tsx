@@ -1,3 +1,4 @@
+
 "use client"
 
 import { Banknote, Calendar, Scissors, Users } from 'lucide-react'
@@ -19,10 +20,86 @@ import {
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { salesData, appointments, professionalPerformance, lowStockItems } from '@/lib/placeholder-data'
+import { salesData, appointments, professionalPerformance, lowStockItems, professionalFinancials } from '@/lib/placeholder-data'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
+import { formatNumber } from '@/lib/utils'
 
-export default function DashboardPage() {
+interface DashboardPageProps {
+  userRole: 'admin' | 'professional' | null;
+}
+
+export default function DashboardPage({ userRole }: DashboardPageProps) {
+  
+  if (userRole === 'professional') {
+    // --- VISTA PARA EL PROFESIONAL ---
+    const myFinancials = professionalFinancials[0]; // Simulating data for the first professional
+    return (
+       <div className="grid gap-6">
+        <div className="grid gap-6 md:grid-cols-3">
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Mis Ventas Hoy</CardTitle>
+                    <Banknote className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold font-headline">${formatNumber(myFinancials.sales)}</div>
+                    <Badge variant="outline" className="mt-1">Próximamente</Badge>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Mis Vales Hoy</CardTitle>
+                    <Banknote className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold font-headline text-destructive">-${formatNumber(myFinancials.vouchers)}</div>
+                    <Badge variant="outline" className="mt-1">Próximamente</Badge>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Pago Neto Estimado</CardTitle>
+                    <Banknote className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    <div className="text-2xl font-bold font-headline text-green-600">${formatNumber(myFinancials.net)}</div>
+                    <Badge variant="outline" className="mt-1">Próximamente</Badge>
+                </CardContent>
+            </Card>
+        </div>
+         <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Próximas Citas</CardTitle>
+            <CardDescription>Tus siguientes citas programadas para hoy.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Cliente</TableHead>
+                  <TableHead>Hora</TableHead>
+                  <TableHead>Servicio</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {appointments.slice(0, 4).map((appointment) => (
+                  <TableRow key={appointment.id}>
+                    <TableCell className="font-medium">{appointment.client}</TableCell>
+                    <TableCell>{appointment.time}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{appointment.service}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  // --- VISTA PARA EL ADMINISTRADOR ---
   const totalSales = 452.32
   const totalAppointments = 28
 
@@ -93,22 +170,29 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Rendimiento de Profesionales</CardTitle>
-            <CardDescription>Servicios completados hoy por cada profesional.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle className="font-headline">Rendimiento Financiero</CardTitle>
+                    <CardDescription>Resumen financiero por profesional (Hoy).</CardDescription>
+                </div>
+                <Badge variant="outline">Próximamente</Badge>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {professionalPerformance.map((professional) => (
-                <div key={professional.name} className="flex items-center">
+            <div className="space-y-6">
+              {professionalFinancials.map((prof) => (
+                <div key={prof.name} className="flex items-center">
                   <Avatar className="h-9 w-9">
-                    <AvatarImage src={professional.avatar} alt={professional.name} data-ai-hint="person portrait"/>
-                    <AvatarFallback>{professional.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
+                    <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div className="ml-4 space-y-1">
-                    <p className="text-sm font-medium leading-none">{professional.name}</p>
-                    <p className="text-sm text-muted-foreground">{professional.services} servicios</p>
+                    <p className="text-sm font-medium leading-none">{prof.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                        <span className="text-green-600">${formatNumber(prof.sales)}</span> Ventas / <span className="text-destructive">${formatNumber(prof.vouchers)}</span> Vales
+                    </p>
                   </div>
-                  <div className="ml-auto font-medium">+{((professional.services / totalAppointments) * 100).toFixed(0)}%</div>
+                  <div className="ml-auto font-medium font-headline text-green-700">${formatNumber(prof.net)}</div>
                 </div>
               ))}
             </div>

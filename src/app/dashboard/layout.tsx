@@ -72,6 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
+  const [userRole, setUserRole] = React.useState<'admin' | 'professional' | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
 
@@ -84,9 +85,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setUser(authUser);
 
         let finalPermissions: any[] = [];
+        let isSuperAdmin = authUser.email === 'odmera77@hotmail.com';
+        
+        if (isSuperAdmin) {
+            setUserRole('admin');
+        }
 
         // Special case for Super Admin
-        if (authUser.email === 'odmera77@hotmail.com') {
+        if (isSuperAdmin) {
           setRoleName('Super Admin');
           const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
           if (error) {
@@ -108,6 +114,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           }
           
           setRoleName(roleData.role_name);
+          // Set userRole for conditional rendering
+          if (roleData.role_name === 'Administrador') {
+              setUserRole('admin');
+          } else {
+              setUserRole('professional');
+          }
+
 
           const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
             p_role_id: roleData.role_id
@@ -180,6 +193,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     // This can happen briefly while redirecting.
     return null;
   }
+  
+  // Clone children and pass userRole as a prop
+  const childrenWithProps = React.Children.map(children, child => {
+    if (React.isValidElement(child)) {
+      return React.cloneElement(child, { userRole } as any);
+    }
+    return child;
+  });
 
   return (
     <SidebarProvider>
@@ -248,7 +269,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {menuItems.find((item) => pathname.startsWith(item.href))?.label}
           </h1>
         </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6">{childrenWithProps}</main>
       </SidebarInset>
     </SidebarProvider>
   )
