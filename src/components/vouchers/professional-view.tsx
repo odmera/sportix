@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -23,13 +24,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Clock } from "lucide-react"
+import { Clock, Calendar as CalendarIcon } from "lucide-react"
 
 import { useToast } from "@/hooks/use-toast"
 import { formatNumber } from "@/lib/utils"
-import type { Voucher, TeamMember } from "@/lib/types"
+import type { Voucher } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "../ui/skeleton"
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { Calendar } from "../ui/calendar"
 
 export function ProfessionalView() {
   const { toast } = useToast()
@@ -41,6 +44,7 @@ export function ProfessionalView() {
   const [professionalId, setProfessionalId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [date, setDate] = useState<Date | undefined>(new Date())
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -184,10 +188,36 @@ export function ProfessionalView() {
       <div>
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline">Mis Solicitudes de Vales</CardTitle>
-                <CardDescription>
-                Historial de tus vales solicitados.
-                </CardDescription>
+               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <div className="mb-4 sm:mb-0">
+                  <CardTitle className="font-headline">Mis Solicitudes</CardTitle>
+                  <CardDescription>
+                  Historial de tus vales solicitados.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant={"outline"}
+                            className="w-[200px] justify-start text-left font-normal"
+                            >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date ? format(date, "PPP", { locale: es }) : <span>Elige una fecha</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                            <Calendar
+                            mode="single"
+                            selected={date}
+                            onSelect={setDate}
+                            initialFocus
+                            />
+                        </PopoverContent>
+                    </Popover>
+                    <Button disabled>Filtrar</Button>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               {isLoading ? (

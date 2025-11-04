@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, FormEvent, useRef } from "react"
+import { useState, useEffect, FormEvent, useRef, useMemo } from "react"
 import { format, startOfDay, endOfDay } from "date-fns"
 import { es } from "date-fns/locale"
 import {
@@ -32,9 +32,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import {
   CheckCircle,
   XCircle,
   PlusCircle,
+  DollarSign,
+  Calendar as CalendarIcon
 } from "lucide-react"
 
 import { useToast } from "@/hooks/use-toast"
@@ -42,6 +54,9 @@ import { formatNumber } from "@/lib/utils"
 import type { Voucher, TeamMember } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "../ui/skeleton"
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
+import { Calendar } from "../ui/calendar"
+
 
 export function AdminView() {
   const { toast } = useToast()
@@ -55,6 +70,9 @@ export function AdminView() {
   
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  
+  const [actionToConfirm, setActionToConfirm] = useState<{ voucher: Voucher, status: 'approved' | 'rejected' } | null>(null)
+  const [date, setDate] = useState<Date | undefined>(new Date())
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -119,6 +137,11 @@ export function AdminView() {
     fetchInitialData()
   }, [supabase, toast])
   
+  const totalVouchersToday = useMemo(() => {
+    return vouchers
+        .filter(v => v.status === 'approved')
+        .reduce((acc, v) => acc + v.amount, 0)
+  }, [vouchers]);
 
   const handleCreateVoucher = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -159,7 +182,6 @@ export function AdminView() {
         title: "Vale Creado y Aprobado",
         description: "Se ha registrado un nuevo vale.",
       })
-      // Add to the list only if it was created today (which it always should be)
       const isToday = new Date(newVoucher.created_at).toDateString() === new Date().toDateString();
       if (isToday) {
         setVouchers(prev => [newVoucher as Voucher, ...prev])
@@ -169,13 +191,15 @@ export function AdminView() {
     setIsSubmitting(false)
   }
 
-  const updateVoucherStatus = async (voucherId: string, status: 'approved' | 'rejected') => {
-    if (!userId) return
+  const confirmAction = async () => {
+    if (!actionToConfirm || !userId) return;
 
+    const { voucher, status } = actionToConfirm;
+    
     // Optimistic update
     const originalVouchers = vouchers
     const updatedVouchers = vouchers.map(v => 
-        v.id === voucherId 
+        v.id === voucher.id 
         ? { ...v, status, processed_by: userId, processed_at: new Date().toISOString() } 
         : v
     )
@@ -188,7 +212,7 @@ export function AdminView() {
         processed_by: userId,
         processed_at: new Date().toISOString(),
       })
-      .eq('id', voucherId)
+      .eq('id', voucher.id)
     
     if (error) {
       setVouchers(originalVouchers) // Revert on error
@@ -196,18 +220,11 @@ export function AdminView() {
     } else {
       toast({ title: `Vale ${status === 'approved' ? 'Aprobado' : 'Rechazado'}` })
     }
-  }
-
-  const handleApprove = (voucherId: string) => {
-    updateVoucherStatus(voucherId, 'approved')
-  }
-  
-  const handleReject = (voucherId: string) => {
-    updateVoucherStatus(voucherId, 'rejected')
+    setActionToConfirm(null);
   }
   
   const getProfessionalName = (professionalId: string) => {
-    if (professionals.length === 0) return professionalId; // Return ID if professionals not loaded yet
+    if (professionals.length === 0) return professionalId;
     const p = professionals.find(prof => prof.id === professionalId);
     return p ? `${p.first_name} ${p.last_name}` : professionalId;
   }
@@ -224,13 +241,13 @@ export function AdminView() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <div className="md:col-span-1">
-        <Card>
+    <>
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card className="md:col-span-1">
           <CardHeader>
             <CardTitle className="font-headline">Crear Vale Directo</CardTitle>
             <CardDescription>
-              Registra un vale para un profesional sin solicitud previa.
+              Registra un vale sin solicitud previa.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -264,14 +281,52 @@ export function AdminView() {
             </form>
           </CardContent>
         </Card>
+         <Card className="md:col-span-1">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Vales Aprobados Hoy</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">${formatNumber(totalVouchersToday)}</div>
+                <p className="text-xs text-muted-foreground">
+                    Suma de todos los vales en estado "aprobado" para hoy.
+                </p>
+            </CardContent>
+        </Card>
       </div>
-      <div className="md:col-span-2">
-        <Card>
+
+      <Card className="mt-6">
           <CardHeader>
-            <CardTitle className="font-headline">Vales de Hoy</CardTitle>
-            <CardDescription>
-              Vales solicitados y creados en el día de hoy.
-            </CardDescription>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+              <div className="mb-4 sm:mb-0">
+                <CardTitle className="font-headline">Vales de Hoy</CardTitle>
+                <CardDescription>
+                  Vales solicitados y creados en el día de hoy.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-2">
+                  <Popover>
+                      <PopoverTrigger asChild>
+                          <Button
+                          variant={"outline"}
+                          className="w-[200px] justify-start text-left font-normal"
+                          >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {date ? format(date, "PPP", { locale: es }) : <span>Elige una fecha</span>}
+                          </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                          <Calendar
+                          mode="single"
+                          selected={date}
+                          onSelect={setDate}
+                          initialFocus
+                          />
+                      </PopoverContent>
+                  </Popover>
+                  <Button disabled>Filtrar</Button>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -302,11 +357,11 @@ export function AdminView() {
                       <TableCell className="text-center">
                         {voucher.status === 'pending' ? (
                           <div className="flex gap-2 justify-center">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" onClick={() => handleApprove(voucher.id)}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" onClick={() => setActionToConfirm({ voucher, status: 'approved' })}>
                               <CheckCircle />
                               <span className="sr-only">Aprobar</span>
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600" onClick={() => handleReject(voucher.id)}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600" onClick={() => setActionToConfirm({ voucher, status: 'rejected' })}>
                               <XCircle />
                               <span className="sr-only">Rechazar</span>
                             </Button>
@@ -326,9 +381,24 @@ export function AdminView() {
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+
+        <AlertDialog open={!!actionToConfirm} onOpenChange={(open) => !open && setActionToConfirm(null)}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+                  <AlertDialogTitle>¿Confirmar Acción?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                      ¿Estás seguro de que deseas <span className="font-bold">{actionToConfirm?.status === 'approved' ? 'APROBAR' : 'RECHAZAR'}</span> el vale por un monto de <span className="font-bold">${formatNumber(actionToConfirm?.voucher.amount || 0)}</span> para <span className="font-bold">{getProfessionalName(actionToConfirm?.voucher.professional_id || '')}</span>?
+                  </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                  <AlertDialogCancel onClick={() => setActionToConfirm(null)}>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={confirmAction} className={actionToConfirm?.status === 'rejected' ? "bg-destructive hover:bg-destructive/90" : ""}>
+                      Confirmar
+                  </AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
-    
