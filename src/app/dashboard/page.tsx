@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useState, useEffect } from 'react';
 import { Banknote, Calendar, Scissors, Users } from 'lucide-react'
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts'
 import {
@@ -20,19 +21,139 @@ import {
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { salesData, appointments, professionalPerformance, lowStockItems, professionalFinancials } from '@/lib/placeholder-data'
+import { salesData, appointments, lowStockItems } from '@/lib/placeholder-data'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
 import { formatNumber } from '@/lib/utils'
+import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { startOfDay, endOfDay } from 'date-fns';
+import type { TeamMember, Sale, Voucher, ProfessionalFinancials } from '@/lib/types';
+
 
 interface DashboardPageProps {
   userRole: 'admin' | 'professional' | null;
 }
 
 export default function DashboardPage({ userRole }: DashboardPageProps) {
+  const supabase = createClient();
+  const { toast } = useToast();
+  
+  const [isLoading, setIsLoading] = useState(true);
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+  
+  // Admin state
+  const [totalSales, setTotalSales] = useState(0);
+  const [totalAppointments, setTotalAppointments] = useState(0);
+  const [activeProfessionals, setActiveProfessionals] = useState(0);
+  const [financials, setFinancials] = useState<ProfessionalFinancials[]>([]);
+
+  // Professional state
+  const [mySales, setMySales] = useState(0);
+  const [myVouchers, setMyVouchers] = useState(0);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+        setIsLoading(true);
+        const { data: { user } } = await supabase.auth.getUser();
+
+        if (!user) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo identificar al usuario.' });
+            setIsLoading(false);
+            return;
+        }
+
+        const { data: teamUserData, error: teamUserError } = await supabase
+            .from('team_users')
+            .select('establishment_id')
+            .eq('id', user.id)
+            .single();
+
+        if (teamUserError || !teamUserData) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar tu establecimiento.' });
+            setIsLoading(false);
+            return;
+        }
+
+        const currentEstablishmentId = teamUserData.establishment_id;
+        setEstablishmentId(currentEstablishmentId);
+        
+        const todayStart = startOfDay(new Date()).toISOString();
+        const todayEnd = endOfDay(new Date()).toISOString();
+
+        if (userRole === 'admin') {
+            // Fetch all data for the establishment
+            const { data: sales, error: salesError } = await supabase.from('sales').select('*').eq('establishment_id', currentEstablishmentId).gte('created_at', todayStart).lte('created_at', todayEnd);
+            const { data: vouchers, error: vouchersError } = await supabase.from('vouchers').select('*').eq('establishment_id', currentEstablishmentId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd);
+            const { data: members, error: membersError } = await supabase.from('team_members').select('*').eq('establishment_id', currentEstablishmentId).eq('enabled', true);
+
+            if (salesError || vouchersError || membersError) {
+                toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar todos los datos del dashboard.' });
+            } else {
+                const total = sales.reduce((acc, sale) => acc + sale.amount, 0);
+                setTotalSales(total);
+                setTotalAppointments(sales.length);
+                setActiveProfessionals(members.length);
+
+                const financialsByProfessional = members.map(member => {
+                    const memberSales = sales.filter(s => s.professional_id === member.id).reduce((acc, s) => acc + s.amount, 0);
+                    const memberVouchers = vouchers.filter(v => v.professional_id === member.id).reduce((acc, v) => acc + v.amount, 0);
+                    return {
+                        id: member.id,
+                        name: `${member.first_name} ${member.last_name}`,
+                        avatar: `https://picsum.photos/seed/${member.id}/100/100`,
+                        sales: memberSales,
+                        vouchers: memberVouchers,
+                        net: memberSales - memberVouchers,
+                    };
+                });
+                setFinancials(financialsByProfessional);
+            }
+        } else if (userRole === 'professional') {
+            const { data: memberData, error: memberError } = await supabase.from('team_members').select('id').eq('user_id', user.id).single();
+            if (memberError || !memberData) {
+                toast({ variant: 'destructive', title: 'Error', description: 'No se encontró tu perfil de profesional.' });
+            } else {
+                const professionalId = memberData.id;
+                const { data: mySalesData, error: mySalesError } = await supabase.from('sales').select('amount').eq('professional_id', professionalId).gte('created_at', todayStart).lte('created_at', todayEnd);
+                const { data: myVouchersData, error: myVouchersError } = await supabase.from('vouchers').select('amount').eq('professional_id', professionalId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd);
+                
+                if (mySalesError || myVouchersError) {
+                    toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar tus datos financieros.' });
+                } else {
+                    setMySales(mySalesData.reduce((acc, s) => acc + s.amount, 0));
+                    setMyVouchers(myVouchersData.reduce((acc, v) => acc + v.amount, 0));
+                }
+            }
+        }
+        setIsLoading(false);
+    };
+
+    if (userRole) {
+        fetchDashboardData();
+    } else {
+        setIsLoading(false); // If no role, stop loading
+    }
+  }, [userRole, supabase, toast]);
+
+  if (isLoading) {
+    return (
+        <div className="grid gap-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+                <Skeleton className="h-28" />
+            </div>
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <Skeleton className="lg:col-span-2 h-80" />
+                <Skeleton className="h-80" />
+            </div>
+        </div>
+    )
+  }
   
   if (userRole === 'professional') {
-    // --- VISTA PARA EL PROFESIONAL ---
-    const myFinancials = professionalFinancials[0]; // Simulating data for the first professional
     return (
        <div className="grid gap-6">
         <div className="grid gap-6 md:grid-cols-3">
@@ -42,8 +163,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                     <Banknote className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold font-headline">${formatNumber(myFinancials.sales)}</div>
-                    <Badge variant="outline" className="mt-1">Próximamente</Badge>
+                    <div className="text-2xl font-bold font-headline">${formatNumber(mySales)}</div>
                 </CardContent>
             </Card>
             <Card>
@@ -52,8 +172,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                     <Banknote className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold font-headline text-destructive">-${formatNumber(myFinancials.vouchers)}</div>
-                    <Badge variant="outline" className="mt-1">Próximamente</Badge>
+                    <div className="text-2xl font-bold font-headline text-destructive">-${formatNumber(myVouchers)}</div>
                 </CardContent>
             </Card>
              <Card>
@@ -62,8 +181,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                     <Banknote className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold font-headline text-green-600">${formatNumber(myFinancials.net)}</div>
-                    <Badge variant="outline" className="mt-1">Próximamente</Badge>
+                    <div className="text-2xl font-bold font-headline text-green-600">${formatNumber(mySales - myVouchers)}</div>
                 </CardContent>
             </Card>
         </div>
@@ -100,9 +218,6 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
   }
 
   // --- VISTA PARA EL ADMINISTRADOR ---
-  const totalSales = 452.32
-  const totalAppointments = 28
-
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -113,7 +228,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-headline">${totalSales.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">+20.1% desde ayer</p>
+            <p className="text-xs text-muted-foreground">Total de hoy</p>
           </CardContent>
         </Card>
         <Card>
@@ -123,7 +238,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-headline">+{totalAppointments}</div>
-            <p className="text-xs text-muted-foreground">+12% desde la semana pasada</p>
+            <p className="text-xs text-muted-foreground">Total de citas cobradas hoy</p>
           </CardContent>
         </Card>
         <Card>
@@ -142,7 +257,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-headline">+{professionalPerformance.length}</div>
+            <div className="text-2xl font-bold font-headline">+{activeProfessionals}</div>
             <p className="text-xs text-muted-foreground">En turno ahora mismo</p>
           </CardContent>
         </Card>
@@ -175,13 +290,12 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                     <CardTitle className="font-headline">Rendimiento Financiero</CardTitle>
                     <CardDescription>Resumen financiero por profesional (Hoy).</CardDescription>
                 </div>
-                <Badge variant="outline">Próximamente</Badge>
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {professionalFinancials.map((prof) => (
-                <div key={prof.name} className="flex items-center">
+              {financials.map((prof) => (
+                <div key={prof.id} className="flex items-center">
                   <Avatar className="h-9 w-9">
                     <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
                     <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
@@ -267,3 +381,5 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
     </div>
   )
 }
+
+    

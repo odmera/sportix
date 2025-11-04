@@ -54,3 +54,14 @@ export interface Voucher {
   created_at: string; // ISO String
   processed_at?: string; // ISO String
 }
+
+export interface ProfessionalFinancials {
+    id: string;
+    name: string;
+    avatar: string;
+    sales: number;
+    vouchers: number;
+    net: number;
+}
+
+    
