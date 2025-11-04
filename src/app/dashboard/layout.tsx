@@ -159,6 +159,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         
         if (firstEstablishment) {
             finalEstablishmentId = firstEstablishment.id;
+            await fetchPermissionsAndDetails(finalEstablishmentId, null); // Role is not needed for superadmin permissions
             setEstablishmentName(firstEstablishment.name);
             setEstablishmentLogo(firstEstablishment.logo_url);
         } else {
@@ -206,6 +207,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   if (!user) {
     return null;
   }
+
+  const activeMenuItem = [...menuItems].reverse().find((item) => pathname.startsWith(item.href));
 
   return (
     <SidebarProvider>
@@ -274,7 +277,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold font-headline">
-            {menuItems.find((item) => pathname.startsWith(item.href))?.label}
+            {activeMenuItem?.label}
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
