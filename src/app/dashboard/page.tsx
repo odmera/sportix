@@ -21,14 +21,14 @@ import {
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { salesData, appointments, lowStockItems } from '@/lib/placeholder-data'
+import { appointments, lowStockItems, salesData } from '@/lib/placeholder-data'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
 import { formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { startOfDay, endOfDay } from 'date-fns';
-import type { TeamMember, Sale, Voucher, ProfessionalFinancials } from '@/lib/types';
+import type { ProfessionalFinancials } from '@/lib/types';
 
 
 interface DashboardPageProps {
@@ -82,7 +82,6 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
         const todayEnd = endOfDay(new Date()).toISOString();
 
         if (userRole === 'admin') {
-            // Fetch all data for the establishment
             const { data: sales, error: salesError } = await supabase.from('sales').select('*').eq('establishment_id', currentEstablishmentId).gte('created_at', todayStart).lte('created_at', todayEnd);
             const { data: vouchers, error: vouchersError } = await supabase.from('vouchers').select('*').eq('establishment_id', currentEstablishmentId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd);
             const { data: members, error: membersError } = await supabase.from('team_members').select('*').eq('establishment_id', currentEstablishmentId).eq('enabled', true);
@@ -108,7 +107,7 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
                             net: memberSales - memberVouchers,
                         };
                     })
-                    .filter(prof => prof.sales > 0 || prof.vouchers > 0); // Only show professionals with financial activity
+                    .filter(prof => prof.sales > 0 || prof.vouchers > 0); 
                 
                 setFinancials(financialsByProfessional);
             }
@@ -134,9 +133,6 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
 
     if (userRole) {
         fetchDashboardData();
-    } else if (userRole === null) { 
-        // Handles case where user might not have a role yet but is logged in.
-        setIsLoading(false);
     }
   }, [userRole, supabase, toast]);
 
@@ -399,4 +395,3 @@ export default function DashboardPage({ userRole }: DashboardPageProps) {
     </div>
   )
 }
-
