@@ -219,7 +219,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // Clone children and pass userRole as a prop
   const childrenWithProps = React.Children.map(children, child => {
     if (React.isValidElement(child)) {
-      return React.cloneElement(child, { userRole } as any);
+      // Check if the child is the DashboardPage specifically to pass props
+      // This is a bit of a hack, a more robust solution would use React Context
+      // if (child.type.name === 'DashboardPage') {
+        return React.cloneElement(child, { userRole } as any);
+      // }
     }
     return child;
   });
@@ -296,3 +300,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </SidebarProvider>
   )
 }
+
