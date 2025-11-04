@@ -121,12 +121,16 @@ export function ProfessionalView() {
       }
       const currentProfessionalId = teamMemberData.id;
       setProfessionalId(currentProfessionalId)
-
-      await fetchMyVouchers(currentProfessionalId);
     }
 
     fetchUserData()
-  }, [supabase, toast, fetchMyVouchers])
+  }, [supabase, toast])
+
+  useEffect(() => {
+    if (professionalId) {
+      fetchMyVouchers(professionalId);
+    }
+  }, [professionalId, singleDate, dateRange, activeTab, fetchMyVouchers]);
 
 
   const handleRequestVoucher = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -190,12 +194,6 @@ export function ProfessionalView() {
     }
   }
 
-   const handleFilterClick = () => {
-    if (professionalId) {
-        fetchMyVouchers(professionalId);
-    }
-  }
-
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div>
@@ -253,9 +251,6 @@ export function ProfessionalView() {
                                 <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} initialFocus />
                             </PopoverContent>
                         </Popover>
-                        <Button onClick={handleFilterClick} disabled={isLoading}>
-                            {isLoading ? 'Filtrando...' : 'Filtrar'}
-                        </Button>
                     </div>
                 </TabsContent>
                 <TabsContent value="range">
@@ -293,9 +288,6 @@ export function ProfessionalView() {
                           />
                         </PopoverContent>
                       </Popover>
-                      <Button onClick={handleFilterClick} disabled={isLoading}>
-                        {isLoading ? 'Filtrando...' : 'Filtrar'}
-                      </Button>
                     </div>
                 </TabsContent>
             </Tabs>

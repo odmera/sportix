@@ -147,12 +147,17 @@ export function AdminView() {
         toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
       } else {
         setProfessionals(membersData as TeamMember[]);
-        await fetchVouchers(currentEstablishmentId);
       }
     };
 
     fetchInitialData();
-  }, [supabase, toast, fetchVouchers]);
+  }, [supabase, toast]);
+
+  useEffect(() => {
+    if (establishmentId) {
+      fetchVouchers(establishmentId);
+    }
+  }, [establishmentId, singleDate, dateRange, activeTab, fetchVouchers]);
   
   const totalVouchersToday = useMemo(() => {
     return vouchers
@@ -281,7 +286,7 @@ export function AdminView() {
   return (
     <>
        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="md:col-span-2">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="font-headline">Crear Vale Directo</CardTitle>
             <CardDescription>
@@ -321,7 +326,7 @@ export function AdminView() {
             </form>
           </CardContent>
         </Card>
-         <Card className="md:col-span-1">
+         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Vales Aprobados</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
@@ -364,9 +369,6 @@ export function AdminView() {
                                 <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} initialFocus />
                             </PopoverContent>
                         </Popover>
-                        <Button onClick={handleFilterClick} disabled={isLoading}>
-                            {isLoading ? 'Filtrando...' : 'Filtrar'}
-                        </Button>
                     </div>
                 </TabsContent>
                 <TabsContent value="range">
@@ -404,9 +406,6 @@ export function AdminView() {
                           />
                         </PopoverContent>
                       </Popover>
-                      <Button onClick={handleFilterClick} disabled={isLoading}>
-                        {isLoading ? 'Filtrando...' : 'Filtrar'}
-                      </Button>
                     </div>
                 </TabsContent>
             </Tabs>
