@@ -191,152 +191,155 @@ export default function AdminDashboard() {
           </Card>
       </div>
 
-       <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Estadísticas del Mes</CardTitle>
-          <CardDescription>Un resumen del rendimiento del negocio en lo que va del mes (Datos de ejemplo).</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-3">
-            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Scissors className="h-6 w-6" />
-                </div>
-                <div>
-                    <p className="text-sm text-muted-foreground">Servicios Totales (Mes)</p>
-                    <p className="text-2xl font-bold font-headline">213</p>
-                </div>
-            </div>
-            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground">
-                    <Star className="h-6 w-6 text-amber-500" />
-                </div>
-                <div>
-                    <p className="text-sm text-muted-foreground">Servicio Más Rentable</p>
-                    <p className="text-lg font-semibold font-headline">Corte y Barba</p>
-                </div>
-            </div>
-            <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
-                    <Award className="h-6 w-6" />
-                </div>
-                <div>
-                    <p className="text-sm text-muted-foreground">Día de Mayor Ingreso</p>
-                    <p className="text-lg font-semibold font-headline">Sábado</p>
-                </div>
-            </div>
-        </CardContent>
-       </Card>
-
-      <div className="grid grid-cols-1 gap-6">
-          <Card>
-              <CardHeader>
-                  <CardTitle className="font-headline">Rendimiento Financiero</CardTitle>
-                  <CardDescription>Resumen financiero por profesional (Hoy).</CardDescription>
-              </CardHeader>
-              <CardContent>
-                  {financials.length > 0 ? (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-6">
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="font-headline">Rendimiento Financiero</CardTitle>
+                      <CardDescription>Resumen financiero por profesional (Hoy).</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                      {financials.length > 0 ? (
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Profesional</TableHead>
+                                <TableHead className="text-right">Ventas</TableHead>
+                                <TableHead className="text-right">Vales</TableHead>
+                                <TableHead className="text-right">Neto</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                            {financials.map((prof) => (
+                                <TableRow key={prof.id}>
+                                  <TableCell className="flex items-center gap-2">
+                                      <Avatar className="h-9 w-9">
+                                          <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
+                                          <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
+                                      </Avatar>
+                                      <span className="font-medium">{prof.name}</span>
+                                  </TableCell>
+                                  <TableCell className="text-right text-green-600">${formatNumber(prof.sales)}</TableCell>
+                                  <TableCell className="text-right text-destructive">${formatNumber(prof.vouchers)}</TableCell>
+                                  <TableCell className="text-right font-bold">${formatNumber(prof.net)}</TableCell>
+                                </TableRow>
+                            ))}
+                            </TableBody>
+                          </Table>
+                      ) : (
+                          <div className="flex items-center justify-center h-full text-center text-sm text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                              <p>No hay datos financieros para mostrar hoy.</p>
+                          </div>
+                      )}
+                  </CardContent>
+              </Card>
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="font-headline">Próximas Citas</CardTitle>
+                      <CardDescription>Las siguientes citas programadas para hoy.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="relative">
+                    <div className="blur-sm opacity-40">
                       <Table>
-                        <TableHeader>
+                      <TableHeader>
                           <TableRow>
-                            <TableHead>Profesional</TableHead>
-                            <TableHead className="text-right">Ventas</TableHead>
-                            <TableHead className="text-right">Vales</TableHead>
-                            <TableHead className="text-right">Neto</TableHead>
+                          <TableHead>Cliente</TableHead>
+                          <TableHead>Hora</TableHead>
+                          <TableHead>Servicio</TableHead>
+                          <TableHead>Profesional</TableHead>
                           </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {financials.map((prof) => (
-                            <TableRow key={prof.id}>
-                              <TableCell className="flex items-center gap-2">
-                                  <Avatar className="h-9 w-9">
-                                      <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
-                                      <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
-                                  </Avatar>
-                                  <span className="font-medium">{prof.name}</span>
+                      </TableHeader>
+                      <TableBody>
+                          {appointments.slice(0, 4).map((appointment) => (
+                          <TableRow key={appointment.id}>
+                              <TableCell className="font-medium">{appointment.client}</TableCell>
+                              <TableCell>{appointment.time}</TableCell>
+                              <TableCell>
+                              <Badge variant="outline">{appointment.service}</Badge>
                               </TableCell>
-                              <TableCell className="text-right text-green-600">${formatNumber(prof.sales)}</TableCell>
-                              <TableCell className="text-right text-destructive">${formatNumber(prof.vouchers)}</TableCell>
-                              <TableCell className="text-right font-bold">${formatNumber(prof.net)}</TableCell>
-                            </TableRow>
-                        ))}
-                        </TableBody>
+                              <TableCell className="flex items-center gap-2">
+                              <Avatar className="h-6 w-6">
+                                  <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="person face"/>
+                                  <AvatarFallback>{appointment.barber.charAt(0)}</AvatarFallback>
+                              </Avatar>
+                              {appointment.barber}
+                              </TableCell>
+                          </TableRow>
+                          ))}
+                      </TableBody>
                       </Table>
-                  ) : (
-                      <div className="flex items-center justify-center h-full text-center text-sm text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                          <p>No hay datos financieros para mostrar hoy.</p>
+                    </div>
+                    <ComingSoonOverlay />
+                  </CardContent>
+              </Card>
+          </div>
+          <div className="lg:col-span-1 space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="font-headline">Estadísticas del Mes</CardTitle>
+                  <CardDescription>Un resumen del rendimiento del negocio en lo que va del mes (Datos de ejemplo).</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4">
+                    <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                            <Scissors className="h-6 w-6" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-muted-foreground">Servicios Totales (Mes)</p>
+                            <p className="text-2xl font-bold font-headline">213</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground">
+                            <Star className="h-6 w-6 text-amber-500" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-muted-foreground">Servicio Más Rentable</p>
+                            <p className="text-lg font-semibold font-headline">Corte y Barba</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
+                            <Award className="h-6 w-6" />
+                        </div>
+                        <div>
+                            <p className="text-sm text-muted-foreground">Día de Mayor Ingreso</p>
+                            <p className="text-lg font-semibold font-headline">Sábado</p>
+                        </div>
+                    </div>
+                </CardContent>
+              </Card>
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="font-headline">Inventario Bajo</CardTitle>
+                      <CardDescription>Productos que necesitan ser reabastecidos pronto.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="relative">
+                      <div className="blur-sm opacity-40">
+                        <Table>
+                          <TableHeader>
+                              <TableRow>
+                              <TableHead>Producto</TableHead>
+                              <TableHead className="text-right">En Stock</TableHead>
+                              </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                              {lowStockItems.map((item) => (
+                              <TableRow key={item.name}>
+                                  <TableCell className="font-medium">{item.name}</TableCell>
+                                  <TableCell className="text-right text-destructive font-bold">{item.stock}</TableCell>
+                              </TableRow>
+                              ))}
+                          </TableBody>
+                        </Table>
                       </div>
-                  )}
-              </CardContent>
-          </Card>
-          
-           <Card>
-              <CardHeader>
-                  <CardTitle className="font-headline">Próximas Citas</CardTitle>
-                  <CardDescription>Las siguientes citas programadas para hoy.</CardDescription>
-              </CardHeader>
-              <CardContent className="relative">
-                 <div className="blur-sm opacity-40">
-                  <Table>
-                  <TableHeader>
-                      <TableRow>
-                      <TableHead>Cliente</TableHead>
-                      <TableHead>Hora</TableHead>
-                      <TableHead>Servicio</TableHead>
-                      <TableHead>Profesional</TableHead>
-                      </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                      {appointments.slice(0, 4).map((appointment) => (
-                      <TableRow key={appointment.id}>
-                          <TableCell className="font-medium">{appointment.client}</TableCell>
-                          <TableCell>{appointment.time}</TableCell>
-                          <TableCell>
-                          <Badge variant="outline">{appointment.service}</Badge>
-                          </TableCell>
-                          <TableCell className="flex items-center gap-2">
-                          <Avatar className="h-6 w-6">
-                              <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="person face"/>
-                              <AvatarFallback>{appointment.barber.charAt(0)}</AvatarFallback>
-                          </Avatar>
-                          {appointment.barber}
-                          </TableCell>
-                      </TableRow>
-                      ))}
-                  </TableBody>
-                  </Table>
-                 </div>
-                 <ComingSoonOverlay />
-              </CardContent>
-          </Card>
+                      <ComingSoonOverlay />
+                  </CardContent>
+              </Card>
+          </div>
       </div>
-      
-      <Card>
-          <CardHeader>
-              <CardTitle className="font-headline">Inventario Bajo</CardTitle>
-              <CardDescription>Productos que necesitan ser reabastecidos pronto.</CardDescription>
-          </CardHeader>
-          <CardContent className="relative">
-              <div className="blur-sm opacity-40">
-                <Table>
-                  <TableHeader>
-                      <TableRow>
-                      <TableHead>Producto</TableHead>
-                      <TableHead className="text-right">En Stock</TableHead>
-                      </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                      {lowStockItems.map((item) => (
-                      <TableRow key={item.name}>
-                          <TableCell className="font-medium">{item.name}</TableCell>
-                          <TableCell className="text-right text-destructive font-bold">{item.stock}</TableCell>
-                      </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              </div>
-              <ComingSoonOverlay />
-          </CardContent>
-      </Card>
     </div>
   )
 }
+
+    
