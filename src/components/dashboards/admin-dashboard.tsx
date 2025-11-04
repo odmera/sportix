@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useEffect } from 'react';
-import { Banknote, Calendar, Scissors, Users, Info } from 'lucide-react'
+import { Banknote, Calendar, Scissors, Users } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -27,6 +27,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { startOfDay, endOfDay } from 'date-fns';
 import type { ProfessionalFinancials } from '@/lib/types';
+import { ComingSoonOverlay } from '../coming-soon-overlay';
 
 
 export default function AdminDashboard() {
@@ -108,8 +109,25 @@ export default function AdminDashboard() {
         setIsLoading(false);
     };
 
-    fetchDashboardData();
-  }, [supabase, toast]);
+    if(establishmentId) fetchDashboardData();
+  }, [supabase, toast, establishmentId]);
+
+  useEffect(() => {
+    const fetchEstablishmentId = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: teamUserData, error: teamUserError } = await supabase
+          .from('team_users')
+          .select('establishment_id')
+          .eq('id', user.id)
+          .single();
+        if (teamUserData) {
+          setEstablishmentId(teamUserData.establishment_id);
+        }
+      }
+    };
+    fetchEstablishmentId();
+  }, [supabase]);
 
   if (isLoading) {
     return (
@@ -251,12 +269,7 @@ export default function AdminDashboard() {
                   </TableBody>
                   </Table>
                  </div>
-                 <div className="absolute inset-0 flex items-center justify-center bg-background/30 backdrop-blur-sm rounded-lg">
-                      <Badge variant="secondary" className="text-lg py-2 px-4 shadow-lg">
-                          <Info className="mr-2 h-5 w-5"/>
-                          Próximamente
-                      </Badge>
-                  </div>
+                 <ComingSoonOverlay />
               </CardContent>
           </Card>
       </div>
@@ -285,12 +298,7 @@ export default function AdminDashboard() {
                   </TableBody>
                 </Table>
               </div>
-               <div className="absolute inset-0 flex items-center justify-center bg-background/30 backdrop-blur-sm rounded-lg">
-                  <Badge variant="secondary" className="text-lg py-2 px-4 shadow-lg">
-                      <Info className="mr-2 h-5 w-5"/>
-                      Próximamente
-                  </Badge>
-              </div>
+              <ComingSoonOverlay />
           </CardContent>
       </Card>
     </div>
