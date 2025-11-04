@@ -19,8 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { appointments, lowStockItems } from '@/lib/placeholder-data'
+import { appointments } from '@/lib/placeholder-data'
 import { formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -132,14 +131,13 @@ export default function AdminDashboard() {
   if (isLoading) {
     return (
         <div className="grid gap-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                <Skeleton className="h-28" />
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <Skeleton className="h-28" />
                 <Skeleton className="h-28" />
                 <Skeleton className="h-28" />
             </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <Skeleton className="h-80" />
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <Skeleton className="lg:col-span-2 h-80" />
                 <Skeleton className="h-80" />
             </div>
         </div>
@@ -148,7 +146,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Ventas Totales Hoy</CardTitle>
@@ -167,16 +165,6 @@ export default function AdminDashboard() {
           <CardContent>
               <div className="text-2xl font-bold font-headline">+{totalAppointments}</div>
               <p className="text-xs text-muted-foreground">Total de citas cobradas hoy</p>
-          </CardContent>
-          </Card>
-          <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Próxima Cita</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-              <div className="text-2xl font-bold font-headline">{appointments[0]?.time || '--:--'}</div>
-              <p className="text-xs text-muted-foreground">{appointments[0]?.client || 'Sin citas pendientes'}</p>
           </CardContent>
           </Card>
           <Card>
@@ -284,14 +272,6 @@ export default function AdminDashboard() {
                               <TableHead className="text-right">En Stock</TableHead>
                               </TableRow>
                           </TableHeader>
-                          <TableBody>
-                              {lowStockItems.map((item) => (
-                              <TableRow key={item.name}>
-                                  <TableCell className="font-medium">{item.name}</TableCell>
-                                  <TableCell className="text-right text-destructive font-bold">{item.stock}</TableCell>
-                              </TableRow>
-                              ))}
-                          </TableBody>
                         </Table>
                       </div>
                       <ComingSoonOverlay />
