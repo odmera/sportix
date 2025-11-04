@@ -233,45 +233,6 @@ export default function AdminDashboard() {
                       )}
                   </CardContent>
               </Card>
-              <Card>
-                  <CardHeader>
-                      <CardTitle className="font-headline">Próximas Citas</CardTitle>
-                      <CardDescription>Las siguientes citas programadas para hoy.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="relative">
-                    <div className="blur-sm opacity-40">
-                      <Table>
-                      <TableHeader>
-                          <TableRow>
-                          <TableHead>Cliente</TableHead>
-                          <TableHead>Hora</TableHead>
-                          <TableHead>Servicio</TableHead>
-                          <TableHead>Profesional</TableHead>
-                          </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                          {appointments.slice(0, 4).map((appointment) => (
-                          <TableRow key={appointment.id}>
-                              <TableCell className="font-medium">{appointment.client}</TableCell>
-                              <TableCell>{appointment.time}</TableCell>
-                              <TableCell>
-                              <Badge variant="outline">{appointment.service}</Badge>
-                              </TableCell>
-                              <TableCell className="flex items-center gap-2">
-                              <Avatar className="h-6 w-6">
-                                  <AvatarImage src={appointment.barberAvatar} alt={appointment.barber} data-ai-hint="person face"/>
-                                  <AvatarFallback>{appointment.barber.charAt(0)}</AvatarFallback>
-                              </Avatar>
-                              {appointment.barber}
-                              </TableCell>
-                          </TableRow>
-                          ))}
-                      </TableBody>
-                      </Table>
-                    </div>
-                    <ComingSoonOverlay />
-                  </CardContent>
-              </Card>
           </div>
           <div className="lg:col-span-1 space-y-6">
               <Card>
