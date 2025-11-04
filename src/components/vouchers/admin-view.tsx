@@ -101,23 +101,21 @@ export function AdminView() {
 
       // --- Sequential Data Fetching ---
 
-      // 1. Fetch Professionals first and wait
-      const { data: professionalsData, error: professionalsError } = await supabase
+      // 1. Fetch team members first and wait
+      const { data: membersData, error: membersError } = await supabase
         .from('team_members')
         .select('*')
         .eq('establishment_id', currentEstablishmentId)
-        .eq('member_function', 'PROFESIONAL_SERVICIOS')
         .eq('enabled', true);
 
-      if (professionalsError) {
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los profesionales." });
+      if (membersError) {
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
         setIsLoading(false);
-        return; // Stop execution if professionals fail to load
+        return; // Stop execution if members fail to load
       }
-      // Set professionals in state
-      setProfessionals(professionalsData as TeamMember[]);
+      setProfessionals(membersData as TeamMember[]);
 
-      // 2. Now that professionals are loaded, fetch Vouchers
+      // 2. Now that members are loaded, fetch Vouchers
       const todayStart = startOfDay(new Date()).toISOString();
       const todayEnd = endOfDay(new Date()).toISOString();
 
@@ -256,11 +254,11 @@ export function AdminView() {
           <CardContent>
             <form ref={formRef} onSubmit={handleCreateVoucher} className="space-y-6">
               <div className="space-y-2">
-                <Label>Profesional</Label>
+                <Label>Miembro del equipo</Label>
                 {isLoading ? <Skeleton className="h-10 w-full" /> : (
                   <Select name="professionalId" required disabled={isSubmitting}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecciona un profesional" />
+                      <SelectValue placeholder="Selecciona un miembro" />
                     </SelectTrigger>
                     <SelectContent>
                       {professionals.map(p => (
@@ -342,7 +340,7 @@ export function AdminView() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Hora</TableHead>
-                    <TableHead>Profesional</TableHead>
+                    <TableHead>Miembro del equipo</TableHead>
                     <TableHead>Motivo</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Monto</TableHead>
@@ -404,3 +402,5 @@ export function AdminView() {
     </>
   );
 }
+
+    

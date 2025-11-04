@@ -79,7 +79,7 @@ export function ProfessionalView() {
         .single()
 
       if (teamMemberError || !teamMemberData) {
-        toast({ variant: "destructive", title: "Error de perfil", description: "No se encontró tu perfil de profesional." })
+        toast({ variant: "destructive", title: "Error de perfil", description: "No se encontró tu perfil de miembro de equipo." })
         setIsLoading(false)
         return
       }
@@ -257,3 +257,5 @@ export function ProfessionalView() {
     </div>
   );
 }
+
+    
