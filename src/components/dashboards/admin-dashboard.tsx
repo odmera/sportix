@@ -220,7 +220,8 @@ export default function AdminDashboard() {
                   <CardTitle className="font-headline">Próximas Citas</CardTitle>
                   <CardDescription>Las siguientes citas programadas para hoy.</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="relative">
+                 <div className="blur-sm opacity-40">
                   <Table>
                   <TableHeader>
                       <TableRow>
@@ -249,6 +250,13 @@ export default function AdminDashboard() {
                       ))}
                   </TableBody>
                   </Table>
+                 </div>
+                 <div className="absolute inset-0 flex items-center justify-center bg-background/30 backdrop-blur-sm rounded-lg">
+                      <Badge variant="secondary" className="text-lg py-2 px-4 shadow-lg">
+                          <Info className="mr-2 h-5 w-5"/>
+                          Próximamente
+                      </Badge>
+                  </div>
               </CardContent>
           </Card>
       </div>
