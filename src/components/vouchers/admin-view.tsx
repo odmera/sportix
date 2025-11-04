@@ -76,46 +76,50 @@ export function AdminView() {
 
   useEffect(() => {
     const fetchInitialData = async () => {
-      setIsLoading(true)
-      const { data: { user } } = await supabase.auth.getUser()
+      setIsLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast({ variant: "destructive", title: "Error de autenticación", description: "No se pudo identificar al usuario." })
-        setIsLoading(false)
-        return
+        toast({ variant: "destructive", title: "Error de autenticación", description: "No se pudo identificar al usuario." });
+        setIsLoading(false);
+        return;
       }
-      setUserId(user.id)
+      setUserId(user.id);
 
       const { data: teamUserData, error: teamUserError } = await supabase
         .from('team_users')
         .select('establishment_id')
         .eq('id', user.id)
-        .single()
+        .single();
       
       if (teamUserError || !teamUserData) {
-        toast({ variant: "destructive", title: "Error de datos", description: "No se encontró la configuración de tu establecimiento." })
-        setIsLoading(false)
-        return
+        toast({ variant: "destructive", title: "Error de datos", description: "No se encontró la configuración de tu establecimiento." });
+        setIsLoading(false);
+        return;
       }
       const currentEstablishmentId = teamUserData.establishment_id;
-      setEstablishmentId(currentEstablishmentId)
+      setEstablishmentId(currentEstablishmentId);
 
-      // Fetch Professionals first
+      // --- Sequential Data Fetching ---
+
+      // 1. Fetch Professionals first and wait
       const { data: professionalsData, error: professionalsError } = await supabase
         .from('team_members')
         .select('*')
         .eq('establishment_id', currentEstablishmentId)
         .eq('member_function', 'PROFESIONAL_SERVICIOS')
-        .eq('enabled', true)
+        .eq('enabled', true);
 
       if (professionalsError) {
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los profesionales." })
-      } else {
-        setProfessionals(professionalsData as TeamMember[])
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los profesionales." });
+        setIsLoading(false);
+        return; // Stop execution if professionals fail to load
       }
+      // Set professionals in state
+      setProfessionals(professionalsData as TeamMember[]);
 
-      // Fetch Today's Vouchers
-      const todayStart = startOfDay(new Date()).toISOString()
-      const todayEnd = endOfDay(new Date()).toISOString()
+      // 2. Now that professionals are loaded, fetch Vouchers
+      const todayStart = startOfDay(new Date()).toISOString();
+      const todayEnd = endOfDay(new Date()).toISOString();
 
       const { data: vouchersData, error: vouchersError } = await supabase
         .from('vouchers')
@@ -123,19 +127,19 @@ export function AdminView() {
         .eq('establishment_id', currentEstablishmentId)
         .gte('created_at', todayStart)
         .lte('created_at', todayEnd)
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false });
 
       if (vouchersError) {
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales de hoy." })
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales de hoy." });
       } else {
-        setVouchers(vouchersData as Voucher[])
+        setVouchers(vouchersData as Voucher[]);
       }
 
-      setIsLoading(false)
-    }
+      setIsLoading(false);
+    };
 
-    fetchInitialData()
-  }, [supabase, toast])
+    fetchInitialData();
+  }, [supabase, toast]);
   
   const totalVouchersToday = useMemo(() => {
     return vouchers
@@ -224,7 +228,6 @@ export function AdminView() {
   }
   
   const getProfessionalName = (professionalId: string) => {
-    if (professionals.length === 0) return professionalId;
     const p = professionals.find(prof => prof.id === professionalId);
     return p ? `${p.first_name} ${p.last_name}` : professionalId;
   }
@@ -387,7 +390,7 @@ export function AdminView() {
               <AlertDialogHeader>
                   <AlertDialogTitle>¿Confirmar Acción?</AlertDialogTitle>
                   <AlertDialogDescription>
-                      ¿Estás seguro de que deseas <span className="font-bold">{actionToConfirm?.status === 'approved' ? 'APROBAR' : 'RECHAZAR'}</span> el vale por un monto de <span className="font-bold">${formatNumber(actionToConfirm?.voucher.amount || 0)}</span> para <span className="font-bold">{getProfessionalName(actionToConfirm?.voucher.professional_id || '')}</span>?
+                      ¿Estás seguro de que deseas <span className="font-bold">{actionToConfirm?.status === 'approved' ? 'APROBAR' : 'RECHAZAR'}</span> el vale por un monto de <span className="font-bold">${formatNumber(actionToConfirm?.voucher.amount || 0)}</span> para <span className="font-bold">{actionToConfirm ? getProfessionalName(actionToConfirm.voucher.professional_id) : ''}</span>?
                   </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -401,4 +404,3 @@ export function AdminView() {
     </>
   );
 }
-
