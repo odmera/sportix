@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import * as React from 'react'
@@ -72,7 +73,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
-  const { setUserRole } = useUserRole();
+  const { userRole, setUserRole } = useUserRole();
   const [isLoading, setIsLoading] = React.useState(true);
 
 
@@ -101,43 +102,45 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
         if (error) {
           console.error("Error fetching all permissions for admin:", error);
-          toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos de administrador." });
         } else {
           finalPermissions = data;
         }
       } else {
+        // Step 1: Determine role (admin/professional)
         const { data: memberData, error: memberError } = await supabase
-          .from('team_members')
-          .select('member_function, team_users(roles(id, name))')
-          .eq('user_id', authUser.id)
-          .single();
+            .from('team_members')
+            .select('member_function, role_id')
+            .eq('user_id', authUser.id)
+            .single();
 
         if (memberError || !memberData) {
-          console.error("Error fetching user's member data:", memberError);
-          // Don't show toast for this, as it might just mean the user has no role yet.
-          finalRole = null;
+            console.error("Error fetching user's member data:", memberError);
+            finalRole = null;
         } else {
-          const roleInfo = memberData.team_users?.[0]?.roles;
-          const memberFunction = memberData.member_function;
-  
-          if (memberFunction === 'PERSONAL_ADMINISTRATIVO') {
-            finalRole = 'admin';
-          } else if (memberFunction === 'PROFESIONAL_SERVICIOS') {
-            finalRole = 'professional';
-          }
-  
-          if (roleInfo?.id) {
-            finalRoleName = roleInfo.name;
-            const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-              p_role_id: roleInfo.id
-            });
-            if (permissionError) {
-              console.error("Error fetching permissions:", permissionError);
-              toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los permisos para tu rol." });
-            } else {
-              finalPermissions = permissionData;
+            if (memberData.member_function === 'PERSONAL_ADMINISTRATIVO') {
+                finalRole = 'admin';
+            } else if (memberData.member_function === 'PROFESIONAL_SERVICIOS') {
+                finalRole = 'professional';
             }
-          }
+
+            // Step 2: Fetch permissions for that role
+            if (memberData.role_id) {
+                const { data: roleInfo, error: roleError } = await supabase
+                    .from('roles')
+                    .select('name')
+                    .eq('id', memberData.role_id)
+                    .single();
+                if(roleInfo) finalRoleName = roleInfo.name;
+
+                const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
+                    p_role_id: memberData.role_id
+                });
+                if (permissionError) {
+                    console.error("Error fetching permissions:", permissionError);
+                } else {
+                    finalPermissions = permissionData;
+                }
+            }
         }
       }
       
