@@ -244,41 +244,43 @@ export function AdminView() {
   return (
     <>
       <div className="grid gap-6 md:grid-cols-3">
-        <Card className="md:col-span-1">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle className="font-headline">Crear Vale Directo</CardTitle>
             <CardDescription>
-              Registra un vale sin solicitud previa.
+              Registra un vale sin solicitud previa. Se aprobará automáticamente.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form ref={formRef} onSubmit={handleCreateVoucher} className="space-y-6">
-              <div className="space-y-2">
-                <Label>Miembro del equipo</Label>
-                {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                  <Select name="professionalId" required disabled={isSubmitting}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecciona un miembro" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {professionals.map(p => (
-                        <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div className="space-y-2 lg:col-span-1">
+                  <Label>Miembro del equipo</Label>
+                  {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                    <Select name="professionalId" required disabled={isSubmitting}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecciona un miembro" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {professionals.map(p => (
+                          <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Monto ($)</Label>
+                  <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reason">Motivo (Opcional)</Label>
+                  <Input name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
+                </div>
+                <Button type="submit" className="w-full lg:w-auto" disabled={isSubmitting || isLoading}>
+                  {isSubmitting ? "Creando..." : <><PlusCircle className="mr-2 h-4 w-4" /> Crear Vale</>}
+                </Button>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="amount">Monto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="reason">Motivo (Opcional)</Label>
-                <Textarea name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
-              </div>
-              <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
-                {isSubmitting ? "Creando..." : <><PlusCircle className="mr-2 h-4 w-4" /> Crear y Aprobar Vale</>}
-              </Button>
             </form>
           </CardContent>
         </Card>
