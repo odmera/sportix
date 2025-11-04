@@ -71,7 +71,7 @@ export function ProfessionalView() {
       }
       setEstablishmentId(teamUserData.establishment_id)
       
-      // 2. Get professional_id from team_members
+      // 2. Get the professional's ID from the team_members table using the auth user's ID
       const { data: teamMemberData, error: teamMemberError } = await supabase
         .from('team_members')
         .select('id')
