@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
@@ -34,6 +35,7 @@ import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "../ui/skeleton"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Calendar } from "../ui/calendar"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export function ProfessionalView() {
   const { toast } = useToast()
@@ -46,6 +48,8 @@ export function ProfessionalView() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
+  const [singleDate, setSingleDate] = useState<Date | undefined>(new Date());
+  const [activeTab, setActiveTab] = useState("day");
 
   const fetchMyVouchers = useCallback(async (profId: string) => {
     setIsLoading(true);
@@ -54,13 +58,18 @@ export function ProfessionalView() {
         .select('*')
         .eq('professional_id', profId);
 
-    if (dateRange?.from) {
-      query = query.gte('created_at', dateRange.from.toISOString());
+    let fromDate, toDate;
+
+    if (activeTab === 'range' && dateRange?.from) {
+        fromDate = dateRange.from;
+        toDate = dateRange.to || dateRange.from;
+    } else {
+        fromDate = singleDate || new Date();
+        toDate = singleDate || new Date();
     }
-    
-    if (dateRange?.to) {
-      query = query.lte('created_at', endOfDay(dateRange.to).toISOString());
-    }
+
+    query = query.gte('created_at', startOfDay(fromDate).toISOString());
+    query = query.lte('created_at', endOfDay(toDate).toISOString());
 
     const { data: vouchersData, error: vouchersError } = await query.order('created_at', { ascending: false });
 
@@ -70,7 +79,7 @@ export function ProfessionalView() {
       setMyVouchers(vouchersData as Voucher[])
     }
     setIsLoading(false)
-  }, [supabase, toast, dateRange]);
+  }, [supabase, toast, dateRange, singleDate, activeTab]);
 
 
   useEffect(() => {
@@ -155,8 +164,14 @@ export function ProfessionalView() {
         title: "Solicitud Enviada",
         description: "Tu solicitud de vale ha sido enviada para aprobación.",
       })
-      // Add new voucher to the top of the list
-      setMyVouchers(prev => [newVoucher as Voucher, ...prev])
+      // Only add to list if the created voucher is within the current date filter
+      const creationDate = startOfDay(new Date(newVoucher.created_at));
+      const filterDateStart = startOfDay(activeTab === 'day' ? (singleDate || new Date()) : (dateRange?.from || new Date()));
+      const filterDateEnd = endOfDay(activeTab === 'day' ? (singleDate || new Date()) : (dateRange?.to || dateRange?.from || new Date()));
+      
+      if (creationDate >= filterDateStart && creationDate <= filterDateEnd) {
+          setMyVouchers(prev => [newVoucher as Voucher, ...prev])
+      }
       formRef.current?.reset()
     }
     setIsSubmitting(false)
@@ -211,38 +226,64 @@ export function ProfessionalView() {
       <div>
         <Card>
             <CardHeader>
-               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                <div className="mb-4 sm:mb-0">
                   <CardTitle className="font-headline">Mis Solicitudes</CardTitle>
                   <CardDescription>
                   Historial de tus vales solicitados.
                   </CardDescription>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Popover>
+            </CardHeader>
+            <CardContent>
+             <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="day">Por Día</TabsTrigger>
+                    <TabsTrigger value="range">Por Rango</TabsTrigger>
+                </TabsList>
+                <TabsContent value="day">
+                    <div className="flex items-center gap-2 mt-4">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className="w-full justify-start text-left font-normal"
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {singleDate ? format(singleDate, "PPP", { locale: es }) : <span>Elige una fecha</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} initialFocus />
+                            </PopoverContent>
+                        </Popover>
+                        <Button onClick={handleFilterClick} disabled={isLoading}>
+                            {isLoading ? 'Filtrando...' : 'Filtrar'}
+                        </Button>
+                    </div>
+                </TabsContent>
+                <TabsContent value="range">
+                   <div className="flex items-center gap-2 mt-4">
+                      <Popover>
                         <PopoverTrigger asChild>
-                            <Button
+                          <Button
                             id="date"
                             variant={"outline"}
-                            className="w-[260px] justify-start text-left font-normal"
-                            >
+                            className="w-full justify-start text-left font-normal"
+                          >
                             <CalendarIcon className="mr-2 h-4 w-4" />
                             {dateRange?.from ? (
                               dateRange.to ? (
                                 <>
-                                  {format(dateRange.from, "LLL dd, y")} -{" "}
-                                  {format(dateRange.to, "LLL dd, y")}
+                                  {format(dateRange.from, "dd LLL, y", { locale: es })} -{" "}
+                                  {format(dateRange.to, "dd LLL, y", { locale: es })}
                                 </>
                               ) : (
-                                format(dateRange.from, "LLL dd, y")
+                                format(dateRange.from, "dd LLL, y", { locale: es })
                               )
                             ) : (
                               <span>Elige un rango</span>
                             )}
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="end">
-                           <Calendar
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
                             initialFocus
                             mode="range"
                             defaultMonth={dateRange?.from}
@@ -251,16 +292,16 @@ export function ProfessionalView() {
                             numberOfMonths={2}
                           />
                         </PopoverContent>
-                    </Popover>
-                    <Button onClick={handleFilterClick} disabled={isLoading}>
-                      {isLoading ? 'Filtrando...' : 'Filtrar'}
-                    </Button>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
+                      </Popover>
+                      <Button onClick={handleFilterClick} disabled={isLoading}>
+                        {isLoading ? 'Filtrando...' : 'Filtrar'}
+                      </Button>
+                    </div>
+                </TabsContent>
+            </Tabs>
+
               {isLoading ? (
-                <div className="space-y-2">
+                <div className="space-y-2 pt-4">
                     <Skeleton className="h-12 w-full" />
                     <Skeleton className="h-12 w-full" />
                 </div>

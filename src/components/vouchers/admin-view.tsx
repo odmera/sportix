@@ -58,6 +58,7 @@ import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "../ui/skeleton"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Calendar } from "../ui/calendar"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 
 export function AdminView() {
@@ -75,6 +76,9 @@ export function AdminView() {
   
   const [actionToConfirm, setActionToConfirm] = useState<{ voucher: Voucher, status: 'approved' | 'rejected' | 'voided' } | null>(null)
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
+  const [singleDate, setSingleDate] = useState<Date | undefined>(new Date());
+  const [activeTab, setActiveTab] = useState("day");
+
 
   const fetchVouchers = useCallback(async (establishmentId: string) => {
     setIsLoading(true);
@@ -83,18 +87,19 @@ export function AdminView() {
       .from('vouchers')
       .select('*')
       .eq('establishment_id', establishmentId);
+    
+    let fromDate, toDate;
 
-    if (dateRange?.from) {
-      query = query.gte('created_at', dateRange.from.toISOString());
+    if (activeTab === 'range' && dateRange?.from) {
+        fromDate = dateRange.from;
+        toDate = dateRange.to || dateRange.from;
     } else {
-       query = query.gte('created_at', startOfDay(new Date()).toISOString());
+        fromDate = singleDate || new Date();
+        toDate = singleDate || new Date();
     }
 
-    if (dateRange?.to) {
-      query = query.lte('created_at', endOfDay(dateRange.to).toISOString());
-    } else {
-       query = query.lte('created_at', endOfDay(new Date()).toISOString());
-    }
+    query = query.gte('created_at', startOfDay(fromDate).toISOString());
+    query = query.lte('created_at', endOfDay(toDate).toISOString());
 
     const { data, error } = await query.order('created_at', { ascending: false });
 
@@ -104,7 +109,7 @@ export function AdminView() {
       setVouchers(data as Voucher[]);
     }
     setIsLoading(false);
-  }, [supabase, toast, dateRange]);
+  }, [supabase, toast, dateRange, singleDate, activeTab]);
 
 
   useEffect(() => {
@@ -142,9 +147,8 @@ export function AdminView() {
         toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
       } else {
         setProfessionals(membersData as TeamMember[]);
+        await fetchVouchers(currentEstablishmentId);
       }
-
-      await fetchVouchers(currentEstablishmentId);
     };
 
     fetchInitialData();
@@ -195,9 +199,13 @@ export function AdminView() {
         title: "Vale Creado y Aprobado",
         description: "Se ha registrado un nuevo vale.",
       })
-      const isToday = new Date(newVoucher.created_at).toDateString() === new Date().toDateString();
-      if (isToday) {
-        setVouchers(prev => [newVoucher as Voucher, ...prev])
+      // Only add to list if the created voucher is within the current date filter
+      const creationDate = startOfDay(new Date(newVoucher.created_at));
+      const filterDateStart = startOfDay(activeTab === 'day' ? (singleDate || new Date()) : (dateRange?.from || new Date()));
+      const filterDateEnd = endOfDay(activeTab === 'day' ? (singleDate || new Date()) : (dateRange?.to || dateRange?.from || new Date()));
+      
+      if (creationDate >= filterDateStart && creationDate <= filterDateEnd) {
+          setVouchers(prev => [newVoucher as Voucher, ...prev])
       }
       formRef.current?.reset()
     }
@@ -237,6 +245,7 @@ export function AdminView() {
   }
   
   const getProfessionalName = (professionalId: string) => {
+    if (!professionals || professionals.length === 0) return professionalId;
     const p = professionals.find(prof => prof.id === professionalId);
     return p ? `${p.first_name} ${p.last_name}` : professionalId;
   }
@@ -272,7 +281,7 @@ export function AdminView() {
   return (
     <>
        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle className="font-headline">Crear Vale Directo</CardTitle>
             <CardDescription>
@@ -312,7 +321,7 @@ export function AdminView() {
             </form>
           </CardContent>
         </Card>
-         <Card className="lg:col-span-1">
+         <Card className="md:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Vales Aprobados</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
@@ -328,56 +337,82 @@ export function AdminView() {
 
       <Card className="mt-6">
           <CardHeader>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-              <div className="mb-4 sm:mb-0">
-                <CardTitle className="font-headline">Vales del Período</CardTitle>
-                <CardDescription>
-                  Vales solicitados y creados en el rango de fechas seleccionado.
-                </CardDescription>
-              </div>
-              <div className="flex items-center gap-2">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        id="date"
-                        variant={"outline"}
-                        className="w-[260px] justify-start text-left font-normal"
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {dateRange?.from ? (
-                          dateRange.to ? (
-                            <>
-                              {format(dateRange.from, "LLL dd, y")} -{" "}
-                              {format(dateRange.to, "LLL dd, y")}
-                            </>
-                          ) : (
-                            format(dateRange.from, "LLL dd, y")
-                          )
-                        ) : (
-                          <span>Elige un rango</span>
-                        )}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                      <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={dateRange?.from}
-                        selected={dateRange}
-                        onSelect={setDateRange}
-                        numberOfMonths={2}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <Button onClick={handleFilterClick} disabled={isLoading}>
-                    {isLoading ? 'Filtrando...' : 'Filtrar'}
-                  </Button>
-              </div>
-            </div>
+              <CardTitle className="font-headline">Vales del Período</CardTitle>
+              <CardDescription>
+                Vales solicitados y creados en el rango de fechas seleccionado.
+              </CardDescription>
           </CardHeader>
           <CardContent>
+             <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
+                <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+                    <TabsTrigger value="day">Por Día</TabsTrigger>
+                    <TabsTrigger value="range">Por Rango</TabsTrigger>
+                </TabsList>
+                <TabsContent value="day">
+                    <div className="flex items-center gap-2 mt-4">
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className="w-[260px] justify-start text-left font-normal"
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {singleDate ? format(singleDate, "PPP", { locale: es }) : <span>Elige una fecha</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} initialFocus />
+                            </PopoverContent>
+                        </Popover>
+                        <Button onClick={handleFilterClick} disabled={isLoading}>
+                            {isLoading ? 'Filtrando...' : 'Filtrar'}
+                        </Button>
+                    </div>
+                </TabsContent>
+                <TabsContent value="range">
+                   <div className="flex items-center gap-2 mt-4">
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            id="date"
+                            variant={"outline"}
+                            className="w-full justify-start text-left font-normal md:w-[300px]"
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {dateRange?.from ? (
+                              dateRange.to ? (
+                                <>
+                                  {format(dateRange.from, "dd LLL, y", { locale: es })} -{" "}
+                                  {format(dateRange.to, "dd LLL, y", { locale: es })}
+                                </>
+                              ) : (
+                                format(dateRange.from, "dd LLL, y", { locale: es })
+                              )
+                            ) : (
+                              <span>Elige un rango</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            initialFocus
+                            mode="range"
+                            defaultMonth={dateRange?.from}
+                            selected={dateRange}
+                            onSelect={setDateRange}
+                            numberOfMonths={2}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <Button onClick={handleFilterClick} disabled={isLoading}>
+                        {isLoading ? 'Filtrando...' : 'Filtrar'}
+                      </Button>
+                    </div>
+                </TabsContent>
+            </Tabs>
+
             {isLoading ? (
-              <div className="space-y-2">
+              <div className="space-y-2 pt-4">
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
               </div>
