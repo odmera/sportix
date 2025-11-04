@@ -106,40 +106,45 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           finalPermissions = data;
         }
       } else {
-        // Step 1: Determine role (admin/professional)
-        const { data: memberData, error: memberError } = await supabase
-            .from('team_members')
-            .select('member_function, role_id')
-            .eq('user_id', authUser.id)
-            .single();
+        // Step 1: Get user data from public.team_users to find role and establishment
+        const { data: teamUserData, error: teamUserError } = await supabase
+          .from('team_users')
+          .select('role_id, establishment_id')
+          .eq('id', authUser.id)
+          .single();
 
-        if (memberError || !memberData) {
-            console.error("Error fetching user's member data:", memberError);
-            finalRole = null;
+        if (teamUserError || !teamUserData) {
+          console.error("Error fetching user's role/establishment data:", teamUserError);
+          // This user is authenticated but not configured in the system.
+          finalRole = null; 
         } else {
-            if (memberData.member_function === 'PERSONAL_ADMINISTRATIVO') {
-                finalRole = 'admin';
-            } else if (memberData.member_function === 'PROFESIONAL_SERVICIOS') {
-                finalRole = 'professional';
-            }
+            const { role_id } = teamUserData;
 
-            // Step 2: Fetch permissions for that role
-            if (memberData.role_id) {
+            if (role_id) {
+                // Step 2: Get role name
                 const { data: roleInfo, error: roleError } = await supabase
                     .from('roles')
                     .select('name')
-                    .eq('id', memberData.role_id)
+                    .eq('id', role_id)
                     .single();
                 if(roleInfo) finalRoleName = roleInfo.name;
 
+                // Step 3: Get permissions for that role
                 const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-                    p_role_id: memberData.role_id
+                    p_role_id: role_id
                 });
+
                 if (permissionError) {
-                    console.error("Error fetching permissions:", permissionError);
+                    console.error("Error fetching permissions for role:", permissionError);
                 } else {
                     finalPermissions = permissionData;
+                    // Step 4: Determine 'admin' or 'professional' based on permissions
+                    // A simple check: if they can see the 'profesionales' page, they are an admin.
+                    const isAdmin = finalPermissions.some(p => p.path === '/dashboard/profesionales');
+                    finalRole = isAdmin ? 'admin' : 'professional';
                 }
+            } else {
+                finalRole = null; // No role assigned
             }
         }
       }
@@ -159,7 +164,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     };
 
     fetchUserAndPermissions();
-  }, [router, supabase, toast, setUserRole]);
+  }, [router, supabase, setUserRole]);
 
 
   const handleLogout = async () => {
@@ -260,3 +265,5 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserRoleProvider>
   )
 }
+
+    
