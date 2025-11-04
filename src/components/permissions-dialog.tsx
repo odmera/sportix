@@ -178,8 +178,6 @@ export function PermissionsDialog({ role, isOpen, onClose, onSave }: Permissions
                   id={item.id}
                   checked={selectedPermissions.includes(item.path)}
                   onCheckedChange={(checked) => handlePermissionChange(item.path, checked)}
-                  // The main dashboard is always visible and non-configurable
-                  disabled={item.path === '/dashboard'}
                 />
                 <Label
                   htmlFor={item.id}
