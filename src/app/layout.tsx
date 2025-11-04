@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Barbería Suite',
+  title: 'Lixpres',
   description: 'Software de gestión para barberías',
 };
 

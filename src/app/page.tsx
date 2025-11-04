@@ -50,7 +50,7 @@ export default function LoginPage() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <Logo className="h-8 w-8 text-primary" />
             </div>
-            <CardTitle className="font-headline text-3xl font-bold">Barbería Suite</CardTitle>
+            <CardTitle className="font-headline text-3xl font-bold">Lixpres</CardTitle>
             <CardDescription>Bienvenido de nuevo. Inicia sesión en tu cuenta.</CardDescription>
           </CardHeader>
           <CardContent>

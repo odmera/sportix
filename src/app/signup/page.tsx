@@ -68,8 +68,8 @@ export default function SignupPage() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <Logo className="h-8 w-8 text-primary" />
             </div>
-            <CardTitle className="font-headline text-3xl font-bold">Crear Nueva Cuenta</CardTitle>
-            <CardDescription>Regístrate para empezar a gestionar tu barbería.</CardDescription>
+            <CardTitle className="font-headline text-3xl font-bold">Crear Nueva Cuenta en Lixpres</CardTitle>
+            <CardDescription>Regístrate para empezar a gestionar tu negocio.</CardDescription>
           </CardHeader>
           <CardContent>
             <form ref={formRef} onSubmit={handleSignup} className="space-y-6">
@@ -108,10 +108,10 @@ export default function SignupPage() {
               </div>
 
                <div className="space-y-4 pt-4">
-                <h3 className="text-lg font-medium font-headline border-b pb-2">Información de la Barbería</h3>
+                <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Negocio</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                        <Label htmlFor="nombre">Nombre de la Barbería</Label>
+                        <Label htmlFor="nombre">Nombre del Negocio</Label>
                         <Input id="nombre" name="nombre" placeholder="Ej: Barbería Don Pepe" required />
                     </div>
                     <div className="space-y-2">

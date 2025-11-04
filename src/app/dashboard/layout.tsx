@@ -75,7 +75,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { setUserRole } = useUserRole();
   const [isLoading, setIsLoading] = React.useState(true);
-  const [establishmentName, setEstablishmentName] = React.useState('Barbería Suite');
+  const [establishmentName, setEstablishmentName] = React.useState('Lixpres');
   const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
 
 
