@@ -1,9 +1,10 @@
 
 "use client"
 
-import { useState, useEffect, useRef } from "react"
-import { format } from "date-fns"
+import { useState, useEffect, useRef, useCallback } from "react"
+import { format, startOfDay, endOfDay } from "date-fns"
 import { es } from "date-fns/locale"
+import { DateRange } from "react-day-picker"
 import {
   Card,
   CardContent,
@@ -44,7 +45,33 @@ export function ProfessionalView() {
   const [professionalId, setProfessionalId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [date, setDate] = useState<Date | undefined>(new Date())
+  const [dateRange, setDateRange] = useState<DateRange | undefined>()
+
+  const fetchMyVouchers = useCallback(async (profId: string) => {
+    setIsLoading(true);
+    let query = supabase
+        .from('vouchers')
+        .select('*')
+        .eq('professional_id', profId);
+
+    if (dateRange?.from) {
+      query = query.gte('created_at', dateRange.from.toISOString());
+    }
+    
+    if (dateRange?.to) {
+      query = query.lte('created_at', endOfDay(dateRange.to).toISOString());
+    }
+
+    const { data: vouchersData, error: vouchersError } = await query.order('created_at', { ascending: false });
+
+    if (vouchersError) {
+      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar tus vales anteriores." })
+    } else {
+      setMyVouchers(vouchersData as Voucher[])
+    }
+    setIsLoading(false)
+  }, [supabase, toast, dateRange]);
+
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -83,26 +110,14 @@ export function ProfessionalView() {
         setIsLoading(false)
         return
       }
-      setProfessionalId(teamMemberData.id)
+      const currentProfessionalId = teamMemberData.id;
+      setProfessionalId(currentProfessionalId)
 
-      // 3. Fetch existing vouchers for this professional
-      const { data: vouchersData, error: vouchersError } = await supabase
-        .from('vouchers')
-        .select('*')
-        .eq('professional_id', teamMemberData.id)
-        .order('created_at', { ascending: false })
-
-      if (vouchersError) {
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar tus vales anteriores." })
-      } else {
-        setMyVouchers(vouchersData as Voucher[])
-      }
-
-      setIsLoading(false)
+      await fetchMyVouchers(currentProfessionalId);
     }
 
     fetchUserData()
-  }, [supabase, toast])
+  }, [supabase, toast, fetchMyVouchers])
 
 
   const handleRequestVoucher = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -155,6 +170,14 @@ export function ProfessionalView() {
         return <Badge variant="secondary" className="bg-yellow-500 hover:bg-yellow-600 text-white">Pendiente</Badge>
       case 'rejected':
         return <Badge variant="destructive">Rechazado</Badge>
+      case 'voided':
+        return <Badge variant="outline" className="bg-gray-500 text-white">Anulado</Badge>
+    }
+  }
+
+   const handleFilterClick = () => {
+    if (professionalId) {
+        fetchMyVouchers(professionalId);
     }
   }
 
@@ -199,23 +222,39 @@ export function ProfessionalView() {
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button
+                            id="date"
                             variant={"outline"}
-                            className="w-[200px] justify-start text-left font-normal"
+                            className="w-[260px] justify-start text-left font-normal"
                             >
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {date ? format(date, "PPP", { locale: es }) : <span>Elige una fecha</span>}
-                            </Button>
+                            {dateRange?.from ? (
+                              dateRange.to ? (
+                                <>
+                                  {format(dateRange.from, "LLL dd, y")} -{" "}
+                                  {format(dateRange.to, "LLL dd, y")}
+                                </>
+                              ) : (
+                                format(dateRange.from, "LLL dd, y")
+                              )
+                            ) : (
+                              <span>Elige un rango</span>
+                            )}
+                          </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <Calendar
-                            mode="single"
-                            selected={date}
-                            onSelect={setDate}
+                        <PopoverContent className="w-auto p-0" align="end">
+                           <Calendar
                             initialFocus
-                            />
+                            mode="range"
+                            defaultMonth={dateRange?.from}
+                            selected={dateRange}
+                            onSelect={setDateRange}
+                            numberOfMonths={2}
+                          />
                         </PopoverContent>
                     </Popover>
-                    <Button disabled>Filtrar</Button>
+                    <Button onClick={handleFilterClick} disabled={isLoading}>
+                      {isLoading ? 'Filtrando...' : 'Filtrar'}
+                    </Button>
                 </div>
               </div>
             </CardHeader>
@@ -237,7 +276,7 @@ export function ProfessionalView() {
                   </TableHeader>
                   <TableBody>
                       {myVouchers.map((voucher) => (
-                      <TableRow key={voucher.id}>
+                      <TableRow key={voucher.id} className={voucher.status === 'voided' ? 'opacity-50' : ''}>
                           <TableCell>{format(new Date(voucher.created_at), "dd MMM, HH:mm", { locale: es })}</TableCell>
                           <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
                           <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
@@ -248,7 +287,7 @@ export function ProfessionalView() {
                 </Table>
               ) : (
                 <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No has solicitado vales todavía.</p>
+                    <p>No has solicitado vales en este período.</p>
                 </div>
               )}
             </CardContent>
@@ -257,5 +296,3 @@ export function ProfessionalView() {
     </div>
   );
 }
-
-    

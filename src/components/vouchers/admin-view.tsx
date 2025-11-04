@@ -1,7 +1,9 @@
 
+
 "use client"
 
-import { useState, useEffect, FormEvent, useRef, useMemo } from "react"
+import { useState, useEffect, FormEvent, useRef, useMemo, useCallback } from "react"
+import { DateRange } from "react-day-picker"
 import { format, startOfDay, endOfDay } from "date-fns"
 import { es } from "date-fns/locale"
 import {
@@ -30,7 +32,6 @@ import {
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +47,8 @@ import {
   XCircle,
   PlusCircle,
   DollarSign,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Undo2,
 } from "lucide-react"
 
 import { useToast } from "@/hooks/use-toast"
@@ -71,8 +73,39 @@ export function AdminView() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   
-  const [actionToConfirm, setActionToConfirm] = useState<{ voucher: Voucher, status: 'approved' | 'rejected' } | null>(null)
-  const [date, setDate] = useState<Date | undefined>(new Date())
+  const [actionToConfirm, setActionToConfirm] = useState<{ voucher: Voucher, status: 'approved' | 'rejected' | 'voided' } | null>(null)
+  const [dateRange, setDateRange] = useState<DateRange | undefined>()
+
+  const fetchVouchers = useCallback(async (establishmentId: string) => {
+    setIsLoading(true);
+
+    let query = supabase
+      .from('vouchers')
+      .select('*')
+      .eq('establishment_id', establishmentId);
+
+    if (dateRange?.from) {
+      query = query.gte('created_at', dateRange.from.toISOString());
+    } else {
+       query = query.gte('created_at', startOfDay(new Date()).toISOString());
+    }
+
+    if (dateRange?.to) {
+      query = query.lte('created_at', endOfDay(dateRange.to).toISOString());
+    } else {
+       query = query.lte('created_at', endOfDay(new Date()).toISOString());
+    }
+
+    const { data, error } = await query.order('created_at', { ascending: false });
+
+    if (error) {
+      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales." });
+    } else {
+      setVouchers(data as Voucher[]);
+    }
+    setIsLoading(false);
+  }, [supabase, toast, dateRange]);
+
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -99,9 +132,6 @@ export function AdminView() {
       const currentEstablishmentId = teamUserData.establishment_id;
       setEstablishmentId(currentEstablishmentId);
 
-      // --- Sequential Data Fetching ---
-
-      // 1. Fetch team members first and wait
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
         .select('*')
@@ -110,34 +140,15 @@ export function AdminView() {
 
       if (membersError) {
         toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
-        setIsLoading(false);
-        return; // Stop execution if members fail to load
-      }
-      setProfessionals(membersData as TeamMember[]);
-
-      // 2. Now that members are loaded, fetch Vouchers
-      const todayStart = startOfDay(new Date()).toISOString();
-      const todayEnd = endOfDay(new Date()).toISOString();
-
-      const { data: vouchersData, error: vouchersError } = await supabase
-        .from('vouchers')
-        .select('*')
-        .eq('establishment_id', currentEstablishmentId)
-        .gte('created_at', todayStart)
-        .lte('created_at', todayEnd)
-        .order('created_at', { ascending: false });
-
-      if (vouchersError) {
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales de hoy." });
       } else {
-        setVouchers(vouchersData as Voucher[]);
+        setProfessionals(membersData as TeamMember[]);
       }
 
-      setIsLoading(false);
+      await fetchVouchers(currentEstablishmentId);
     };
 
     fetchInitialData();
-  }, [supabase, toast]);
+  }, [supabase, toast, fetchVouchers]);
   
   const totalVouchersToday = useMemo(() => {
     return vouchers
@@ -218,9 +229,9 @@ export function AdminView() {
     
     if (error) {
       setVouchers(originalVouchers) // Revert on error
-      toast({ variant: "destructive", title: `Error al ${status === 'approved' ? 'aprobar' : 'rechazar'}`, description: error.message })
+      toast({ variant: "destructive", title: `Error al ${status}`, description: error.message })
     } else {
-      toast({ title: `Vale ${status === 'approved' ? 'Aprobado' : 'Rechazado'}` })
+      toast({ title: `Vale ${status === 'approved' ? 'Aprobado' : (status === 'rejected' ? 'Rechazado' : 'Anulado')}` })
     }
     setActionToConfirm(null);
   }
@@ -229,6 +240,15 @@ export function AdminView() {
     const p = professionals.find(prof => prof.id === professionalId);
     return p ? `${p.first_name} ${p.last_name}` : professionalId;
   }
+  
+  const getActionText = (status: 'approved' | 'rejected' | 'voided') => {
+    switch (status) {
+      case 'approved': return 'APROBAR';
+      case 'rejected': return 'RECHAZAR';
+      case 'voided': return 'ANULAR';
+    }
+  }
+
 
   const renderStatusBadge = (status: Voucher['status']) => {
     switch (status) {
@@ -238,13 +258,21 @@ export function AdminView() {
         return <Badge variant="secondary" className="bg-yellow-500 hover:bg-yellow-600 text-white">Pendiente</Badge>
       case 'rejected':
         return <Badge variant="destructive">Rechazado</Badge>
+      case 'voided':
+        return <Badge variant="outline" className="bg-gray-500 text-white">Anulado</Badge>
+    }
+  }
+  
+  const handleFilterClick = () => {
+    if (establishmentId) {
+        fetchVouchers(establishmentId);
     }
   }
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card className="md:col-span-2">
+       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="font-headline">Crear Vale Directo</CardTitle>
             <CardDescription>
@@ -256,7 +284,7 @@ export function AdminView() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 <div className="space-y-2 lg:col-span-1">
                   <Label>Miembro del equipo</Label>
-                  {isLoading ? <Skeleton className="h-10 w-full" /> : (
+                  {professionals.length === 0 ? <Skeleton className="h-10 w-full" /> : (
                     <Select name="professionalId" required disabled={isSubmitting}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecciona un miembro" />
@@ -277,22 +305,22 @@ export function AdminView() {
                   <Label htmlFor="reason">Motivo (Opcional)</Label>
                   <Input name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
                 </div>
-                <Button type="submit" className="w-full lg:w-auto" disabled={isSubmitting || isLoading}>
+                <Button type="submit" className="w-full lg:w-auto" disabled={isSubmitting || professionals.length === 0}>
                   {isSubmitting ? "Creando..." : <><PlusCircle className="mr-2 h-4 w-4" /> Crear Vale</>}
                 </Button>
               </div>
             </form>
           </CardContent>
         </Card>
-         <Card className="md:col-span-1">
+         <Card className="lg:col-span-1">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Vales Aprobados Hoy</CardTitle>
+                <CardTitle className="text-sm font-medium">Total Vales Aprobados</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
                 <div className="text-2xl font-bold">${formatNumber(totalVouchersToday)}</div>
                 <p className="text-xs text-muted-foreground">
-                    Suma de todos los vales en estado "aprobado" para hoy.
+                    Suma para el período seleccionado.
                 </p>
             </CardContent>
         </Card>
@@ -302,32 +330,48 @@ export function AdminView() {
           <CardHeader>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <div className="mb-4 sm:mb-0">
-                <CardTitle className="font-headline">Vales de Hoy</CardTitle>
+                <CardTitle className="font-headline">Vales del Período</CardTitle>
                 <CardDescription>
-                  Vales solicitados y creados en el día de hoy.
+                  Vales solicitados y creados en el rango de fechas seleccionado.
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2">
                   <Popover>
-                      <PopoverTrigger asChild>
-                          <Button
-                          variant={"outline"}
-                          className="w-[200px] justify-start text-left font-normal"
-                          >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {date ? format(date, "PPP", { locale: es }) : <span>Elige una fecha</span>}
-                          </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                          <Calendar
-                          mode="single"
-                          selected={date}
-                          onSelect={setDate}
-                          initialFocus
-                          />
-                      </PopoverContent>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="date"
+                        variant={"outline"}
+                        className="w-[260px] justify-start text-left font-normal"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateRange?.from ? (
+                          dateRange.to ? (
+                            <>
+                              {format(dateRange.from, "LLL dd, y")} -{" "}
+                              {format(dateRange.to, "LLL dd, y")}
+                            </>
+                          ) : (
+                            format(dateRange.from, "LLL dd, y")
+                          )
+                        ) : (
+                          <span>Elige un rango</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                      <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={setDateRange}
+                        numberOfMonths={2}
+                      />
+                    </PopoverContent>
                   </Popover>
-                  <Button disabled>Filtrar</Button>
+                  <Button onClick={handleFilterClick} disabled={isLoading}>
+                    {isLoading ? 'Filtrando...' : 'Filtrar'}
+                  </Button>
               </div>
             </div>
           </CardHeader>
@@ -351,14 +395,14 @@ export function AdminView() {
                 </TableHeader>
                 <TableBody>
                   {vouchers.map((voucher) => (
-                    <TableRow key={voucher.id}>
+                    <TableRow key={voucher.id} className={voucher.status === 'voided' ? 'opacity-50' : ''}>
                       <TableCell>{format(new Date(voucher.created_at), "HH:mm", { locale: es })}</TableCell>
                       <TableCell className="font-medium">{getProfessionalName(voucher.professional_id)}</TableCell>
                       <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
                       <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
                       <TableCell className="text-right font-bold">${formatNumber(voucher.amount)}</TableCell>
                       <TableCell className="text-center">
-                        {voucher.status === 'pending' ? (
+                        {voucher.status === 'pending' && (
                           <div className="flex gap-2 justify-center">
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" onClick={() => setActionToConfirm({ voucher, status: 'approved' })}>
                               <CheckCircle />
@@ -369,7 +413,14 @@ export function AdminView() {
                               <span className="sr-only">Rechazar</span>
                             </Button>
                           </div>
-                        ) : (
+                        )}
+                        {voucher.status === 'approved' && (
+                           <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500" onClick={() => setActionToConfirm({ voucher, status: 'voided' })}>
+                              <Undo2 />
+                              <span className="sr-only">Anular</span>
+                            </Button>
+                        )}
+                        {(voucher.status === 'rejected' || voucher.status === 'voided') && (
                           <span className="text-xs text-muted-foreground">Procesado</span>
                         )}
                       </TableCell>
@@ -379,7 +430,7 @@ export function AdminView() {
               </Table>
             ) : (
                 <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No hay vales registrados hoy.</p>
+                    <p>No hay vales para el período seleccionado.</p>
                 </div>
             )}
           </CardContent>
@@ -390,12 +441,12 @@ export function AdminView() {
               <AlertDialogHeader>
                   <AlertDialogTitle>¿Confirmar Acción?</AlertDialogTitle>
                   <AlertDialogDescription>
-                      ¿Estás seguro de que deseas <span className="font-bold">{actionToConfirm?.status === 'approved' ? 'APROBAR' : 'RECHAZAR'}</span> el vale por un monto de <span className="font-bold">${formatNumber(actionToConfirm?.voucher.amount || 0)}</span> para <span className="font-bold">{actionToConfirm ? getProfessionalName(actionToConfirm.voucher.professional_id) : ''}</span>?
+                      ¿Estás seguro de que deseas <span className="font-bold">{actionToConfirm ? getActionText(actionToConfirm.status) : ''}</span> el vale por un monto de <span className="font-bold">${formatNumber(actionToConfirm?.voucher.amount || 0)}</span> para <span className="font-bold">{actionToConfirm ? getProfessionalName(actionToConfirm.voucher.professional_id) : ''}</span>?
                   </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                   <AlertDialogCancel onClick={() => setActionToConfirm(null)}>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmAction} className={actionToConfirm?.status === 'rejected' ? "bg-destructive hover:bg-destructive/90" : ""}>
+                  <AlertDialogAction onClick={confirmAction} className={actionToConfirm?.status === 'rejected' || actionToConfirm?.status === 'voided' ? "bg-destructive hover:bg-destructive/90" : ""}>
                       Confirmar
                   </AlertDialogAction>
               </AlertDialogFooter>
@@ -404,5 +455,3 @@ export function AdminView() {
     </>
   );
 }
-
-    

@@ -1,4 +1,5 @@
 
+
 export interface Appointment {
   id: string;
   date: string; // ISO date string
@@ -48,7 +49,7 @@ export interface Voucher {
   professional_id: string;
   amount: number;
   reason?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'voided';
   processed_by?: string; // User ID of admin/cashier
   created_at: string; // ISO String
   processed_at?: string; // ISO String
