@@ -35,6 +35,9 @@ import {
   SidebarTrigger,
   SidebarFooter,
   SidebarInset,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarSeparator,
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -63,6 +66,25 @@ const iconMap: { [key: string]: React.ElementType } = {
   ClipboardCheck,
   Repeat,
 };
+
+const menuGroups = [
+  {
+    title: 'Operaciones Diarias',
+    items: ['/dashboard', '/dashboard/agenda', '/dashboard/turnos-fijos', '/dashboard/caja'],
+  },
+  {
+    title: 'Gestión del Negocio',
+    items: ['/dashboard/profesionales', '/dashboard/servicios', '/dashboard/inventario', '/dashboard/configuracion'],
+  },
+  {
+    title: 'Finanzas',
+    items: ['/dashboard/solicitar-vale', '/dashboard/gestionar-vales'],
+  },
+  {
+    title: 'Administración',
+    items: ['/dashboard/negocios'],
+  }
+];
 
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -102,28 +124,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       let finalRole: 'admin' | 'professional' | null = null;
       let finalRoleId: string | null = null;
 
-      // Special case for Super Admin
       if (authUser.email === 'odmera77@hotmail.com') {
          setRoleName('Super Admin');
          finalRole = 'admin';
-         
-         // Fetch all permissions for admin
-         const { data: allPerms, error: allPermsError } = await supabase.from('permissions').select('*').order('order', { ascending: true });
-         if (allPermsError) {
-            console.error("Error fetching all permissions for admin:", allPermsError);
-         } else {
-            const staticMenuItems = [
-                ...allPerms.map((p: any) => ({
-                    href: p.path,
-                    label: p.label,
-                    icon: iconMap[p.icon] || LayoutDashboard,
-                })),
-                { href: '/dashboard/turnos-fijos', label: 'Turnos Fijos', icon: Repeat },
-            ];
-            setMenuItems(staticMenuItems);
-         }
-        
-        const { data: firstEstablishment, error: establishmentError } = await supabase
+
+         const { data: firstEstablishment, error: establishmentError } = await supabase
             .from('establishments')
             .select('id')
             .limit(1)
@@ -151,61 +156,75 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           finalRoleId = teamUserData.role_id;
         }
       }
-
-      setEstablishmentId(finalEstablishmentId);
-      setUserRole(finalRole);
       
-      if (finalEstablishmentId && finalRole !== 'admin') {
-         const { data: roleInfo, error: roleError } = await supabase
-            .from('roles')
-            .select('name')
-            .eq('id', finalRoleId as string)
-            .single();
-        if(roleInfo) setRoleName(roleInfo.name);
+      setEstablishmentId(finalEstablishmentId);
+      setUserRole(finalRole); // Setting role for dashboard rendering
 
-        const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-            p_role_id: finalRoleId
-        });
-
-         if (permissionError) {
-            console.error("Error fetching permissions for role:", permissionError);
+      const fetchPermissionsAndDetails = async (estId: string, roleId: string | null) => {
+        const { data: establishmentData, error: establishmentError } = await supabase
+          .from('establishments')
+          .select('name, logo_url, primary_color')
+          .eq('id', estId)
+          .single();
+        
+        if (establishmentData) {
+          setEstablishmentName(establishmentData.name);
+          setEstablishmentLogo(establishmentData.logo_url);
+          if (establishmentData.primary_color) {
+            setPrimaryColor(establishmentData.primary_color);
+          }
         } else {
-            const newMenuItems = permissionData.map((p: any) => ({
-                href: p.path,
-                label: p.label,
-                icon: iconMap[p.icon] || LayoutDashboard,
-            }));
-            setMenuItems(newMenuItems);
+          console.error("Error fetching establishment details:", establishmentError);
         }
+
+        let fetchedMenuItems: MenuItem[] = [];
+        if (authUser.email === 'odmera77@hotmail.com') {
+            const { data: allPerms, error: allPermsError } = await supabase.from('permissions').select('*').order('order', { ascending: true });
+             if (allPermsError) {
+                console.error("Error fetching all permissions for admin:", allPermsError);
+             } else {
+                fetchedMenuItems = [
+                    ...allPerms.map((p: any) => ({
+                        href: p.path,
+                        label: p.label,
+                        icon: iconMap[p.icon] || LayoutDashboard,
+                    })),
+                    { href: '/dashboard/turnos-fijos', label: 'Turnos Fijos', icon: Repeat },
+                ];
+             }
+        } else if (roleId) {
+             const { data: roleInfo, error: roleError } = await supabase
+                .from('roles')
+                .select('name')
+                .eq('id', roleId as string)
+                .single();
+            if(roleInfo) setRoleName(roleInfo.name);
+
+            const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
+                p_role_id: roleId
+            });
+             if (permissionError) {
+                console.error("Error fetching permissions for role:", permissionError);
+            } else {
+                fetchedMenuItems = permissionData.map((p: any) => ({
+                    href: p.path,
+                    label: p.label,
+                    icon: iconMap[p.icon] || LayoutDashboard,
+                }));
+            }
+        }
+        setMenuItems(fetchedMenuItems);
+      };
+      
+      if(finalEstablishmentId) {
+        await fetchPermissionsAndDetails(finalEstablishmentId, finalRoleId);
       }
+
       setIsLoading(false);
     };
     
     fetchUserAndPermissions();
-  }, [router, supabase, toast, setUserRole, setEstablishmentId]);
-
-  React.useEffect(() => {
-    const fetchEstablishmentDetails = async () => {
-      if (!establishmentId) return;
-
-      const { data: establishmentData, error: establishmentError } = await supabase
-        .from('establishments')
-        .select('name, logo_url, primary_color')
-        .eq('id', establishmentId)
-        .single();
-      
-      if (establishmentData) {
-        setEstablishmentName(establishmentData.name);
-        setEstablishmentLogo(establishmentData.logo_url);
-        if (establishmentData.primary_color) {
-            setPrimaryColor(establishmentData.primary_color);
-        }
-      } else {
-        console.error("Error fetching establishment details:", establishmentError);
-      }
-    };
-    fetchEstablishmentDetails();
-  }, [establishmentId, supabase, setPrimaryColor]);
+  }, [router, supabase, toast, setUserRole, setEstablishmentId, setPrimaryColor]);
   
   React.useEffect(() => {
     if (primaryColor) {
@@ -252,24 +271,38 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           </div>
         </SidebarHeader>
 
-        <SidebarContent className="p-2">
-          <SidebarMenu>
-            {menuItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname === item.href}
-                  tooltip={item.label}
-                >
-                  <Link href={item.href}>
-                    <item.icon />
-                    <span>{item.label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+        <SidebarContent>
+          {menuGroups.map((group, index) => {
+            const visibleItems = menuItems.filter(item => group.items.includes(item.href));
+            if (visibleItems.length === 0) return null;
+            
+            return (
+              <React.Fragment key={group.title}>
+                {index > 0 && <SidebarSeparator />}
+                <SidebarGroup>
+                  <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+                  <SidebarMenu>
+                    {visibleItems.map((item) => (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={pathname === item.href}
+                          tooltip={item.label}
+                        >
+                          <Link href={item.href}>
+                            <item.icon />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroup>
+              </React.Fragment>
+            );
+          })}
         </SidebarContent>
+
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
             <Avatar>
@@ -316,3 +349,4 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
+
