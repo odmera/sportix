@@ -4,18 +4,17 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
 import ProfessionalDashboard from '@/components/dashboards/professional-dashboard';
-import { useUserRole } from '@/contexts/user-role-context';
+import { useUserSession } from '@/contexts/user-role-context';
 
 
 export default function DashboardPage() {
-  const { userRole } = useUserRole();
+  const { userRole } = useUserSession();
   
   // Render loading state if userRole is not determined yet
   if (userRole === null) {
       return (
         <div className="grid gap-6">
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                <Skeleton className="h-28" />
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 <Skeleton className="h-28" />
                 <Skeleton className="h-28" />
                 <Skeleton className="h-28" />
