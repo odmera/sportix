@@ -31,7 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, CheckCircle } from 'lucide-react'
-import { addDays, subDays, format, isSameDay, startOfDay, endOfDay } from 'date-fns'
+import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import type { Appointment, Service, TeamMember } from '@/lib/types'
@@ -156,8 +156,8 @@ export default function AgendaPage() {
             .from('appointments')
             .select('*')
             .eq('establishment_id', establishmentId)
-            .gte('date', from)
-            .lte('date', to);
+            .gte('start_time', from)
+            .lte('start_time', to);
         
         if (error) {
             toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar las citas.' });
@@ -169,7 +169,7 @@ export default function AgendaPage() {
                 return {
                     ...app,
                     service: service?.name || 'Servicio Desconocido',
-                    barber: professional ? `${professional.first_name} ${professional.last_name}` : 'Profesional Desconocido'
+                    professional_name: professional ? `${professional.first_name} ${professional.last_name}` : 'Profesional Desconocido'
                 }
             })
             setAppointments(enrichedAppointments as Appointment[]);
@@ -190,13 +190,14 @@ export default function AgendaPage() {
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     
     const filteredAppointments = appointments.filter(app => 
-        app.professional_id === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate)
+        app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate)
     );
-
-    const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+    
+    const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(format(parseISO(a.start_time), 'HH:mm')) - timeToMinutes(format(parseISO(b.start_time), 'HH:mm')));
 
     sortedAppointments.forEach(app => {
-        const appStartMinutes = timeToMinutes(app.time);
+        const appTime = format(parseISO(app.start_time), 'HH:mm');
+        const appStartMinutes = timeToMinutes(appTime);
         const appDuration = app.duration || SLOT_DURATION;
         const appSlotsCount = Math.ceil(appDuration / SLOT_DURATION);
 
@@ -239,12 +240,13 @@ export default function AgendaPage() {
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
       
-      const professionalAppointments = appointments.filter(app => app.professional_id === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate));
-      const sortedAppointments = [...professionalAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
-      const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) > startMinutes);
+      const professionalAppointments = appointments.filter(app => app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate));
+      const sortedAppointments = [...professionalAppointments].sort((a, b) => timeToMinutes(format(parseISO(a.start_time), 'HH:mm')) - timeToMinutes(format(parseISO(b.start_time), 'HH:mm')));
+
+      const nextApp = sortedAppointments.find(app => timeToMinutes(format(parseISO(app.start_time), 'HH:mm')) > startMinutes);
 
       if (nextApp) {
-        nextAppointmentTime = timeToMinutes(nextApp.time);
+        nextAppointmentTime = timeToMinutes(format(parseISO(nextApp.start_time), 'HH:mm'));
       }
       
       const availableDuration = nextAppointmentTime - startMinutes;
@@ -274,7 +276,7 @@ export default function AgendaPage() {
     // TODO: Connect to Supabase to update appointment status and create a Sale record
     toast({
         title: "Pago Procesado (Demo)",
-        description: `La cita de ${appointment.client} ha sido marcada como pagada.`,
+        description: `La cita de ${appointment.client_name} ha sido marcada como pagada.`,
     });
   }
 
@@ -310,6 +312,10 @@ export default function AgendaPage() {
 
     if (!appointmentToMove || !selectedDate) return;
 
+    const [hours, minutes] = newTime.split(':').map(Number);
+    let newStartTime = setHours(startOfDay(selectedDate), hours);
+    newStartTime = setMinutes(newStartTime, minutes);
+    
     // --- Collision and boundary detection ---
     const newStartMinutes = timeToMinutes(newTime);
     const newEndMinutes = newStartMinutes + (appointmentToMove.duration || SLOT_DURATION);
@@ -330,10 +336,10 @@ export default function AgendaPage() {
       .filter(app => 
         app.id !== appointmentId && 
         app.professional_id === selectedProfessionalId &&
-        isSameDay(new Date(app.date), selectedDate)
+        isSameDay(parseISO(app.start_time), selectedDate)
       )
       .some(app => {
-        const existingStart = timeToMinutes(app.time);
+        const existingStart = timeToMinutes(format(parseISO(app.start_time), 'HH:mm'));
         const existingEnd = existingStart + (app.duration || SLOT_DURATION);
         // Check for overlap: (StartA < EndB) and (EndA > StartB)
         return newStartMinutes < existingEnd && newEndMinutes > existingStart;
@@ -353,7 +359,7 @@ export default function AgendaPage() {
     // For now, we update it optimistically in the UI
     setAppointments(prev => 
         prev.map(app =>
-            app.id === appointmentId ? { ...app, time: newTime } : app
+            app.id === appointmentId ? { ...app, start_time: newStartTime.toISOString() } : app
         )
     );
     setDraggedAppointmentId(null);
@@ -435,29 +441,29 @@ export default function AgendaPage() {
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
                            <div 
-                             draggable={slot.appointment.status !== 'paid'} 
-                             onDragStart={(e) => slot.appointment.status !== 'paid' && handleDragStart(e, slot.appointment!.id)} 
+                             draggable={slot.appointment.status !== 'pagada'} 
+                             onDragStart={(e) => slot.appointment.status !== 'pagada' && handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
                              className={cn(
                                "cursor-grab", 
                                draggedAppointmentId === slot.appointment.id && "opacity-50",
-                               slot.appointment.status === 'paid' && "cursor-not-allowed"
+                               slot.appointment.status === 'pagada' && "cursor-not-allowed"
                               )}
                            >
                             <Card className={cn(
                                 "bg-secondary/50 -mt-1",
-                                slot.appointment.status === 'paid' && "bg-green-100 dark:bg-green-900/30 border-green-500"
+                                slot.appointment.status === 'pagada' && "bg-green-100 dark:bg-green-900/30 border-green-500"
                               )}>
                               <CardContent className="p-3">
-                                  <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client}</p>
+                                  <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client_name}</p>
                                   <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
                               </CardContent>
                               <CardFooter className="p-2 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
                                 <div className='flex items-center gap-4'>
-                                    {slot.appointment.status === 'paid' ? (
-                                      <Badge className="bg-green-600 hover:bg-green-700">Pagado</Badge>
+                                    {slot.appointment.status === 'pagada' ? (
+                                      <Badge className="bg-green-600 hover:bg-green-700">Pagada</Badge>
                                     ) : (
-                                      <Badge variant="destructive">Pendiente</Badge>
+                                      <Badge variant="destructive">Confirmada</Badge>
                                     )}
                                     <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
                                 </div>
@@ -467,7 +473,7 @@ export default function AgendaPage() {
                                       size="icon" 
                                       className="h-7 w-7" 
                                       onClick={() => handleProcessPayment(slot.appointment!)}
-                                      disabled={slot.appointment.status === 'paid'}
+                                      disabled={slot.appointment.status === 'pagada'}
                                     >
                                       <Banknote className="h-4 w-4 text-green-600" />
                                       <span className="sr-only">Procesar Pago</span>
@@ -477,7 +483,7 @@ export default function AgendaPage() {
                                       size="icon" 
                                       className="h-7 w-7" 
                                       onClick={() => handleCancelAppointment(slot.appointment!)}
-                                      disabled={slot.appointment.status === 'paid'}
+                                      disabled={slot.appointment.status === 'pagada'}
                                     >
                                       <Trash2 className="h-4 w-4 text-destructive" />
                                       <span className="sr-only">Cancelar Cita</span>
@@ -524,7 +530,7 @@ export default function AgendaPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción no se puede deshacer. Esto cancelará permanentemente la cita de <span className="font-bold">{appointmentToCancel?.client}</span> para el servicio de <span className="font-bold">{appointmentToCancel?.service}</span>.
+              Esta acción no se puede deshacer. Esto cancelará permanentemente la cita de <span className="font-bold">{appointmentToCancel?.client_name}</span> para el servicio de <span className="font-bold">{appointmentToCancel?.service}</span>.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

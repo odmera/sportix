@@ -2,21 +2,20 @@
 
 export interface Appointment {
   id: string;
-  date: string; // ISO date string
-  time: string;
+  start_time: string; // ISO datetime string
   duration: number; // Duration in minutes
-  client: string;
+  client_name: string;
   service_id: string;
   professional_id: string;
   establishment_id: string;
   created_by: string;
   notes?: string;
-  status: 'pending' | 'paid';
+  status: 'confirmada' | 'pagada' | 'cancelada' | 'reagendada'; // Matching the DB enum
+  price: number;
 
   // Optional fields for display, can be derived
   service?: string; // service name
-  barber?: string; // professional name
-  barberAvatar?: string;
+  professional_name?: string; // professional name
 }
 
 
