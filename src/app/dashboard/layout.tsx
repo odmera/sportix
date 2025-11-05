@@ -140,6 +140,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         }
       }
 
+      // Special handling for Super Admin
       if (authUser.email === 'odmera77@hotmail.com') {
          setRoleName('Super Admin');
          finalRole = 'admin';
@@ -154,7 +155,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 icon: iconMap[p.icon] || LayoutDashboard,
             }));
          }
-        // Super admin needs an establishment context to fetch logo/name
+        
+        // Super admin needs an establishment context. Fetch the first one as a default.
         const { data: firstEstablishment, error: establishmentError } = await supabase
             .from('establishments')
             .select('id, name, logo_url, accent_color')
@@ -163,7 +165,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         
         if (firstEstablishment) {
             finalEstablishmentId = firstEstablishment.id;
-            setEstablishmentId(finalEstablishmentId); // Set state here
+            setEstablishmentId(finalEstablishmentId);
             setEstablishmentName(firstEstablishment.name);
             setEstablishmentLogo(firstEstablishment.logo_url);
              if (firstEstablishment.accent_color) {
@@ -174,6 +176,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         }
 
       } else {
+        // Handling for regular users
         const { data: teamUserData, error: teamUserError } = await supabase
             .from('team_users')
             .select('establishment_id, role_id')

@@ -44,14 +44,14 @@ export default function ConfiguracionPage() {
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
-  const [isLoadingRoles, setIsLoadingRoles] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
   const [establishmentId, setEstablishmentId] = useState<string | null>(null);
   
 
   useEffect(() => {
     const fetchEstablishmentAndRoles = async () => {
-      setIsLoadingRoles(true);
+      setIsLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
       let currentEstablishmentId: string | null = null;
       if (user) {
@@ -106,7 +106,7 @@ export default function ConfiguracionPage() {
              toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
         }
       }
-      setIsLoadingRoles(false);
+      setIsLoading(false);
     };
 
     fetchEstablishmentAndRoles();
@@ -241,7 +241,7 @@ export default function ConfiguracionPage() {
                   ))}
               </div>
                <div className="flex justify-end pt-4">
-                  <Button onClick={handleSaveBranding} disabled={isSavingBranding}>
+                  <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading}>
                     {isSavingBranding ? "Guardando..." : "Guardar Personalización"}
                   </Button>
                </div>
@@ -278,14 +278,14 @@ export default function ConfiguracionPage() {
                       </div>
                       <Switch id="enabled" name="enabled" defaultChecked disabled={isSubmittingRole} />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isSubmittingRole || !establishmentId}>
+                  <Button type="submit" className="w-full" disabled={isSubmittingRole || isLoading}>
                     {isSubmittingRole ? 'Creando...' : 'Crear Rol'}
                   </Button>
                 </form>
             </div>
             <div>
                 <h3 className="font-medium mb-4">Roles Existentes</h3>
-                {isLoadingRoles ? (
+                {isLoading ? (
                   <div className="space-y-2">
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
