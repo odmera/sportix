@@ -8,8 +8,8 @@ type UserRole = 'admin' | 'professional' | null;
 interface UserSessionContextType {
   userRole: UserRole;
   setUserRole: Dispatch<SetStateAction<UserRole>>;
-  accentColor: string;
-  setAccentColor: Dispatch<SetStateAction<string>>;
+  primaryColor: string;
+  setPrimaryColor: Dispatch<SetStateAction<string>>;
   establishmentId: string | null;
   setEstablishmentId: Dispatch<SetStateAction<string | null>>;
 }
@@ -18,14 +18,14 @@ const UserSessionContext = createContext<UserSessionContextType | undefined>(und
 
 export function UserSessionProvider({ children }: { children: ReactNode }) {
   const [userRole, setUserRole] = useState<UserRole>(null);
-  const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%'); // Default color
+  const [primaryColor, setPrimaryColor] = useState<string>('180 100% 25.1%'); // Default primary color
   const [establishmentId, setEstablishmentId] = useState<string | null>(null);
 
 
   return (
     <UserSessionContext.Provider value={{ 
       userRole, setUserRole, 
-      accentColor, setAccentColor,
+      primaryColor, setPrimaryColor,
       establishmentId, setEstablishmentId
     }}>
       {children}

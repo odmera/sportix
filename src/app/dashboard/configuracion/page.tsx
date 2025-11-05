@@ -37,7 +37,7 @@ export default function ConfiguracionPage() {
   const supabase = createClient();
   const formRef = useRef<HTMLFormElement>(null);
   
-  const { establishmentId, accentColor, setAccentColor } = useUserSession();
+  const { establishmentId, primaryColor, setPrimaryColor } = useUserSession();
 
   const [isSavingBranding, setIsSavingBranding] = useState(false);
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function ConfiguracionPage() {
 
 
   const handleColorChange = (colorValue: string) => {
-    setAccentColor(colorValue);
+    setPrimaryColor(colorValue);
   }
 
   const handleSaveBranding = async () => {
@@ -86,14 +86,14 @@ export default function ConfiguracionPage() {
 
     const { error } = await supabase
       .from('establishments')
-      .update({ accent_color: accentColor })
+      .update({ primary_color: primaryColor })
       .eq('id', establishmentId);
 
     if (error) {
       toast({
         variant: "destructive",
         title: "Error al guardar",
-        description: "No se pudo guardar el color de acento."
+        description: "No se pudo guardar el color principal."
       });
     } else {
       toast({
@@ -170,7 +170,7 @@ export default function ConfiguracionPage() {
           <CardHeader>
             <CardTitle className="font-headline">Personalización de Marca</CardTitle>
             <CardDescription>
-              Elige un color que represente a tu marca para la interfaz.
+              Elige el color principal que represente a tu marca en la interfaz.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -178,7 +178,7 @@ export default function ConfiguracionPage() {
                   {colors.map((color) => (
                       <button
                           key={color.name}
-                          className={`flex flex-col items-center justify-center gap-2 rounded-md border-2 p-4 transition-all ${accentColor === color.value ? 'border-primary' : 'border-transparent'}`}
+                          className={`flex flex-col items-center justify-center gap-2 rounded-md border-2 p-4 transition-all ${primaryColor === color.value ? 'border-primary' : 'border-transparent'}`}
                           onClick={() => handleColorChange(color.value)}
                       >
                           <div className="h-10 w-10 rounded-full" style={{ backgroundColor: `hsl(${color.value})` }}></div>
@@ -311,5 +311,3 @@ export default function ConfiguracionPage() {
     </>
   )
 }
-
-    

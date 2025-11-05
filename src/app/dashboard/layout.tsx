@@ -75,8 +75,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { 
     setUserRole, 
     setEstablishmentId, 
-    accentColor, 
-    setAccentColor 
+    primaryColor, 
+    setPrimaryColor 
   } = useUserSession();
   const [isLoading, setIsLoading] = React.useState(true);
   const [establishmentName, setEstablishmentName] = React.useState('Lixpres');
@@ -102,15 +102,15 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         
         const { data: establishmentData, error: establishmentError } = await supabase
             .from('establishments')
-            .select('name, logo_url, accent_color')
+            .select('name, logo_url, primary_color')
             .eq('id', establishmentId)
             .single();
 
         if (establishmentData) {
             setEstablishmentName(establishmentData.name);
             setEstablishmentLogo(establishmentData.logo_url);
-            if (establishmentData.accent_color) {
-                setAccentColor(establishmentData.accent_color);
+            if (establishmentData.primary_color) {
+                setPrimaryColor(establishmentData.primary_color);
             }
         } else {
             console.error("Error fetching establishment details:", establishmentError);
@@ -144,10 +144,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         }
       }
 
+      // Special case for Super Admin
       if (authUser.email === 'odmera77@hotmail.com') {
          setRoleName('Super Admin');
          finalRole = 'admin';
          
+         // Fetch all permissions for admin
          const { data: allPerms, error: allPermsError } = await supabase.from('permissions').select('*').order('order', { ascending: true });
          if (allPermsError) {
             console.error("Error fetching all permissions for admin:", allPermsError);
@@ -159,20 +161,17 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             })));
          }
         
+        // Find an establishment to associate with
         const { data: firstEstablishment, error: establishmentError } = await supabase
             .from('establishments')
-            .select('id, name, logo_url, accent_color')
+            .select('id, name, logo_url, primary_color')
             .limit(1)
             .single();
         
         if (firstEstablishment) {
             finalEstablishmentId = firstEstablishment.id;
-            setEstablishmentId(finalEstablishmentId);
-            setEstablishmentName(firstEstablishment.name);
-            setEstablishmentLogo(firstEstablishment.logo_url);
-            if (firstEstablishment.accent_color) {
-              setAccentColor(firstEstablishment.accent_color);
-            }
+            // Await details for the found establishment
+            await fetchPermissionsAndDetails(finalEstablishmentId, null);
         } else {
             console.error("Super Admin has no establishment to associate with:", establishmentError);
         }
@@ -198,13 +197,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     };
     
     fetchUserAndPermissions();
-  }, [router, supabase, toast, setUserRole, setEstablishmentId, setAccentColor]);
+  }, [router, supabase, toast, setUserRole, setEstablishmentId, setPrimaryColor]);
   
   React.useEffect(() => {
-    if (accentColor) {
-      document.documentElement.style.setProperty('--accent', accentColor);
+    if (primaryColor) {
+      document.documentElement.style.setProperty('--primary', primaryColor);
     }
-  }, [accentColor]);
+  }, [primaryColor]);
 
 
   const handleLogout = async () => {
@@ -309,5 +308,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
-
-    
