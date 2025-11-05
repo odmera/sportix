@@ -54,6 +54,7 @@ export default function ProfessionalDashboard() {
         const { data: memberData, error: memberError } = await supabase.from('team_members').select('id').eq('user_id', user.id).single();
         if (memberError || !memberData) {
             toast({ variant: 'destructive', title: 'Error', description: 'No se encontró tu perfil de profesional.' });
+            setIsLoading(false); // Fix: Ensure loading is stopped on error
         } else {
             const professionalId = memberData.id;
             const { data: mySalesData, error: mySalesError } = await supabase.from('sales').select('amount').eq('professional_id', professionalId).gte('created_at', todayStart).lte('created_at', todayEnd);
@@ -65,8 +66,8 @@ export default function ProfessionalDashboard() {
                 setMySales(mySalesData.reduce((acc, s) => acc + s.amount, 0));
                 setMyVouchers(myVouchersData.reduce((acc, v) => acc + v.amount, 0));
             }
+            setIsLoading(false); // Fix: Ensure loading is stopped after successful fetch
         }
-        setIsLoading(false);
     };
 
     fetchDashboardData();
