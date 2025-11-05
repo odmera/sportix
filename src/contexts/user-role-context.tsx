@@ -5,27 +5,38 @@ import { createContext, useContext, useState, ReactNode, Dispatch, SetStateActio
 
 type UserRole = 'admin' | 'professional' | null;
 
-interface UserRoleContextType {
+interface UserSessionContextType {
   userRole: UserRole;
   setUserRole: Dispatch<SetStateAction<UserRole>>;
+  accentColor: string;
+  setAccentColor: Dispatch<SetStateAction<string>>;
+  establishmentId: string | null;
+  setEstablishmentId: Dispatch<SetStateAction<string | null>>;
 }
 
-const UserRoleContext = createContext<UserRoleContextType | undefined>(undefined);
+const UserSessionContext = createContext<UserSessionContextType | undefined>(undefined);
 
-export function UserRoleProvider({ children }: { children: ReactNode }) {
+export function UserSessionProvider({ children }: { children: ReactNode }) {
   const [userRole, setUserRole] = useState<UserRole>(null);
+  const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%'); // Default color
+  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+
 
   return (
-    <UserRoleContext.Provider value={{ userRole, setUserRole }}>
+    <UserSessionContext.Provider value={{ 
+      userRole, setUserRole, 
+      accentColor, setAccentColor,
+      establishmentId, setEstablishmentId
+    }}>
       {children}
-    </UserRoleContext.Provider>
+    </UserSessionContext.Provider>
   );
 }
 
-export function useUserRole() {
-  const context = useContext(UserRoleContext);
+export function useUserSession() {
+  const context = useContext(UserSessionContext);
   if (context === undefined) {
-    throw new Error('useUserRole must be used within a UserRoleProvider');
+    throw new Error('useUserSession must be used within a UserSessionProvider');
   }
   return context;
 }

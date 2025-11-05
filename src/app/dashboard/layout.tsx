@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import * as React from 'react'
@@ -40,7 +39,7 @@ import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
-import { UserRoleProvider, useUserRole } from '@/contexts/user-role-context'
+import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
 
 
 interface MenuItem {
@@ -73,11 +72,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<any>(null)
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
-  const { setUserRole } = useUserRole();
+  const { setUserRole, setEstablishmentId: setGlobalEstablishmentId, setAccentColor } = useUserSession();
   const [isLoading, setIsLoading] = React.useState(true);
   const [establishmentName, setEstablishmentName] = React.useState('Lixpres');
   const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
-  const [establishmentId, setEstablishmentId] = React.useState<string | null>(null);
 
 
    React.useEffect(() => {
@@ -96,6 +94,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       let finalMenuItems: MenuItem[] = [];
 
       const fetchPermissionsAndDetails = async (establishmentId: string, roleId: string | null) => {
+        setGlobalEstablishmentId(establishmentId);
+        
         // Fetch establishment details
         const { data: establishmentData, error: establishmentError } = await supabase
             .from('establishments')
@@ -107,6 +107,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             setEstablishmentName(establishmentData.name);
             setEstablishmentLogo(establishmentData.logo_url);
             if (establishmentData.accent_color) {
+                setAccentColor(establishmentData.accent_color);
                 document.documentElement.style.setProperty('--accent', establishmentData.accent_color);
             }
         } else {
@@ -138,6 +139,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 finalRole = isAdmin ? 'admin' : 'professional';
             }
         }
+        setMenuItems(finalMenuItems);
+        return finalMenuItems;
       }
 
       // Special handling for Super Admin
@@ -145,32 +148,28 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
          setRoleName('Super Admin');
          finalRole = 'admin';
          
-         const { data, error } = await supabase.from('permissions').select('*').order('order', { ascending: true });
-         if (error) {
-            console.error("Error fetching all permissions for admin:", error);
+         const { data: allPerms, error: allPermsError } = await supabase.from('permissions').select('*').order('order', { ascending: true });
+         if (allPermsError) {
+            console.error("Error fetching all permissions for admin:", allPermsError);
          } else {
-            finalMenuItems = data.map((p: any) => ({
+            finalMenuItems = allPerms.map((p: any) => ({
                 href: p.path,
                 label: p.label,
                 icon: iconMap[p.icon] || LayoutDashboard,
             }));
+            setMenuItems(finalMenuItems);
          }
         
         // Super admin needs an establishment context. Fetch the first one as a default.
         const { data: firstEstablishment, error: establishmentError } = await supabase
             .from('establishments')
-            .select('id, name, logo_url, accent_color')
+            .select('id')
             .limit(1)
             .single();
         
         if (firstEstablishment) {
             finalEstablishmentId = firstEstablishment.id;
-            setEstablishmentId(finalEstablishmentId);
-            setEstablishmentName(firstEstablishment.name);
-            setEstablishmentLogo(firstEstablishment.logo_url);
-             if (firstEstablishment.accent_color) {
-                document.documentElement.style.setProperty('--accent', firstEstablishment.accent_color);
-            }
+            await fetchPermissionsAndDetails(finalEstablishmentId, null); // Role ID is null for super admin in this context
         } else {
             console.error("Super Admin has no establishment to associate with:", establishmentError);
         }
@@ -188,17 +187,16 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu rol. Contacta al administrador.' });
         } else {
           finalEstablishmentId = teamUserData.establishment_id;
-          await fetchPermissionsAndDetails(finalEstablishmentId, teamUserData.role_id);
+          finalMenuItems = await fetchPermissionsAndDetails(finalEstablishmentId, teamUserData.role_id);
         }
       }
 
-      setMenuItems(finalMenuItems);
       setUserRole(finalRole);
       setIsLoading(false);
     };
     
     fetchUserAndPermissions();
-  }, [router, supabase, toast, setUserRole]);
+  }, [router, supabase, toast, setUserRole, setGlobalEstablishmentId, setAccentColor]);
 
 
   const handleLogout = async () => {
@@ -298,8 +296,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <UserRoleProvider>
+    <UserSessionProvider>
       <DashboardLayoutContent>{children}</DashboardLayoutContent>
-    </UserRoleProvider>
+    </UserSessionProvider>
   )
 }

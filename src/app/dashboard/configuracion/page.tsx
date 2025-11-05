@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
@@ -8,13 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { PermissionsDialog } from '@/components/permissions-dialog';
 import { createClient } from '@/lib/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { ComingSoonOverlay } from '@/components/coming-soon-overlay';
+import { useUserSession } from '@/contexts/user-role-context';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -37,92 +36,43 @@ export default function ConfiguracionPage() {
   const { toast } = useToast()
   const supabase = createClient();
   const formRef = useRef<HTMLFormElement>(null);
+  
+  const { establishmentId, accentColor, setAccentColor } = useUserSession();
 
-  const [logo, setLogo] = useState<string | null>(null);
-  const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%');
   const [isSavingBranding, setIsSavingBranding] = useState(false);
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
-  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
   
 
   useEffect(() => {
-    const fetchEstablishmentAndRoles = async () => {
+    const fetchRoles = async () => {
+      if (!establishmentId) {
+        setIsLoading(false);
+        return;
+      };
+
       setIsLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      let currentEstablishmentId: string | null = null;
-      if (user) {
-         if (user.email === 'odmera77@hotmail.com') {
-            const { data: firstEstablishment, error: establishmentError } = await supabase
-              .from('establishments')
-              .select('id, accent_color')
-              .limit(1)
-              .single();
-            if (firstEstablishment) {
-              currentEstablishmentId = firstEstablishment.id;
-              if (firstEstablishment.accent_color) {
-                  setAccentColor(firstEstablishment.accent_color);
-                  document.documentElement.style.setProperty('--accent', firstEstablishment.accent_color);
-              }
-            }
-         } else {
-            const { data: userData, error: userError } = await supabase
-              .from('team_users')
-              .select('establishment_id')
-              .eq('id', user.id)
-              .single();
-            if (userData?.establishment_id) {
-              currentEstablishmentId = userData.establishment_id;
-              const { data: establishmentData } = await supabase
-                .from('establishments')
-                .select('accent_color')
-                .eq('id', currentEstablishmentId)
-                .single();
-              if (establishmentData?.accent_color) {
-                 setAccentColor(establishmentData.accent_color);
-                 document.documentElement.style.setProperty('--accent', establishmentData.accent_color);
-              }
-            }
-         }
+      // Fetch roles for the establishment
+      const { data: rolesData, error: rolesError } = await supabase
+        .from('roles')
+        .select('*')
+        .eq('establishment_id', establishmentId);
 
-        if (currentEstablishmentId) {
-          setEstablishmentId(currentEstablishmentId);
-          // Fetch roles for the establishment
-          const { data: rolesData, error: rolesError } = await supabase
-            .from('roles')
-            .select('*')
-            .eq('establishment_id', currentEstablishmentId);
-
-          if (rolesError) {
-            console.error('Error fetching roles:', rolesError);
-            toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
-          } else {
-            setRoles(rolesData as Role[]);
-          }
-        } else {
-             toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
-        }
+      if (rolesError) {
+        console.error('Error fetching roles:', rolesError);
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
+      } else {
+        setRoles(rolesData as Role[]);
       }
       setIsLoading(false);
     };
 
-    fetchEstablishmentAndRoles();
-  }, [supabase, toast]);
+    fetchRoles();
+  }, [supabase, toast, establishmentId]);
 
-
-  const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0]) {
-      const file = event.target.files[0];
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setLogo(e.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   const handleColorChange = (colorValue: string) => {
     setAccentColor(colorValue);
@@ -338,20 +288,15 @@ export default function ConfiguracionPage() {
               <div className="space-y-2">
                 <Label>Logo Actual</Label>
                 <div className="flex items-center gap-4">
-                    <Avatar className="h-16 w-16 rounded-md">
-                        <AvatarImage src={logo || undefined} alt="Logo del Negocio" />
-                        <AvatarFallback className="rounded-md">BS</AvatarFallback>
-                    </Avatar>
-                    {logo && (
-                        <Button variant="outline" size="sm" onClick={() => setLogo(null)}>
-                            Quitar logo
-                        </Button>
-                    )}
+                    <Skeleton className="h-16 w-16 rounded-md" />
+                    <Button variant="outline" size="sm">
+                        Quitar logo
+                    </Button>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="logo-upload">Subir nuevo logo</Label>
-                <Input id="logo-upload" type="file" accept="image/*" onChange={handleLogoChange} />
+                <Input id="logo-upload" type="file" accept="image/*" />
                 <p className="text-xs text-muted-foreground">Recomendado: 256x256px, formato PNG o JPG.</p>
               </div>
             </CardContent>
