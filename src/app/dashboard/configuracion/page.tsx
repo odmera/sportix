@@ -55,7 +55,6 @@ export default function ConfiguracionPage() {
       };
 
       setIsLoading(true);
-      // Fetch roles for the establishment
       const { data: rolesData, error: rolesError } = await supabase
         .from('roles')
         .select('*')
@@ -76,7 +75,6 @@ export default function ConfiguracionPage() {
 
   const handleColorChange = (colorValue: string) => {
     setAccentColor(colorValue);
-    document.documentElement.style.setProperty('--accent', colorValue);
   }
 
   const handleSaveBranding = async () => {
@@ -147,7 +145,6 @@ export default function ConfiguracionPage() {
   }
 
   const handleEnabledChange = async (role: Role, enabled: boolean) => {
-    // Optimistically update the UI
     setRoles(roles.map(r => r.id === role.id ? { ...r, enabled } : r));
 
     const { error } = await supabase
@@ -156,7 +153,6 @@ export default function ConfiguracionPage() {
       .eq('id', role.id);
 
     if (error) {
-      // Revert UI change on error
       setRoles(roles.map(r => r.id === role.id ? { ...r, enabled: !enabled } : r));
       toast({
         variant: "destructive",
@@ -308,7 +304,6 @@ export default function ConfiguracionPage() {
         isOpen={isPermissionsDialogOpen}
         onClose={() => setIsPermissionsDialogOpen(false)}
         onSave={(updatedRole) => {
-          // This part is for local state update simulation
           setRoles(roles.map(r => r.id === updatedRole.id ? updatedRole : r));
           setIsPermissionsDialogOpen(false);
         }}
@@ -316,3 +311,5 @@ export default function ConfiguracionPage() {
     </>
   )
 }
+
+    
