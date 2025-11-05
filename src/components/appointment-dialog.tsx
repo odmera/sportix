@@ -60,11 +60,6 @@ export function AppointmentDialog({ isOpen, onClose, slot, services, onCreateApp
     }
 
     onCreateAppointment({ clientName, serviceId, notes });
-    
-    toast({
-      title: "Cita Agendada",
-      description: `Se agendó una cita para ${clientName} a las ${slot?.time}.`,
-    })
   }
 
   if (!slot) return null

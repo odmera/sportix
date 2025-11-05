@@ -6,12 +6,19 @@ export interface Appointment {
   time: string;
   duration: number; // Duration in minutes
   client: string;
-  service: string;
-  professionalId: string;
-  barberAvatar?: string;
-  barber: string; // Keep for compatibility if needed, but professionalId is preferred
+  service_id: string;
+  professional_id: string;
+  establishment_id: string;
+  created_by: string;
+  notes?: string;
   status: 'pending' | 'paid';
+
+  // Optional fields for display, can be derived
+  service?: string; // service name
+  barber?: string; // professional name
+  barberAvatar?: string;
 }
+
 
 export interface Service {
     id: string;

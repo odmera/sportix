@@ -1,4 +1,5 @@
 
+
 import { PlaceHolderImages } from './placeholder-images';
 import type { Appointment, Service, TeamMember, Voucher, RecurringAppointment } from './types';
 import { subDays, addDays, formatISO, subHours } from 'date-fns';
@@ -18,74 +19,38 @@ export const salesData = [
 export const initialAppointments: Appointment[] = [
   {
     id: '1',
-    professionalId: '1',
+    professional_id: '1',
+    establishment_id: 'est1',
+    created_by: 'user1',
     date: today.toISOString(),
     time: '10:00',
     duration: 60, // in minutes
     client: 'Juan Pérez',
-    service: 'Corte de Caballero',
-    barber: 'Jean PI',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+    service_id: '1',
     status: 'pending',
   },
   {
     id: '2',
-    professionalId: '1',
+    professional_id: '1',
+    establishment_id: 'est1',
+    created_by: 'user1',
     date: today.toISOString(),
     time: '11:30',
     duration: 30,
     client: 'Pedro Ramirez',
-    service: 'Afeitado Clásico',
-    barber: 'Jean PI',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
+    service_id: '2',
     status: 'pending',
   },
   {
     id: '3',
-    professionalId: '2',
+    professional_id: '2',
+    establishment_id: 'est1',
+    created_by: 'user1',
     date: today.toISOString(),
     time: '14:00',
     duration: 90,
     client: 'Luis García',
-    service: 'Corte y Tinte',
-    barber: 'Jefferson Arango',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
-    status: 'pending',
-  },
-    {
-    id: '4',
-    professionalId: '1',
-    date: addDays(today, 1).toISOString(), // Cita para mañana
-    time: '16:00',
-    duration: 30,
-    client: 'Andrés Gómez',
-    service: 'Corte de Niño',
-    barber: 'Jean PI',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-1')?.imageUrl,
-    status: 'pending',
-  },
-   {
-    id: '5',
-    professionalId: '3',
-    date: subDays(today, 1).toISOString(), // Cita para ayer
-    time: '09:00',
-    duration: 45,
-    client: 'Jorge Campos',
-    service: 'Corte y Barba',
-    barber: 'Oscar Mera',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-3')?.imageUrl,
-    status: 'pending',
-  },
-   {
-    id: '6',
-    professionalId: '2',
-    date: today.toISOString(),
-    time: '08:00',
-    duration: 45,
-    client: 'Sara Connor',
-    service: 'Corte y Barba',
-    barber: 'Jefferson Arango',
-    barberAvatar: PlaceHolderImages.find(img => img.id === 'barber-2')?.imageUrl,
+    service_id: '4',
     status: 'pending',
   },
 ];

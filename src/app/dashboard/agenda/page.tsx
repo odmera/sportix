@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo, DragEvent } from 'react'
+import { useState, useMemo, DragEvent, useEffect } from 'react'
 import {
   Card,
   CardContent,
@@ -30,14 +30,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { profesionales, initialServices, initialAppointments } from '@/lib/placeholder-data'
 import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, CheckCircle } from 'lucide-react'
-import { addDays, subDays, format, isSameDay } from 'date-fns'
+import { addDays, subDays, format, isSameDay, startOfDay, endOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import type { Appointment, Service, TeamMember } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
+import { useUserSession } from '@/contexts/user-role-context'
+import { createClient } from '@/lib/supabase/client'
+import { Skeleton } from '@/components/ui/skeleton'
 
 const timeToMinutes = (time: string) => {
   const [hours, minutes] = time.split(':').map(Number);
@@ -80,39 +82,119 @@ const generateDaySlots = (start: string, end: string): TimeSlot[] => {
 
 export default function AgendaPage() {
   const { toast } = useToast()
+  const supabase = createClient()
+  const { establishmentId } = useUserSession()
+
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<{ time: string; date: Date, duration: number } | null>(null);
   
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments)
-  const [services] = useState<Service[]>(initialServices)
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [services, setServices] = useState<Service[]>([]);
+  const [professionals, setProfessionals] = useState<TeamMember[]>([]);
+
   const [appointmentToCancel, setAppointmentToCancel] = useState<Appointment | null>(null);
   
   const [draggedAppointmentId, setDraggedAppointmentId] = useState<string | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
   
   const serviceProfessionals = useMemo(() => {
-    return profesionales.filter(p => p.member_function === 'PROFESIONAL_SERVICIOS');
-  }, []);
+    return professionals.filter(p => p.member_function === 'PROFESIONAL_SERVICIOS');
+  }, [professionals]);
 
-  const [selectedProfessionalId, setSelectedProfessionalId] = useState<string | undefined>(serviceProfessionals[0]?.id);
+  const [selectedProfessionalId, setSelectedProfessionalId] = useState<string | undefined>();
+  
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      if (!establishmentId) return;
+
+      const { data: membersData, error: membersError } = await supabase
+        .from('team_members')
+        .select('*')
+        .eq('establishment_id', establishmentId)
+        .eq('enabled', true)
+        .eq('member_function', 'PROFESIONAL_SERVICIOS');
+      
+      if (membersError) {
+        toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los profesionales.' });
+      } else if (membersData) {
+        setProfessionals(membersData as TeamMember[]);
+        if (membersData.length > 0 && !selectedProfessionalId) {
+            setSelectedProfessionalId(membersData[0].id);
+        }
+      }
+
+       const { data: servicesData, error: servicesError } = await supabase
+        .from('services')
+        .select('*')
+        .eq('establishment_id', establishmentId)
+        .eq('enabled', true);
+       
+       if (servicesError) {
+         toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los servicios.' });
+       } else {
+         setServices(servicesData as Service[]);
+       }
+    };
+    fetchInitialData();
+  }, [establishmentId, supabase, toast, selectedProfessionalId]);
+
+
+  useEffect(() => {
+    const fetchAppointments = async () => {
+        if (!selectedDate || !establishmentId) {
+            setIsLoading(false);
+            return;
+        };
+        setIsLoading(true);
+
+        const from = startOfDay(selectedDate).toISOString();
+        const to = endOfDay(selectedDate).toISOString();
+
+        const { data, error } = await supabase
+            .from('appointments')
+            .select('*')
+            .eq('establishment_id', establishmentId)
+            .gte('date', from)
+            .lte('date', to);
+        
+        if (error) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar las citas.' });
+            setAppointments([]);
+        } else {
+            const enrichedAppointments = data.map(app => {
+                const service = services.find(s => s.id === app.service_id);
+                const professional = professionals.find(p => p.id === app.professional_id);
+                return {
+                    ...app,
+                    service: service?.name || 'Servicio Desconocido',
+                    barber: professional ? `${professional.first_name} ${professional.last_name}` : 'Profesional Desconocido'
+                }
+            })
+            setAppointments(enrichedAppointments as Appointment[]);
+        }
+        setIsLoading(false);
+    }
+    
+    // Fetch appointments only when services and professionals are loaded
+    if(services.length > 0 && professionals.length > 0) {
+        fetchAppointments();
+    }
+  }, [selectedDate, establishmentId, supabase, toast, services, professionals]);
 
 
   const scheduleSlots = useMemo(() => {
     if (!selectedDate) return [];
     
-    // 1. Generate a clean slate of all available slots for the day.
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     
-    // 2. Filter appointments for the currently selected professional and date.
     const filteredAppointments = appointments.filter(app => 
-        app.professionalId === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate)
+        app.professional_id === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate)
     );
 
-    // 3. Sort appointments by time to handle them in chronological order.
     const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
 
-    // 4. Place appointments onto the schedule grid.
     sortedAppointments.forEach(app => {
         const appStartMinutes = timeToMinutes(app.time);
         const appDuration = app.duration || SLOT_DURATION;
@@ -120,7 +202,6 @@ export default function AgendaPage() {
 
         const startIndex = daySlots.findIndex(slot => timeToMinutes(slot.time) === appStartMinutes);
         
-        // If the slot is found and is available, place the appointment.
         if (startIndex !== -1 && daySlots[startIndex].type === 'available') {
             daySlots[startIndex] = {
                 ...daySlots[startIndex],
@@ -129,7 +210,6 @@ export default function AgendaPage() {
                 span: appSlotsCount
             };
             
-            // 5. Block out all subsequent slots that this appointment occupies.
             for (let i = 1; i < appSlotsCount; i++) {
                 if (startIndex + i < daySlots.length) {
                     daySlots[startIndex + i].type = 'blocked';
@@ -138,7 +218,6 @@ export default function AgendaPage() {
         }
     });
 
-    // 6. Return the final schedule, containing available slots and appointments.
     return daySlots;
   }, [appointments, selectedProfessionalId, selectedDate]);
 
@@ -160,7 +239,7 @@ export default function AgendaPage() {
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
       
-      const professionalAppointments = appointments.filter(app => app.professionalId === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate));
+      const professionalAppointments = appointments.filter(app => app.professional_id === selectedProfessionalId && isSameDay(new Date(app.date), selectedDate));
       const sortedAppointments = [...professionalAppointments].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
       const nextApp = sortedAppointments.find(app => timeToMinutes(app.time) > startMinutes);
 
@@ -176,33 +255,8 @@ export default function AgendaPage() {
   };
 
   const handleCreateAppointment = (formData: { clientName: string, serviceId: string, notes: string }) => {
-    if (!selectedSlot || !selectedProfessionalId || !selectedDate) return;
-
-    const selectedService = services.find(s => s.id === formData.serviceId);
-    if (!selectedService) return;
-    
-    if (selectedService.duration > selectedSlot.duration) {
-      alert("Error: El servicio seleccionado no cabe en el horario disponible.");
-      return;
-    }
-    
-    const professional = serviceProfessionals.find(p => p.id === selectedProfessionalId);
-
-    const newAppointment: Appointment = {
-      id: crypto.randomUUID(),
-      date: selectedDate.toISOString(),
-      time: selectedSlot.time,
-      client: formData.clientName,
-      service: selectedService.name,
-      duration: selectedService.duration || 30,
-      professionalId: selectedProfessionalId,
-      barber: professional ? `${professional.first_name} ${professional.last_name}` : 'N/A',
-      barberAvatar: `https://picsum.photos/seed/${selectedProfessionalId}/100/100`,
-      status: 'pending'
-    };
-    
-    const updatedAppointments = [...appointments, newAppointment];
-    setAppointments(updatedAppointments);
+    // TODO: Connect to Supabase to create appointment
+    console.log("Creating appointment...", formData)
     setIsAppointmentDialogOpen(false);
   };
   
@@ -212,16 +266,12 @@ export default function AgendaPage() {
 
   const handleConfirmCancelAppointment = () => {
     if (!appointmentToCancel) return;
-    setAppointments(prev => prev.filter(app => app.id !== appointmentToCancel.id));
+    // TODO: Connect to Supabase to delete appointment
     setAppointmentToCancel(null);
   }
 
   const handleProcessPayment = (appointment: Appointment) => {
-    setAppointments(prev => 
-      prev.map(app => 
-        app.id === appointment.id ? { ...app, status: 'paid' } : app
-      )
-    );
+    // TODO: Connect to Supabase to update appointment status and create a Sale record
     toast({
         title: "Pago Procesado (Demo)",
         description: `La cita de ${appointment.client} ha sido marcada como pagada.`,
@@ -279,7 +329,7 @@ export default function AgendaPage() {
     const hasCollision = appointments
       .filter(app => 
         app.id !== appointmentId && 
-        app.professionalId === selectedProfessionalId &&
+        app.professional_id === selectedProfessionalId &&
         isSameDay(new Date(app.date), selectedDate)
       )
       .some(app => {
@@ -299,7 +349,8 @@ export default function AgendaPage() {
         return; // Important: do not update state
     }
     
-    // --- Update appointment if no collision is detected ---
+    // TODO: Connect to Supabase to update the appointment time
+    // For now, we update it optimistically in the UI
     setAppointments(prev => 
         prev.map(app =>
             app.id === appointmentId ? { ...app, time: newTime } : app
@@ -351,6 +402,7 @@ export default function AgendaPage() {
                   </CardDescription>
                 </div>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                  {serviceProfessionals.length === 0 ? <Skeleton className="h-10 w-[200px]" /> :
                    <Select value={selectedProfessionalId} onValueChange={setSelectedProfessionalId}>
                       <SelectTrigger className="w-full sm:w-[200px]">
                         <SelectValue placeholder="Seleccionar profesional" />
@@ -363,12 +415,19 @@ export default function AgendaPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                  }
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
                <div className="flex flex-col gap-2 text-sm">
-                  {scheduleSlots.filter(slot => slot.type !== 'blocked').map((slot) => (
+                  {isLoading ? (
+                    <>
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                    </>
+                  ) : scheduleSlots.filter(slot => slot.type !== 'blocked').map((slot) => (
                      <div key={slot.time} className="flex gap-4 border-b pb-2 last:border-b-0 min-h-[4rem]">
                       <div className="w-20 text-right text-muted-foreground pt-1">
                          <span className="font-semibold">{slot.time}</span>
