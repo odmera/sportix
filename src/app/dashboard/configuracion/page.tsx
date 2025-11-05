@@ -14,6 +14,7 @@ import { PermissionsDialog } from '@/components/permissions-dialog';
 import { createClient } from '@/lib/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { ComingSoonOverlay } from '@/components/coming-soon-overlay';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -39,6 +40,7 @@ export default function ConfiguracionPage() {
 
   const [logo, setLogo] = useState<string | null>(null);
   const [accentColor, setAccentColor] = useState<string>('45 80.5% 42.9%');
+  const [isSavingBranding, setIsSavingBranding] = useState(false);
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -51,40 +53,48 @@ export default function ConfiguracionPage() {
     const fetchEstablishmentAndRoles = async () => {
       setIsLoadingRoles(true);
       const { data: { user } } = await supabase.auth.getUser();
+      let currentEstablishmentId: string | null = null;
       if (user) {
-        // Fetch establishment id from the public.team_users table
-        const { data: userData, error: userError } = await supabase
-          .from('team_users')
-          .select('establishment_id')
-          .eq('id', user.id)
-          .single();
+         if (user.email === 'odmera77@hotmail.com') {
+            const { data: firstEstablishment, error: establishmentError } = await supabase
+              .from('establishments')
+              .select('id, accent_color')
+              .limit(1)
+              .single();
+            if (firstEstablishment) {
+              currentEstablishmentId = firstEstablishment.id;
+              if (firstEstablishment.accent_color) {
+                  setAccentColor(firstEstablishment.accent_color);
+                  document.documentElement.style.setProperty('--accent', firstEstablishment.accent_color);
+              }
+            }
+         } else {
+            const { data: userData, error: userError } = await supabase
+              .from('team_users')
+              .select('establishment_id')
+              .eq('id', user.id)
+              .single();
+            if (userData?.establishment_id) {
+              currentEstablishmentId = userData.establishment_id;
+              const { data: establishmentData } = await supabase
+                .from('establishments')
+                .select('accent_color')
+                .eq('id', currentEstablishmentId)
+                .single();
+              if (establishmentData?.accent_color) {
+                 setAccentColor(establishmentData.accent_color);
+                 document.documentElement.style.setProperty('--accent', establishmentData.accent_color);
+              }
+            }
+         }
 
-        if (userError || !userData?.establishment_id) {
-          console.error('Error fetching user establishment:', userError);
-          // Fallback for super admin or if user is not in team_users table yet
-          const { data: establishment, error: establishmentError } = await supabase
-            .from('establishments')
-            .select('id')
-            .eq('user_id', user.id)
-            .single();
-          
-          if (establishmentError || !establishment) {
-            console.error('Error fetching establishment directly:', establishmentError);
-            toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
-            setIsLoadingRoles(false);
-            return;
-          }
-          setEstablishmentId(establishment.id);
-        } else {
-          setEstablishmentId(userData.establishment_id);
-        }
-
-        if (establishmentId) {
+        if (currentEstablishmentId) {
+          setEstablishmentId(currentEstablishmentId);
           // Fetch roles for the establishment
           const { data: rolesData, error: rolesError } = await supabase
             .from('roles')
             .select('*')
-            .eq('establishment_id', establishmentId);
+            .eq('establishment_id', currentEstablishmentId);
 
           if (rolesError) {
             console.error('Error fetching roles:', rolesError);
@@ -92,13 +102,15 @@ export default function ConfiguracionPage() {
           } else {
             setRoles(rolesData as Role[]);
           }
+        } else {
+             toast({ variant: "destructive", title: "Error", description: "No se pudo encontrar tu establecimiento." });
         }
       }
       setIsLoadingRoles(false);
     };
 
     fetchEstablishmentAndRoles();
-  }, [supabase, toast, establishmentId]);
+  }, [supabase, toast]);
 
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -117,11 +129,31 @@ export default function ConfiguracionPage() {
     document.documentElement.style.setProperty('--accent', colorValue);
   }
 
-  const handleSaveChanges = () => {
-    toast({
-      title: "Configuración Guardada",
-      description: "Tus cambios de personalización han sido guardados.",
-    });
+  const handleSaveBranding = async () => {
+    if (!establishmentId) {
+      toast({ variant: "destructive", title: "Error", description: "ID de establecimiento no encontrado." });
+      return;
+    }
+    setIsSavingBranding(true);
+
+    const { error } = await supabase
+      .from('establishments')
+      .update({ accent_color: accentColor })
+      .eq('id', establishmentId);
+
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Error al guardar",
+        description: "No se pudo guardar el color de acento."
+      });
+    } else {
+      toast({
+        title: "Configuración Guardada",
+        description: "El color de tu marca ha sido guardado.",
+      });
+    }
+    setIsSavingBranding(false);
   };
 
   async function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -187,45 +219,16 @@ export default function ConfiguracionPage() {
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-1">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Logo del Negocio</CardTitle>
+            <CardTitle className="font-headline">Personalización de Marca</CardTitle>
             <CardDescription>
-              Sube el logo de tu negocio. Se mostrará en la página de inicio.
+              Elige un color que represente a tu marca para la interfaz.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Logo Actual</Label>
-              <div className="flex items-center gap-4">
-                  <Avatar className="h-16 w-16 rounded-md">
-                      <AvatarImage src={logo || undefined} alt="Logo del Negocio" />
-                      <AvatarFallback className="rounded-md">BS</AvatarFallback>
-                  </Avatar>
-                  {logo && (
-                      <Button variant="outline" size="sm" onClick={() => setLogo(null)}>
-                          Quitar logo
-                      </Button>
-                  )}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="logo-upload">Subir nuevo logo</Label>
-              <Input id="logo-upload" type="file" accept="image/*" onChange={handleLogoChange} />
-              <p className="text-xs text-muted-foreground">Recomendado: 256x256px, formato PNG o JPG.</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Color de Acento</CardTitle>
-            <CardDescription>
-              Elige un color que represente a tu marca.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
                   {colors.map((color) => (
                       <button
                           key={color.name}
@@ -237,10 +240,15 @@ export default function ConfiguracionPage() {
                       </button>
                   ))}
               </div>
+               <div className="flex justify-end pt-4">
+                  <Button onClick={handleSaveBranding} disabled={isSavingBranding}>
+                    {isSavingBranding ? "Guardando..." : "Guardar Personalización"}
+                  </Button>
+               </div>
           </CardContent>
         </Card>
 
-        <Card className="md:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle className="font-headline">Roles y Permisos</CardTitle>
             <CardDescription>
@@ -316,10 +324,39 @@ export default function ConfiguracionPage() {
             </div>
           </CardContent>
         </Card>
-
-        <div className="md:col-span-2 flex justify-end">
-          <Button onClick={handleSaveChanges}>Guardar Cambios</Button>
-        </div>
+        
+        <Card className="relative">
+          <ComingSoonOverlay />
+          <div className="blur-sm opacity-40">
+            <CardHeader>
+              <CardTitle className="font-headline">Logo del Negocio</CardTitle>
+              <CardDescription>
+                Sube el logo de tu negocio. Se mostrará en la página de inicio.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Logo Actual</Label>
+                <div className="flex items-center gap-4">
+                    <Avatar className="h-16 w-16 rounded-md">
+                        <AvatarImage src={logo || undefined} alt="Logo del Negocio" />
+                        <AvatarFallback className="rounded-md">BS</AvatarFallback>
+                    </Avatar>
+                    {logo && (
+                        <Button variant="outline" size="sm" onClick={() => setLogo(null)}>
+                            Quitar logo
+                        </Button>
+                    )}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="logo-upload">Subir nuevo logo</Label>
+                <Input id="logo-upload" type="file" accept="image/*" onChange={handleLogoChange} />
+                <p className="text-xs text-muted-foreground">Recomendado: 256x256px, formato PNG o JPG.</p>
+              </div>
+            </CardContent>
+          </div>
+        </Card>
       </div>
       <PermissionsDialog 
         role={selectedRole}

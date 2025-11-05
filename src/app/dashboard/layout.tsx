@@ -77,6 +77,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = React.useState(true);
   const [establishmentName, setEstablishmentName] = React.useState('Lixpres');
   const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
+  const [establishmentId, setEstablishmentId] = React.useState<string | null>(null);
 
 
    React.useEffect(() => {
@@ -98,13 +99,16 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         // Fetch establishment details
         const { data: establishmentData, error: establishmentError } = await supabase
             .from('establishments')
-            .select('name, logo_url')
+            .select('name, logo_url, accent_color')
             .eq('id', establishmentId)
             .single();
 
         if (establishmentData) {
             setEstablishmentName(establishmentData.name);
             setEstablishmentLogo(establishmentData.logo_url);
+            if (establishmentData.accent_color) {
+                document.documentElement.style.setProperty('--accent', establishmentData.accent_color);
+            }
         } else {
             console.error("Error fetching establishment details:", establishmentError);
         }
@@ -153,15 +157,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         // Super admin needs an establishment context to fetch logo/name
         const { data: firstEstablishment, error: establishmentError } = await supabase
             .from('establishments')
-            .select('id, name, logo_url')
+            .select('id, name, logo_url, accent_color')
             .limit(1)
             .single();
         
         if (firstEstablishment) {
             finalEstablishmentId = firstEstablishment.id;
-            await fetchPermissionsAndDetails(finalEstablishmentId, null); // Role is not needed for superadmin permissions
+            setEstablishmentId(finalEstablishmentId); // Set state here
             setEstablishmentName(firstEstablishment.name);
             setEstablishmentLogo(firstEstablishment.logo_url);
+             if (firstEstablishment.accent_color) {
+                document.documentElement.style.setProperty('--accent', firstEstablishment.accent_color);
+            }
         } else {
             console.error("Super Admin has no establishment to associate with:", establishmentError);
         }
