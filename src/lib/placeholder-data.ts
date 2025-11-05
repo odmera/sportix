@@ -1,6 +1,6 @@
 
 import { PlaceHolderImages } from './placeholder-images';
-import type { Appointment, Service, TeamMember, Voucher } from './types';
+import type { Appointment, Service, TeamMember, Voucher, RecurringAppointment } from './types';
 import { subDays, addDays, formatISO, subHours } from 'date-fns';
 
 const today = new Date();
@@ -192,6 +192,36 @@ export const initialVouchers: Voucher[] = [
     status: 'approved',
     processed_by: 'Ana Lopez',
     created_at: formatISO(subDays(new Date(), 1)),
+  },
+];
+
+export const initialRecurringAppointments: RecurringAppointment[] = [
+  {
+    id: 'rec1',
+    establishment_id: 'est1',
+    professional_id: '1',
+    client_name: 'Carlos Rivas',
+    service_id: '3',
+    start_time: '09:00',
+    days_of_week: ['MO', 'WE', 'FR'],
+  },
+  {
+    id: 'rec2',
+    establishment_id: 'est1',
+    professional_id: '2',
+    client_name: 'Ana García',
+    service_id: '1',
+    start_time: '14:30',
+    days_of_week: ['TU', 'TH'],
+  },
+    {
+    id: 'rec3',
+    establishment_id: 'est1',
+    professional_id: '3',
+    client_name: 'Roberto Diaz',
+    service_id: '2',
+    start_time: '11:00',
+    days_of_week: ['SA'],
   },
 ];
 

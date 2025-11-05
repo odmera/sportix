@@ -63,3 +63,13 @@ export interface ProfessionalFinancials {
     vouchers: number;
     net: number;
 }
+
+export interface RecurringAppointment {
+  id: string;
+  establishment_id: string;
+  professional_id: string;
+  client_name: string;
+  service_id: string;
+  start_time: string;
+  days_of_week: string[]; // e.g., ['MO', 'WE', 'FR']
+}

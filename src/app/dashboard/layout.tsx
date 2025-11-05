@@ -18,6 +18,7 @@ import {
   Icon,
   HandCoins,
   ClipboardCheck,
+  Repeat,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -60,6 +61,7 @@ const iconMap: { [key: string]: React.ElementType } = {
   Settings,
   HandCoins,
   ClipboardCheck,
+  Repeat,
 };
 
 
@@ -73,7 +75,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { 
+    userRole,
     setUserRole, 
+    establishmentId,
     setEstablishmentId, 
     primaryColor, 
     setPrimaryColor 
@@ -96,53 +100,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       
       let finalEstablishmentId: string | null = null;
       let finalRole: 'admin' | 'professional' | null = null;
-
-      const fetchPermissionsAndDetails = async (establishmentId: string, roleId: string | null) => {
-        setEstablishmentId(establishmentId);
-        
-        const { data: establishmentData, error: establishmentError } = await supabase
-            .from('establishments')
-            .select('name, logo_url, primary_color')
-            .eq('id', establishmentId)
-            .single();
-
-        if (establishmentData) {
-            setEstablishmentName(establishmentData.name);
-            setEstablishmentLogo(establishmentData.logo_url);
-            if (establishmentData.primary_color) {
-                setPrimaryColor(establishmentData.primary_color);
-            }
-        } else {
-            console.error("Error fetching establishment details:", establishmentError);
-        }
-
-        if (roleId) {
-             const { data: roleInfo, error: roleError } = await supabase
-                .from('roles')
-                .select('name')
-                .eq('id', roleId)
-                .single();
-            if(roleInfo) setRoleName(roleInfo.name);
-
-            const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
-                p_role_id: roleId
-            });
-
-             if (permissionError) {
-                console.error("Error fetching permissions for role:", permissionError);
-                finalRole = null;
-            } else {
-                const newMenuItems = permissionData.map((p: any) => ({
-                    href: p.path,
-                    label: p.label,
-                    icon: iconMap[p.icon] || LayoutDashboard,
-                }));
-                setMenuItems(newMenuItems);
-                const isAdmin = permissionData.some(p => p.path === '/dashboard/profesionales');
-                finalRole = isAdmin ? 'admin' : 'professional';
-            }
-        }
-      }
+      let finalRoleId: string | null = null;
 
       // Special case for Super Admin
       if (authUser.email === 'odmera77@hotmail.com') {
@@ -154,24 +112,25 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
          if (allPermsError) {
             console.error("Error fetching all permissions for admin:", allPermsError);
          } else {
-            setMenuItems(allPerms.map((p: any) => ({
-                href: p.path,
-                label: p.label,
-                icon: iconMap[p.icon] || LayoutDashboard,
-            })));
+            const staticMenuItems = [
+                ...allPerms.map((p: any) => ({
+                    href: p.path,
+                    label: p.label,
+                    icon: iconMap[p.icon] || LayoutDashboard,
+                })),
+                { href: '/dashboard/turnos-fijos', label: 'Turnos Fijos', icon: Repeat },
+            ];
+            setMenuItems(staticMenuItems);
          }
         
-        // Find an establishment to associate with
         const { data: firstEstablishment, error: establishmentError } = await supabase
             .from('establishments')
-            .select('id, name, logo_url, primary_color')
+            .select('id')
             .limit(1)
             .single();
         
         if (firstEstablishment) {
             finalEstablishmentId = firstEstablishment.id;
-            // Await details for the found establishment
-            await fetchPermissionsAndDetails(finalEstablishmentId, null);
         } else {
             console.error("Super Admin has no establishment to associate with:", establishmentError);
         }
@@ -186,18 +145,67 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         if (teamUserError || !teamUserData) {
           console.error("Error fetching user's role/establishment data:", teamUserError);
           toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu rol. Contacta al administrador.' });
+          finalRole = null;
         } else {
           finalEstablishmentId = teamUserData.establishment_id;
-          await fetchPermissionsAndDetails(finalEstablishmentId, teamUserData.role_id);
+          finalRoleId = teamUserData.role_id;
         }
       }
 
+      setEstablishmentId(finalEstablishmentId);
       setUserRole(finalRole);
+      
+      if (finalEstablishmentId && finalRole !== 'admin') {
+         const { data: roleInfo, error: roleError } = await supabase
+            .from('roles')
+            .select('name')
+            .eq('id', finalRoleId as string)
+            .single();
+        if(roleInfo) setRoleName(roleInfo.name);
+
+        const { data: permissionData, error: permissionError } = await supabase.rpc('get_role_permissions', {
+            p_role_id: finalRoleId
+        });
+
+         if (permissionError) {
+            console.error("Error fetching permissions for role:", permissionError);
+        } else {
+            const newMenuItems = permissionData.map((p: any) => ({
+                href: p.path,
+                label: p.label,
+                icon: iconMap[p.icon] || LayoutDashboard,
+            }));
+            setMenuItems(newMenuItems);
+        }
+      }
       setIsLoading(false);
     };
     
     fetchUserAndPermissions();
-  }, [router, supabase, toast, setUserRole, setEstablishmentId, setPrimaryColor]);
+  }, [router, supabase, toast, setUserRole, setEstablishmentId]);
+
+  React.useEffect(() => {
+    const fetchEstablishmentDetails = async () => {
+      if (!establishmentId) return;
+
+      const { data: establishmentData, error: establishmentError } = await supabase
+        .from('establishments')
+        .select('name, logo_url, primary_color')
+        .eq('id', establishmentId)
+        .single();
+      
+      if (establishmentData) {
+        setEstablishmentName(establishmentData.name);
+        setEstablishmentLogo(establishmentData.logo_url);
+        if (establishmentData.primary_color) {
+            setPrimaryColor(establishmentData.primary_color);
+        }
+      } else {
+        console.error("Error fetching establishment details:", establishmentError);
+      }
+    };
+    fetchEstablishmentDetails();
+  }, [establishmentId, supabase, setPrimaryColor]);
   
   React.useEffect(() => {
     if (primaryColor) {
