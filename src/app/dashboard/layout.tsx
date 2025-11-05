@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from 'react'
@@ -152,17 +153,27 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         } else {
           finalEstablishmentId = teamUserData.establishment_id;
           finalRoleId = teamUserData.role_id;
-           // Determine role based on role_id
+          
           const { data: roleInfo } = await supabase.from('roles').select('name').eq('id', finalRoleId).single();
-          if (roleInfo) {
-              setRoleName(roleInfo.name);
-              // A simple logic to differentiate admin from professional.
-              // This can be made more robust, e.g., by checking specific permissions.
-              if (roleInfo.name.toLowerCase().includes('admin')) {
-                  finalRole = 'admin';
-              } else {
-                  finalRole = 'professional';
-              }
+          if(roleInfo) setRoleName(roleInfo.name);
+
+          // Determine role based on member_function
+          const { data: memberData, error: memberError } = await supabase
+            .from('team_members')
+            .select('member_function')
+            .eq('user_id', authUser.id)
+            .single();
+
+          if (memberError || !memberData) {
+            console.error("Error fetching user's member function:", memberError);
+            toast({ variant: 'destructive', title: 'Error de Rol', description: 'No se pudo determinar tu función en el equipo.' });
+            finalRole = null;
+          } else {
+            if (memberData.member_function === 'PERSONAL_ADMINISTRATIVO') {
+              finalRole = 'admin';
+            } else if (memberData.member_function === 'PROFESIONAL_SERVICIOS') {
+              finalRole = 'professional';
+            }
           }
         }
       }
@@ -359,3 +370,5 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
+
+    
