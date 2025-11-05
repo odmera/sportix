@@ -1,4 +1,3 @@
-
 "use client"
 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,10 +7,10 @@ import { useUserSession } from '@/contexts/user-role-context';
 
 
 export default function DashboardPage() {
-  const { userRole } = useUserSession();
+  const { userRole, isLoading } = useUserSession();
   
   // Render loading state if userRole is not determined yet
-  if (userRole === null) {
+  if (isLoading) {
       return (
         <div className="grid gap-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

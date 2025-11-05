@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from 'react'
@@ -97,14 +96,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { 
-    userRole,
     setUserRole, 
-    establishmentId,
     setEstablishmentId, 
     primaryColor, 
-    setPrimaryColor 
+    setPrimaryColor,
+    isLoading,
+    setIsLoading
   } = useUserSession();
-  const [isLoading, setIsLoading] = React.useState(true);
   const [establishmentName, setEstablishmentName] = React.useState('Lixpres');
   const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
 
@@ -154,6 +152,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         } else {
           finalEstablishmentId = teamUserData.establishment_id;
           finalRoleId = teamUserData.role_id;
+           // Determine role based on role_id
+          const { data: roleInfo } = await supabase.from('roles').select('name').eq('id', finalRoleId).single();
+          if (roleInfo) {
+              setRoleName(roleInfo.name);
+              // A simple logic to differentiate admin from professional.
+              // This can be made more robust, e.g., by checking specific permissions.
+              if (roleInfo.name.toLowerCase().includes('admin')) {
+                  finalRole = 'admin';
+              } else {
+                  finalRole = 'professional';
+              }
+          }
         }
       }
       
@@ -224,7 +234,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     };
     
     fetchUserAndPermissions();
-  }, [router, supabase, toast, setUserRole, setEstablishmentId, setPrimaryColor]);
+  }, [router, supabase, toast, setUserRole, setEstablishmentId, setPrimaryColor, setIsLoading]);
   
   React.useEffect(() => {
     if (primaryColor) {
@@ -349,4 +359,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
-
