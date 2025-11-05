@@ -204,14 +204,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
              if (allPermsError) {
                 console.error("Error fetching all permissions for admin:", allPermsError);
              } else {
-                fetchedMenuItems = [
-                    ...allPerms.map((p: any) => ({
-                        href: p.path,
-                        label: p.label,
-                        icon: iconMap[p.icon] || LayoutDashboard,
-                    })),
-                    { href: '/dashboard/turnos-fijos', label: 'Turnos Fijos', icon: Repeat },
-                ];
+                fetchedMenuItems = allPerms.map((p: any) => ({
+                  href: p.path,
+                  label: p.label,
+                  icon: iconMap[p.icon] || LayoutDashboard,
+                }));
              }
         } else if (roleId) {
              const { data: roleInfo, error: roleError } = await supabase
@@ -370,5 +367,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
-
-    
