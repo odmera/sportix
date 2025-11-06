@@ -53,7 +53,7 @@ const minutesToTime = (minutes: number) => {
 };
 
 const SLOT_DURATION = 30; // 30 minutes
-const DAY_START_TIME = '08:00';
+const DAY_START_TIME = '06:00';
 const DAY_END_TIME = '23:00';
 
 interface TimeSlot {
