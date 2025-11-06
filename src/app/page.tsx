@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useRouter } from 'next/navigation'
@@ -11,7 +12,6 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
-import { LixpresLogo } from '@/components/icons'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -48,7 +48,13 @@ export default function LoginPage() {
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4">
-              <LixpresLogo className="h-20 w-20" />
+                <Image
+                    src="/logo.png"
+                    alt="Lixpres Logo"
+                    width={80}
+                    height={80}
+                    priority
+                />
             </div>
             <CardTitle className="font-headline text-3xl font-bold">Lixpres</CardTitle>
             <CardDescription>Bienvenido de nuevo. Inicia sesión en tu cuenta.</CardDescription>

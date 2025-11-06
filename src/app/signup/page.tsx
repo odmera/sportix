@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useRouter } from 'next/navigation'
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { LixpresLogo } from '@/components/icons'
+import Image from 'next/image'
 import { useState, useRef } from 'react'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
@@ -66,7 +67,13 @@ export default function SignupPage() {
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4">
-              <LixpresLogo className="h-20 w-20 text-primary" />
+               <Image
+                    src="/logo.png"
+                    alt="Lixpres Logo"
+                    width={80}
+                    height={80}
+                    priority
+                />
             </div>
             <CardTitle className="font-headline text-3xl font-bold">Crear Nueva Cuenta en Lixpres</CardTitle>
             <CardDescription>Regístrate para empezar a gestionar tu negocio.</CardDescription>
