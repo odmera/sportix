@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Toggle } from "@/components/ui/toggle"
 import { Badge } from "@/components/ui/badge"
 import { Trash2 } from "lucide-react"
 
@@ -34,7 +34,7 @@ const daysOfWeek = [
     { id: 'MO', label: 'L' },
     { id: 'TU', label: 'M' },
     { id: 'WE', label: 'X' },
-    { id: 'TH', label: 'J' },
+    { id: 'TH', 'label': 'J' },
     { id: 'FR', label: 'V' },
     { id: 'SA', label: 'S' },
     { id: 'SU', label: 'D' },
@@ -42,6 +42,7 @@ const daysOfWeek = [
 
 export default function TurnosFijosPage() {
   const [recurringAppointments, setRecurringAppointments] = useState<RecurringAppointment[]>(initialRecurringAppointments)
+  const [selectedDays, setSelectedDays] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const { toast } = useToast()
   const formRef = useRef<HTMLFormElement>(null)
@@ -57,6 +58,7 @@ export default function TurnosFijosPage() {
         });
         setIsSubmitting(false);
         formRef.current?.reset();
+        setSelectedDays([]);
     }, 1000);
   };
   
@@ -67,6 +69,14 @@ export default function TurnosFijosPage() {
         description: "La cita recurrente ha sido eliminada del sistema.",
         variant: "destructive"
     });
+  }
+  
+  const handleDayToggle = (dayId: string) => {
+    setSelectedDays(prevDays => 
+      prevDays.includes(dayId) 
+        ? prevDays.filter(d => d !== dayId)
+        : [...prevDays, dayId]
+    );
   }
 
   const formatDays = (days: string[]) => {
@@ -133,12 +143,20 @@ export default function TurnosFijosPage() {
               </div>
               <div className="space-y-3">
                 <Label>Días de la Semana</Label>
-                <div className="flex items-center justify-around rounded-lg border p-2">
+                <div className="flex items-center justify-between rounded-lg border p-2">
                     {daysOfWeek.map((day) => (
-                        <div key={day.id} className="flex flex-col items-center gap-2">
-                            <Label htmlFor={`day-${day.id}`} className="text-sm font-normal">{day.label}</Label>
-                            <Checkbox id={`day-${day.id}`} name="days" value={day.id} disabled={isSubmitting} />
-                        </div>
+                        <Toggle
+                          key={day.id}
+                          variant="outline"
+                          size="sm"
+                          pressed={selectedDays.includes(day.id)}
+                          onPressedChange={() => handleDayToggle(day.id)}
+                          aria-label={`Toggle ${day.label}`}
+                          className="h-10 w-10"
+                          disabled={isSubmitting}
+                        >
+                          {day.label}
+                        </Toggle>
                     ))}
                 </div>
               </div>
@@ -187,8 +205,8 @@ export default function TurnosFijosPage() {
                               <span className="sr-only">Eliminar</span>
                             </Button>
                         </TableCell>
-                    </TableRow>
-                  ))}
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               ) : (
