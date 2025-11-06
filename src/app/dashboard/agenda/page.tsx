@@ -536,12 +536,12 @@ export default function AgendaPage() {
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-1">
           <Card>
-            <CardContent className="p-0">
+            <CardContent className="md:p-3">
               <Calendar
                 mode="single"
                 selected={selectedDate}
                 onSelect={setSelectedDate}
-                className="rounded-md"
+                className="rounded-md p-0 md:p-3"
                 locale={es}
               />
             </CardContent>
