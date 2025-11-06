@@ -30,7 +30,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -325,7 +331,6 @@ export default function AgendaPage() {
     const { appointment, type } = actionToConfirm;
     
     if (type === 'cancel') {
-        // Optimistic delete
         const originalAppointments = [...appointments];
         setAppointments(prev => prev.filter(app => app.id !== appointment.id));
 
@@ -335,7 +340,7 @@ export default function AgendaPage() {
             .eq('id', appointment.id);
 
         if (error) {
-            setAppointments(originalAppointments); // Revert on error
+            setAppointments(originalAppointments);
             toast({
                 variant: "destructive",
                 title: "Error al cancelar la cita",
@@ -349,7 +354,6 @@ export default function AgendaPage() {
         }
     } else if (type === 'no-show') {
         const newStatus = 'no_asistio';
-        // Optimistic update
         const originalAppointments = [...appointments];
         setAppointments(prev => prev.map(app => app.id === appointment.id ? { ...app, status: newStatus } : app));
 
@@ -359,7 +363,7 @@ export default function AgendaPage() {
             .eq('id', appointment.id);
 
         if (error) {
-            setAppointments(originalAppointments); // Revert on error
+            setAppointments(originalAppointments);
             toast({
                 variant: "destructive",
                 title: "Error al marcar como 'No Asistió'",
@@ -383,7 +387,6 @@ export default function AgendaPage() {
         return;
     }
 
-    // Step 1: Create a record in the sales table
     const newSale = {
         establishment_id: establishmentId,
         professional_id: appointment.professional_id,
@@ -391,7 +394,7 @@ export default function AgendaPage() {
         amount: appointment.price,
         duration: appointment.duration,
         created_by: user.id,
-        payment_method: 'efectivo' as const, // Default payment method from agenda
+        payment_method: 'efectivo' as const,
         appointment_id: appointment.id,
     };
 
@@ -410,7 +413,6 @@ export default function AgendaPage() {
         return;
     }
 
-    // Step 2: Update the appointment status
     const { error: appointmentError } = await supabase
         .from('appointments')
         .update({ status: 'atendida' })
@@ -425,7 +427,6 @@ export default function AgendaPage() {
         return;
     }
 
-    // Step 3: Update UI optimistically
     setAppointments(prev => prev.map(app => 
       app.id === appointment.id ? { ...app, status: 'atendida' } : app
     ));
@@ -443,7 +444,6 @@ export default function AgendaPage() {
     return `${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}min` : ''}`.trim();
   };
 
-  // --- Drag and Drop Handlers ---
   const handleDragStart = (e: DragEvent<HTMLDivElement>, appointmentId: string) => {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', appointmentId);
@@ -474,7 +474,6 @@ export default function AgendaPage() {
     const [hours, minutes] = newTime.split(':').map(Number);
     const newStartTime = setMinutes(setHours(startOfDay(selectedDate), hours), minutes);
     
-    // --- Collision and boundary detection ---
     const newStartMinutes = timeToMinutes(newTime);
     const newEndMinutes = newStartMinutes + (appointmentToMove.duration || SLOT_DURATION);
 
@@ -498,7 +497,6 @@ export default function AgendaPage() {
         return;
     }
     
-    // Optimistic update in UI
     const originalAppointments = [...appointments];
     const updatedAppointments = appointments.map(app => 
         app.id === appointmentId ? { ...app, start_time: newStartTime.toISOString() } : app
@@ -506,7 +504,6 @@ export default function AgendaPage() {
     setAppointments(updatedAppointments);
     setDraggedAppointmentId(null);
     
-    // Update in Supabase
     const { error } = await supabase
       .from('appointments')
       .update({ start_time: newStartTime.toISOString() })
@@ -514,7 +511,6 @@ export default function AgendaPage() {
       
     if (error) {
         toast({ variant: "destructive", title: "Error al reagendar", description: "No se pudo guardar el cambio. Reintentando..." });
-        // Revert UI change on error
         setAppointments(originalAppointments);
     } else {
         toast({ title: "Cita Reagendada", description: `La cita se movió a las ${newTime}.`});
@@ -651,24 +647,25 @@ export default function AgendaPage() {
                                         <Banknote className="h-4 w-4 mr-2" />
                                         Pagar
                                       </Button>
-                                      <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-8 w-8" 
-                                        onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'no-show' })}
-                                      >
-                                        <UserX className="h-4 w-4 text-destructive" />
-                                        <span className="sr-only">Marcar como No Asistió</span>
-                                      </Button>
-                                      <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-8 w-8" 
-                                        onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'cancel' })}
-                                      >
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                        <span className="sr-only">Cancelar Cita</span>
-                                      </Button>
+
+                                      <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                                            <MoreVertical className="h-4 w-4" />
+                                            <span className="sr-only">Más opciones</span>
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                          <DropdownMenuItem onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'no-show' })}>
+                                            <UserX className="mr-2 h-4 w-4" />
+                                            <span>Marcar No Asistió</span>
+                                          </DropdownMenuItem>
+                                          <DropdownMenuItem className="text-destructive" onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'cancel' })}>
+                                            <Trash2 className="mr-2 h-4 w-4" />
+                                            <span>Cancelar Cita</span>
+                                          </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
                                     </>
                                   )}
                                   </div>
@@ -718,14 +715,12 @@ export default function AgendaPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setActionToConfirm(null)}>Volver</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmAction} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
+            <AlertDialogAction onClick={handleConfirmAction} className={actionToConfirm?.type === 'cancel' ? "bg-destructive hover:bg-destructive/90" : ""}>Confirmar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
   )
 }
-
-    
 
     
