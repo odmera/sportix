@@ -362,65 +362,65 @@ export default function AgendaPage() {
     setDragOverSlot(slotTime);
   };
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>, newTime: string) => {
+  const handleDrop = async (e: DragEvent<HTMLDivElement>, newTime: string) => {
     e.preventDefault();
     setDragOverSlot(null);
     const appointmentId = e.dataTransfer.getData('text/plain');
     const appointmentToMove = appointments.find(app => app.id === appointmentId);
 
-    if (!appointmentToMove || !selectedDate) return;
+    if (!appointmentToMove || !selectedDate) {
+        setDraggedAppointmentId(null);
+        return;
+    }
 
     const [hours, minutes] = newTime.split(':').map(Number);
-    let newStartTime = setHours(startOfDay(selectedDate), hours);
-    newStartTime = setMinutes(newStartTime, minutes);
+    const newStartTime = setMinutes(setHours(startOfDay(selectedDate), hours), minutes);
     
     // --- Collision and boundary detection ---
     const newStartMinutes = timeToMinutes(newTime);
     const newEndMinutes = newStartMinutes + (appointmentToMove.duration || SLOT_DURATION);
 
-    // Check if it's dropped outside working hours
     if (newEndMinutes > timeToMinutes(DAY_END_TIME)) {
-        toast({
-            variant: "destructive",
-            title: "Horario Inválido",
-            description: "La cita no puede terminar fuera del horario de trabajo.",
-        });
+        toast({ variant: "destructive", title: "Horario Inválido", description: "La cita no puede terminar fuera del horario de trabajo." });
         setDraggedAppointmentId(null);
         return;
     }
 
-    // Check for collisions with other appointments FOR THE SAME PROFESSIONAL on the SAME DAY
     const hasCollision = appointments
-      .filter(app => 
-        app.id !== appointmentId && 
-        app.professional_id === selectedProfessionalId &&
-        isSameDay(parseISO(app.start_time), selectedDate)
-      )
+      .filter(app => app.id !== appointmentId && app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate))
       .some(app => {
         const existingStart = timeToMinutes(format(parseISO(app.start_time), 'HH:mm'));
         const existingEnd = existingStart + (app.duration || SLOT_DURATION);
-        // Check for overlap: (StartA < EndB) and (EndA > StartB)
         return newStartMinutes < existingEnd && newEndMinutes > existingStart;
       });
 
     if (hasCollision) {
-        toast({
-            variant: "destructive",
-            title: "Conflicto de Citas",
-            description: "El nuevo horario se solapa con otra cita existente.",
-        });
+        toast({ variant: "destructive", title: "Conflicto de Citas", description: "El nuevo horario se solapa con otra cita existente." });
         setDraggedAppointmentId(null);
-        return; // Important: do not update state
+        return;
     }
     
-    // TODO: Connect to Supabase to update the appointment time
-    // For now, we update it optimistically in the UI
-    setAppointments(prev => 
-        prev.map(app =>
-            app.id === appointmentId ? { ...app, start_time: newStartTime.toISOString() } : app
-        )
+    // Optimistic update in UI
+    const originalAppointments = [...appointments];
+    const updatedAppointments = appointments.map(app => 
+        app.id === appointmentId ? { ...app, start_time: newStartTime.toISOString() } : app
     );
+    setAppointments(updatedAppointments);
     setDraggedAppointmentId(null);
+    
+    // Update in Supabase
+    const { error } = await supabase
+      .from('appointments')
+      .update({ start_time: newStartTime.toISOString() })
+      .eq('id', appointmentId);
+      
+    if (error) {
+        toast({ variant: "destructive", title: "Error al reagendar", description: "No se pudo guardar el cambio. Reintentando..." });
+        // Revert UI change on error
+        setAppointments(originalAppointments);
+    } else {
+        toast({ title: "Cita Reagendada", description: `La cita se movió a las ${newTime}.`});
+    }
   };
 
 
@@ -600,3 +600,5 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
