@@ -599,8 +599,8 @@ export default function AgendaPage() {
                       <Skeleton className="h-24 w-full" />
                     </>
                   ) : scheduleSlots.filter(slot => slot.type !== 'blocked').map((slot) => (
-                     <div key={slot.time} className="flex gap-4 border-b pb-2 last:border-b-0 min-h-[4rem]">
-                      <div className="w-20 text-right text-muted-foreground pt-1">
+                     <div key={slot.time} className="flex flex-col md:flex-row md:gap-4 border-b pb-2 last:border-b-0">
+                      <div className="w-full md:w-20 text-left md:text-right text-muted-foreground pt-1 mb-2 md:mb-0">
                          <span className="font-semibold">{slot.time}</span>
                       </div>
                       <div className="flex-1">
@@ -722,5 +722,3 @@ export default function AgendaPage() {
     </>
   )
 }
-
-    
