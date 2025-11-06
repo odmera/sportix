@@ -30,7 +30,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, CheckCircle } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -324,9 +324,28 @@ export default function AgendaPage() {
     setAppointmentToCancel(appointment);
   }
 
-  const handleConfirmCancelAppointment = () => {
+  const handleConfirmCancelAppointment = async () => {
     if (!appointmentToCancel) return;
-    // TODO: Connect to Supabase to delete appointment
+
+    const { error } = await supabase
+      .from('appointments')
+      .delete()
+      .eq('id', appointmentToCancel.id);
+
+    if (error) {
+      toast({
+        variant: "destructive",
+        title: "Error al cancelar la cita",
+        description: error.message,
+      });
+    } else {
+      toast({
+        title: "Cita Cancelada",
+        description: `La cita de ${appointmentToCancel.client_name} ha sido eliminada.`,
+      });
+      setAppointments(prev => prev.filter(app => app.id !== appointmentToCancel.id));
+    }
+    
     setAppointmentToCancel(null);
   }
 
@@ -525,21 +544,22 @@ export default function AgendaPage() {
                                     )}
                                     <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
                                 </div>
-                                <div className="flex items-center">
+                                <div className="flex items-center gap-2">
+                                  {slot.appointment.status !== 'pagada' && (
                                     <Button 
-                                      variant="ghost" 
-                                      size="icon" 
-                                      className="h-7 w-7" 
+                                      variant="outline"
+                                      size="sm" 
+                                      className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" 
                                       onClick={() => handleProcessPayment(slot.appointment!)}
-                                      disabled={slot.appointment.status === 'pagada'}
                                     >
-                                      <Banknote className="h-4 w-4 text-green-600" />
-                                      <span className="sr-only">Procesar Pago</span>
+                                      <Banknote className="h-4 w-4 mr-2" />
+                                      Pagar
                                     </Button>
+                                  )}
                                     <Button 
                                       variant="ghost" 
                                       size="icon" 
-                                      className="h-7 w-7" 
+                                      className="h-8 w-8" 
                                       onClick={() => handleCancelAppointment(slot.appointment!)}
                                       disabled={slot.appointment.status === 'pagada'}
                                     >
@@ -600,5 +620,7 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
 
     
