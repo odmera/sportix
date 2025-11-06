@@ -83,7 +83,7 @@ const generateDaySlots = (start: string, end: string): TimeSlot[] => {
 export default function AgendaPage() {
   const { toast } = useToast()
   const supabase = createClient()
-  const { establishmentId } = useUserSession()
+  const { establishmentId, userRole } = useUserSession()
 
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
@@ -137,7 +137,10 @@ export default function AgendaPage() {
          setServices(servicesData as Service[]);
        }
     };
-    fetchInitialData();
+
+    if (establishmentId) {
+      fetchInitialData();
+    }
   }, [establishmentId, supabase, toast, selectedProfessionalId]);
 
 
@@ -177,9 +180,10 @@ export default function AgendaPage() {
         setIsLoading(false);
     }
     
-    // Fetch appointments only when services and professionals are loaded
-    if(services.length > 0 && professionals.length > 0) {
+    if(services.length > 0 && professionals.length > 0 && establishmentId && selectedDate) {
         fetchAppointments();
+    } else if (!establishmentId || !selectedDate) {
+        setIsLoading(false);
     }
   }, [selectedDate, establishmentId, supabase, toast, services, professionals]);
 
@@ -256,10 +260,64 @@ export default function AgendaPage() {
     }
   };
 
-  const handleCreateAppointment = (formData: { clientName: string, serviceId: string, notes: string }) => {
-    // TODO: Connect to Supabase to create appointment
-    console.log("Creating appointment...", formData)
-    setIsAppointmentDialogOpen(false);
+  const handleCreateAppointment = async (formData: { clientName: string, serviceId: string, notes: string }) => {
+    if (!selectedSlot || !selectedProfessionalId || !establishmentId) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Falta información para crear la cita.' });
+      return;
+    }
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast({ variant: 'destructive', title: 'Error', description: 'No se pudo identificar al usuario.' });
+      return;
+    }
+    
+    const selectedService = services.find(s => s.id === formData.serviceId);
+    if (!selectedService) {
+        toast({ variant: 'destructive', title: 'Error', description: 'El servicio seleccionado no es válido.' });
+        return;
+    }
+
+    const [hours, minutes] = selectedSlot.time.split(':').map(Number);
+    let newStartTime = setHours(startOfDay(selectedSlot.date), hours);
+    newStartTime = setMinutes(newStartTime, minutes);
+    
+    const newAppointmentData = {
+        establishment_id: establishmentId,
+        professional_id: selectedProfessionalId,
+        service_id: formData.serviceId,
+        client_name: formData.clientName,
+        start_time: newStartTime.toISOString(),
+        duration: selectedService.duration,
+        price: selectedService.price,
+        notes: formData.notes,
+        status: 'confirmada' as const,
+        created_by: user.id
+    };
+
+    const { data: createdAppointment, error } = await supabase
+        .from('appointments')
+        .insert(newAppointmentData)
+        .select()
+        .single();
+    
+    if (error) {
+        toast({ variant: 'destructive', title: 'Error al crear la cita', description: error.message });
+    } else {
+        toast({ title: 'Cita Creada', description: `Se agendó a ${formData.clientName} a las ${selectedSlot.time}.` });
+        
+        const service = services.find(s => s.id === createdAppointment.service_id);
+        const professional = professionals.find(p => p.id === createdAppointment.professional_id);
+
+        const enrichedAppointment = {
+            ...createdAppointment,
+            service: service?.name || 'Servicio Desconocido',
+            professional_name: professional ? `${professional.first_name} ${professional.last_name}` : 'Profesional Desconocido'
+        } as Appointment;
+
+        setAppointments(prev => [...prev, enrichedAppointment]);
+        setIsAppointmentDialogOpen(false);
+    }
   };
   
   const handleCancelAppointment = (appointment: Appointment) => {
@@ -408,7 +466,7 @@ export default function AgendaPage() {
                   </CardDescription>
                 </div>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                  {serviceProfessionals.length === 0 ? <Skeleton className="h-10 w-[200px]" /> :
+                  {(isLoading && professionals.length === 0) ? <Skeleton className="h-10 w-[200px]" /> :
                    <Select value={selectedProfessionalId} onValueChange={setSelectedProfessionalId}>
                       <SelectTrigger className="w-full sm:w-[200px]">
                         <SelectValue placeholder="Seleccionar profesional" />
