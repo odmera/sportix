@@ -36,7 +36,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical, StickyNote } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -621,9 +622,22 @@ export default function AgendaPage() {
                                 (slot.appointment.status === 'cancelada' || slot.appointment.status === 'no_asistio') && "bg-gray-100 dark:bg-gray-800/30 border-gray-400 opacity-60"
                               )}>
                               <CardContent className="p-3">
-                                  <p className={cn("font-semibold flex items-center gap-2", (slot.appointment.status === 'cancelada' || slot.appointment.status === 'no_asistio') && "line-through")}>
-                                      <User className="h-4 w-4 text-primary" /> {slot.appointment.client_name}
-                                  </p>
+                                  <div className={cn("font-semibold flex items-center gap-2", (slot.appointment.status === 'cancelada' || slot.appointment.status === 'no_asistio') && "line-through")}>
+                                      <User className="h-4 w-4 text-primary" /> 
+                                      <span>{slot.appointment.client_name}</span>
+                                      {slot.appointment.notes && (
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <StickyNote className="h-4 w-4 text-muted-foreground cursor-pointer" />
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p className="max-w-xs">{slot.appointment.notes}</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                      )}
+                                  </div>
                                   <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
                               </CardContent>
                               <CardFooter className="p-2 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
