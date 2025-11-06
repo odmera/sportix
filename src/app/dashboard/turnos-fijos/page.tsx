@@ -22,7 +22,6 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
-import { Toggle } from "@/components/ui/toggle"
 import { Badge } from "@/components/ui/badge"
 import { Trash2 } from "lucide-react"
 
@@ -71,14 +70,12 @@ export default function TurnosFijosPage() {
     });
   }
   
-  const handleDayToggle = (dayId: string, pressed: boolean) => {
-    setSelectedDays(prevDays => {
-      if (pressed) {
-        return [...prevDays, dayId];
-      } else {
-        return prevDays.filter(d => d !== dayId);
-      }
-    });
+  const handleDayToggle = (dayId: string) => {
+    setSelectedDays(prevDays => 
+      prevDays.includes(dayId) 
+        ? prevDays.filter(d => d !== dayId) 
+        : [...prevDays, dayId]
+    );
   };
 
   const formatDays = (days: string[]) => {
@@ -147,18 +144,18 @@ export default function TurnosFijosPage() {
                 <Label>Días de la Semana</Label>
                 <div className="flex items-center justify-between rounded-lg border p-2">
                     {daysOfWeek.map((day) => (
-                        <Toggle
+                        <Button
                           key={day.id}
-                          variant="outline"
+                          type="button"
+                          variant={selectedDays.includes(day.id) ? 'secondary' : 'outline'}
                           size="sm"
-                          pressed={selectedDays.includes(day.id)}
-                          onPressedChange={(pressed) => handleDayToggle(day.id, pressed)}
+                          onClick={() => handleDayToggle(day.id)}
                           aria-label={`Toggle ${day.label}`}
                           className="h-10 w-10"
                           disabled={isSubmitting}
                         >
                           {day.label}
-                        </Toggle>
+                        </Button>
                     ))}
                 </div>
               </div>
