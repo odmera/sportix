@@ -71,13 +71,15 @@ export default function TurnosFijosPage() {
     });
   }
   
-  const handleDayToggle = (dayId: string) => {
-    setSelectedDays(prevDays => 
-      prevDays.includes(dayId) 
-        ? prevDays.filter(d => d !== dayId)
-        : [...prevDays, dayId]
-    );
-  }
+  const handleDayToggle = (dayId: string, pressed: boolean) => {
+    setSelectedDays(prevDays => {
+      if (pressed) {
+        return [...prevDays, dayId];
+      } else {
+        return prevDays.filter(d => d !== dayId);
+      }
+    });
+  };
 
   const formatDays = (days: string[]) => {
     return days.map(dayId => daysOfWeek.find(d => d.id === dayId)?.label).join(', ');
@@ -150,7 +152,7 @@ export default function TurnosFijosPage() {
                           variant="outline"
                           size="sm"
                           pressed={selectedDays.includes(day.id)}
-                          onPressedChange={() => handleDayToggle(day.id)}
+                          onPressedChange={(pressed) => handleDayToggle(day.id, pressed)}
                           aria-label={`Toggle ${day.label}`}
                           className="h-10 w-10"
                           disabled={isSubmitting}
