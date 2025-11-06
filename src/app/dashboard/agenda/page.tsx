@@ -30,7 +30,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
@@ -94,7 +94,7 @@ export default function AgendaPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [professionals, setProfessionals] = useState<TeamMember[]>([]);
 
-  const [appointmentToCancel, setAppointmentToCancel] = useState<Appointment | null>(null);
+  const [actionToConfirm, setActionToConfirm] = useState<{ appointment: Appointment; type: 'cancel' | 'no-show' } | null>(null);
   
   const [draggedAppointmentId, setDraggedAppointmentId] = useState<string | null>(null);
   const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
@@ -320,33 +320,31 @@ export default function AgendaPage() {
     }
   };
   
-  const handleCancelAppointment = (appointment: Appointment) => {
-    setAppointmentToCancel(appointment);
-  }
-
-  const handleConfirmCancelAppointment = async () => {
-    if (!appointmentToCancel) return;
+  const handleConfirmAction = async () => {
+    if (!actionToConfirm) return;
+    const { appointment, type } = actionToConfirm;
+    const newStatus = type === 'cancel' ? 'cancelada' : 'no_asistio';
 
     const { error } = await supabase
       .from('appointments')
-      .delete()
-      .eq('id', appointmentToCancel.id);
+      .update({ status: newStatus })
+      .eq('id', appointment.id);
 
     if (error) {
       toast({
         variant: "destructive",
-        title: "Error al cancelar la cita",
+        title: `Error al ${type === 'cancel' ? 'cancelar' : 'marcar como no asistida'}`,
         description: error.message,
       });
     } else {
       toast({
-        title: "Cita Cancelada",
-        description: `La cita de ${appointmentToCancel.client_name} ha sido eliminada.`,
+        title: `Cita Actualizada`,
+        description: `La cita de ${appointment.client_name} ha sido marcada como ${newStatus === 'cancelada' ? 'cancelada' : 'no asistida'}.`,
       });
-      setAppointments(prev => prev.filter(app => app.id !== appointmentToCancel.id));
+      setAppointments(prev => prev.map(app => app.id === appointment.id ? { ...app, status: newStatus } : app));
     }
     
-    setAppointmentToCancel(null);
+    setActionToConfirm(null);
   }
 
   const handleProcessPayment = async (appointment: Appointment) => {
@@ -495,6 +493,19 @@ export default function AgendaPage() {
   };
 
 
+  const getActionDialogTitle = () => {
+    if (!actionToConfirm) return "";
+    return actionToConfirm.type === 'cancel' ? "¿Confirmas la cancelación?" : "¿Marcar como No Asistió?";
+  };
+
+  const getActionDialogDescription = () => {
+    if (!actionToConfirm) return "";
+    const { appointment, type } = actionToConfirm;
+    const actionText = type === 'cancel' ? "cancelará permanentemente" : "marcará como 'no asistió'";
+    return `Esta acción ${actionText} la cita de ${appointment.client_name} para el servicio de ${appointment.service}. Esta acción no se puede deshacer.`;
+  };
+
+
   return (
     <>
       <div className="grid gap-6 md:grid-cols-3">
@@ -570,54 +581,67 @@ export default function AgendaPage() {
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
                            <div 
-                             draggable={slot.appointment.status !== 'atendida'} 
-                             onDragStart={(e) => slot.appointment.status !== 'atendida' && handleDragStart(e, slot.appointment!.id)} 
+                             draggable={slot.appointment.status === 'confirmada'} 
+                             onDragStart={(e) => slot.appointment.status === 'confirmada' && handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
                              className={cn(
                                "cursor-grab", 
                                draggedAppointmentId === slot.appointment.id && "opacity-50",
-                               slot.appointment.status === 'atendida' && "cursor-not-allowed"
+                               slot.appointment.status !== 'confirmada' && "cursor-not-allowed"
                               )}
                            >
                             <Card className={cn(
                                 "bg-secondary/50 -mt-1",
-                                slot.appointment.status === 'atendida' && "bg-green-100 dark:bg-green-900/30 border-green-500"
+                                slot.appointment.status === 'atendida' && "bg-green-100 dark:bg-green-900/30 border-green-500",
+                                (slot.appointment.status === 'cancelada' || slot.appointment.status === 'no_asistio') && "bg-gray-100 dark:bg-gray-800/30 border-gray-400 opacity-60"
                               )}>
                               <CardContent className="p-3">
-                                  <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client_name}</p>
+                                  <p className={cn("font-semibold flex items-center gap-2", (slot.appointment.status === 'cancelada' || slot.appointment.status === 'no_asistio') && "line-through")}>
+                                      <User className="h-4 w-4 text-primary" /> {slot.appointment.client_name}
+                                  </p>
                                   <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
                               </CardContent>
                               <CardFooter className="p-2 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
                                 <div className='flex items-center gap-4'>
-                                    {slot.appointment.status === 'atendida' ? (
-                                      <Badge className="bg-green-600 hover:bg-green-700">Atendida</Badge>
-                                    ) : (
-                                      <Badge variant="destructive">Confirmada</Badge>
-                                    )}
+                                    {slot.appointment.status === 'confirmada' && <Badge variant="destructive">Confirmada</Badge>}
+                                    {slot.appointment.status === 'atendida' && <Badge className="bg-green-600 hover:bg-green-700">Atendida</Badge>}
+                                    {slot.appointment.status === 'cancelada' && <Badge variant="outline">Cancelada</Badge>}
+                                    {slot.appointment.status === 'no_asistio' && <Badge variant="outline" className="text-destructive border-destructive">No Asistió</Badge>}
+                                    
                                     <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  {slot.appointment.status !== 'atendida' && (
-                                    <Button 
-                                      variant="outline"
-                                      size="sm" 
-                                      className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" 
-                                      onClick={() => handleProcessPayment(slot.appointment!)}
-                                    >
-                                      <Banknote className="h-4 w-4 mr-2" />
-                                      Pagar
-                                    </Button>
+                                  {slot.appointment.status === 'confirmada' && (
+                                    <>
+                                      <Button 
+                                        variant="outline"
+                                        size="sm" 
+                                        className="h-8 text-green-600 border-green-600/50 hover:bg-green-50 hover:text-green-700" 
+                                        onClick={() => handleProcessPayment(slot.appointment!)}
+                                      >
+                                        <Banknote className="h-4 w-4 mr-2" />
+                                        Pagar
+                                      </Button>
+                                      <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-8 w-8" 
+                                        onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'no-show' })}
+                                      >
+                                        <UserX className="h-4 w-4 text-destructive" />
+                                        <span className="sr-only">Marcar como No Asistió</span>
+                                      </Button>
+                                      <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-8 w-8" 
+                                        onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'cancel' })}
+                                      >
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                        <span className="sr-only">Cancelar Cita</span>
+                                      </Button>
+                                    </>
                                   )}
-                                    <Button 
-                                      variant="ghost" 
-                                      size="icon" 
-                                      className="h-8 w-8" 
-                                      onClick={() => handleCancelAppointment(slot.appointment!)}
-                                      disabled={slot.appointment.status === 'atendida'}
-                                    >
-                                      <Trash2 className="h-4 w-4 text-destructive" />
-                                      <span className="sr-only">Cancelar Cita</span>
-                                    </Button>
                                   </div>
                               </CardFooter>
                             </Card>
@@ -655,20 +679,22 @@ export default function AgendaPage() {
         onCreateAppointment={handleCreateAppointment}
       />
       
-      <AlertDialog open={!!appointmentToCancel} onOpenChange={(open) => !open && setAppointmentToCancel(null)}>
+      <AlertDialog open={!!actionToConfirm} onOpenChange={(open) => !open && setActionToConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogTitle>{getActionDialogTitle()}</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción no se puede deshacer. Esto cancelará permanentemente la cita de <span className="font-bold">{appointmentToCancel?.client_name}</span> para el servicio de <span className="font-bold">{appointmentToCancel?.service}</span>.
+              {getActionDialogDescription()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setAppointmentToCancel(null)}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmCancelAppointment} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
+            <AlertDialogCancel onClick={() => setActionToConfirm(null)}>Volver</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmAction} className="bg-destructive hover:bg-destructive/90">Confirmar</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
   )
 }
+
+    
