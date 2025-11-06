@@ -147,7 +147,7 @@ export default function TurnosFijosPage() {
                         <Button
                           key={day.id}
                           type="button"
-                          variant={selectedDays.includes(day.id) ? 'secondary' : 'outline'}
+                          variant={selectedDays.includes(day.id) ? 'default' : 'outline'}
                           size="sm"
                           onClick={() => handleDayToggle(day.id)}
                           aria-label={`Toggle ${day.label}`}
