@@ -323,29 +323,58 @@ export default function AgendaPage() {
   const handleConfirmAction = async () => {
     if (!actionToConfirm) return;
     const { appointment, type } = actionToConfirm;
-    const newStatus = type === 'cancel' ? 'cancelada' : 'no_asistio';
+    
+    if (type === 'cancel') {
+        // Optimistic delete
+        const originalAppointments = [...appointments];
+        setAppointments(prev => prev.filter(app => app.id !== appointment.id));
 
-    const { error } = await supabase
-      .from('appointments')
-      .update({ status: newStatus })
-      .eq('id', appointment.id);
+        const { error } = await supabase
+            .from('appointments')
+            .delete()
+            .eq('id', appointment.id);
 
-    if (error) {
-      toast({
-        variant: "destructive",
-        title: `Error al ${type === 'cancel' ? 'cancelar' : 'marcar como no asistida'}`,
-        description: error.message,
-      });
-    } else {
-      toast({
-        title: `Cita Actualizada`,
-        description: `La cita de ${appointment.client_name} ha sido marcada como ${newStatus === 'cancelada' ? 'cancelada' : 'no asistida'}.`,
-      });
-      setAppointments(prev => prev.map(app => app.id === appointment.id ? { ...app, status: newStatus } : app));
+        if (error) {
+            setAppointments(originalAppointments); // Revert on error
+            toast({
+                variant: "destructive",
+                title: "Error al cancelar la cita",
+                description: error.message,
+            });
+        } else {
+            toast({
+                title: "Cita Cancelada",
+                description: `La cita de ${appointment.client_name} ha sido eliminada.`,
+            });
+        }
+    } else if (type === 'no-show') {
+        const newStatus = 'no_asistio';
+        // Optimistic update
+        const originalAppointments = [...appointments];
+        setAppointments(prev => prev.map(app => app.id === appointment.id ? { ...app, status: newStatus } : app));
+
+        const { error } = await supabase
+            .from('appointments')
+            .update({ status: newStatus })
+            .eq('id', appointment.id);
+
+        if (error) {
+            setAppointments(originalAppointments); // Revert on error
+            toast({
+                variant: "destructive",
+                title: "Error al marcar como 'No Asistió'",
+                description: error.message,
+            });
+        } else {
+            toast({
+                title: "Cita Actualizada",
+                description: `La cita de ${appointment.client_name} ha sido marcada como 'No Asistió'.`,
+            });
+        }
     }
     
     setActionToConfirm(null);
-  }
+  };
 
   const handleProcessPayment = async (appointment: Appointment) => {
     const { data: { user } } = await supabase.auth.getUser();
@@ -501,8 +530,8 @@ export default function AgendaPage() {
   const getActionDialogDescription = () => {
     if (!actionToConfirm) return "";
     const { appointment, type } = actionToConfirm;
-    const actionText = type === 'cancel' ? "cancelará permanentemente" : "marcará como 'no asistió'";
-    return `Esta acción ${actionText} la cita de ${appointment.client_name} para el servicio de ${appointment.service}. Esta acción no se puede deshacer.`;
+    const actionText = type === 'cancel' ? "eliminará permanentemente la cita. El espacio quedará libre" : "marcará como 'no asistió' la cita";
+    return `Esta acción ${actionText} de ${appointment.client_name} para el servicio de ${appointment.service}. Esta acción no se puede deshacer.`;
   };
 
 
@@ -696,5 +725,7 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
 
     
