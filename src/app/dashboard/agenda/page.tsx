@@ -36,7 +36,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical, StickyNote } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -537,12 +537,12 @@ export default function AgendaPage() {
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-1">
           <Card>
-            <CardContent className="md:p-3">
+            <CardContent className="p-0 md:p-3">
               <Calendar
                 mode="single"
                 selected={selectedDate}
                 onSelect={setSelectedDate}
-                className="rounded-md p-0 md:p-3"
+                className="rounded-md p-3 md:p-0"
                 locale={es}
               />
             </CardContent>
@@ -626,16 +626,23 @@ export default function AgendaPage() {
                                       <User className="h-4 w-4 text-primary" /> 
                                       <span>{slot.appointment.client_name}</span>
                                       {slot.appointment.notes && (
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <StickyNote className="h-4 w-4 text-muted-foreground cursor-pointer" />
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p className="max-w-xs">{slot.appointment.notes}</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
+                                        <Popover>
+                                          <PopoverTrigger asChild>
+                                            <button className="cursor-pointer">
+                                              <StickyNote className="h-4 w-4 text-muted-foreground" />
+                                            </button>
+                                          </PopoverTrigger>
+                                          <PopoverContent className="w-80">
+                                            <div className="grid gap-4">
+                                              <div className="space-y-2">
+                                                <h4 className="font-medium leading-none">Notas de la Cita</h4>
+                                                <p className="text-sm text-muted-foreground">
+                                                  {slot.appointment.notes}
+                                                </p>
+                                              </div>
+                                            </div>
+                                          </PopoverContent>
+                                        </Popover>
                                       )}
                                   </div>
                                   <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
