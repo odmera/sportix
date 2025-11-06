@@ -365,6 +365,7 @@ export default function AgendaPage() {
         duration: appointment.duration,
         created_by: user.id,
         payment_method: 'efectivo' as const, // Default payment method from agenda
+        appointment_id: appointment.id,
     };
 
     const { data: saleData, error: saleError } = await supabase
@@ -404,7 +405,7 @@ export default function AgendaPage() {
 
     toast({
         title: "Pago Procesado Exitosamente",
-        description: `La cita de ${appointment.client_name} ha sido marcada como pagada y la venta ha sido registrada.`,
+        description: `La cita de ${appointment.client_name} ha sido marcada como atendida y la venta ha sido registrada.`,
     });
   }
 

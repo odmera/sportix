@@ -47,6 +47,7 @@ export interface Sale {
     amount: number;
     duration?: number;
     payment_method: 'efectivo' | 'tarjeta' | 'transferencia';
+    appointment_id?: string | null;
 }
 
 export interface Voucher {
