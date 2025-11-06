@@ -385,7 +385,7 @@ export default function AgendaPage() {
     // Step 2: Update the appointment status
     const { error: appointmentError } = await supabase
         .from('appointments')
-        .update({ status: 'pagada' })
+        .update({ status: 'atendida' })
         .eq('id', appointment.id);
 
     if (appointmentError) {
@@ -399,7 +399,7 @@ export default function AgendaPage() {
 
     // Step 3: Update UI optimistically
     setAppointments(prev => prev.map(app => 
-      app.id === appointment.id ? { ...app, status: 'pagada' } : app
+      app.id === appointment.id ? { ...app, status: 'atendida' } : app
     ));
 
     toast({
@@ -569,18 +569,18 @@ export default function AgendaPage() {
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
                            <div 
-                             draggable={slot.appointment.status !== 'pagada'} 
-                             onDragStart={(e) => slot.appointment.status !== 'pagada' && handleDragStart(e, slot.appointment!.id)} 
+                             draggable={slot.appointment.status !== 'atendida'} 
+                             onDragStart={(e) => slot.appointment.status !== 'atendida' && handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
                              className={cn(
                                "cursor-grab", 
                                draggedAppointmentId === slot.appointment.id && "opacity-50",
-                               slot.appointment.status === 'pagada' && "cursor-not-allowed"
+                               slot.appointment.status === 'atendida' && "cursor-not-allowed"
                               )}
                            >
                             <Card className={cn(
                                 "bg-secondary/50 -mt-1",
-                                slot.appointment.status === 'pagada' && "bg-green-100 dark:bg-green-900/30 border-green-500"
+                                slot.appointment.status === 'atendida' && "bg-green-100 dark:bg-green-900/30 border-green-500"
                               )}>
                               <CardContent className="p-3">
                                   <p className="font-semibold flex items-center gap-2"><User className="h-4 w-4 text-primary" /> {slot.appointment.client_name}</p>
@@ -588,15 +588,15 @@ export default function AgendaPage() {
                               </CardContent>
                               <CardFooter className="p-2 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
                                 <div className='flex items-center gap-4'>
-                                    {slot.appointment.status === 'pagada' ? (
-                                      <Badge className="bg-green-600 hover:bg-green-700">Pagada</Badge>
+                                    {slot.appointment.status === 'atendida' ? (
+                                      <Badge className="bg-green-600 hover:bg-green-700">Atendida</Badge>
                                     ) : (
                                       <Badge variant="destructive">Confirmada</Badge>
                                     )}
                                     <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(slot.appointment.duration)}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  {slot.appointment.status !== 'pagada' && (
+                                  {slot.appointment.status !== 'atendida' && (
                                     <Button 
                                       variant="outline"
                                       size="sm" 
@@ -612,7 +612,7 @@ export default function AgendaPage() {
                                       size="icon" 
                                       className="h-8 w-8" 
                                       onClick={() => handleCancelAppointment(slot.appointment!)}
-                                      disabled={slot.appointment.status === 'pagada'}
+                                      disabled={slot.appointment.status === 'atendida'}
                                     >
                                       <Trash2 className="h-4 w-4 text-destructive" />
                                       <span className="sr-only">Cancelar Cita</span>

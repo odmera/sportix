@@ -10,7 +10,7 @@ export interface Appointment {
   establishment_id: string;
   created_by: string;
   notes?: string;
-  status: 'confirmada' | 'pagada' | 'cancelada' | 'reagendada'; // Matching the DB enum
+  status: 'confirmada' | 'atendida' | 'cancelada' | 'no_asistio';
   price: number;
 
   // Optional fields for display, can be derived
