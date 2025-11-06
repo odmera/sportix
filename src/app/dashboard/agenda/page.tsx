@@ -349,11 +349,62 @@ export default function AgendaPage() {
     setAppointmentToCancel(null);
   }
 
-  const handleProcessPayment = (appointment: Appointment) => {
-    // TODO: Connect to Supabase to update appointment status and create a Sale record
+  const handleProcessPayment = async (appointment: Appointment) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !establishmentId) {
+        toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario o establecimiento." });
+        return;
+    }
+
+    // Step 1: Create a record in the sales table
+    const newSale = {
+        establishment_id: establishmentId,
+        professional_id: appointment.professional_id,
+        service_id: appointment.service_id,
+        amount: appointment.price,
+        duration: appointment.duration,
+        created_by: user.id,
+        payment_method: 'efectivo' as const, // Default payment method from agenda
+    };
+
+    const { data: saleData, error: saleError } = await supabase
+      .from('sales')
+      .insert(newSale)
+      .select()
+      .single();
+
+    if (saleError) {
+        toast({
+            variant: "destructive",
+            title: "Error al registrar la venta",
+            description: saleError.message,
+        });
+        return;
+    }
+
+    // Step 2: Update the appointment status
+    const { error: appointmentError } = await supabase
+        .from('appointments')
+        .update({ status: 'pagada' })
+        .eq('id', appointment.id);
+
+    if (appointmentError) {
+        toast({
+            variant: "destructive",
+            title: "Error al actualizar la cita",
+            description: `La venta se registró, pero no se pudo actualizar el estado de la cita. ID Venta: ${saleData.id}. Error: ${appointmentError.message}`,
+        });
+        return;
+    }
+
+    // Step 3: Update UI optimistically
+    setAppointments(prev => prev.map(app => 
+      app.id === appointment.id ? { ...app, status: 'pagada' } : app
+    ));
+
     toast({
-        title: "Pago Procesado (Demo)",
-        description: `La cita de ${appointment.client_name} ha sido marcada como pagada.`,
+        title: "Pago Procesado Exitosamente",
+        description: `La cita de ${appointment.client_name} ha sido marcada como pagada y la venta ha sido registrada.`,
     });
   }
 
@@ -620,7 +671,3 @@ export default function AgendaPage() {
     </>
   )
 }
-
-    
-
-    
