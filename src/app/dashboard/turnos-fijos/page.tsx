@@ -21,22 +21,30 @@ import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
-import { Trash2 } from "lucide-react"
+import { Trash2, ChevronDown } from "lucide-react"
 
 import { profesionales, initialServices, initialRecurringAppointments } from "@/lib/placeholder-data"
 import type { RecurringAppointment } from "@/lib/types"
 
 
 const daysOfWeek = [
-    { id: 'MO', label: 'L' },
-    { id: 'TU', label: 'M' },
-    { id: 'WE', label: 'X' },
-    { id: 'TH', 'label': 'J' },
-    { id: 'FR', label: 'V' },
-    { id: 'SA', label: 'S' },
-    { id: 'SU', label: 'D' },
+    { id: 'MO', label: 'Lunes', short: 'L' },
+    { id: 'TU', label: 'Martes', short: 'M' },
+    { id: 'WE', label: 'Miércoles', short: 'X' },
+    { id: 'TH', label: 'Jueves', short: 'J' },
+    { id: 'FR', label: 'Viernes', short: 'V' },
+    { id: 'SA', label: 'Sábado', short: 'S' },
+    { id: 'SU', label: 'Domingo', short: 'D' },
 ]
 
 export default function TurnosFijosPage() {
@@ -79,8 +87,16 @@ export default function TurnosFijosPage() {
   };
 
   const formatDays = (days: string[]) => {
-    return days.map(dayId => daysOfWeek.find(d => d.id === dayId)?.label).join(', ');
+    return days.map(dayId => daysOfWeek.find(d => d.id === dayId)?.short).join(', ');
   }
+  
+  const selectedDaysText = () => {
+    if (selectedDays.length === 0) return "Seleccionar días";
+    if (selectedDays.length === daysOfWeek.length) return "Todos los días";
+    if (selectedDays.length > 3) return `${selectedDays.length} días seleccionados`;
+    return selectedDays.map(dayId => daysOfWeek.find(d => d.id === dayId)?.label).join(', ');
+  }
+
 
   const getProfessionalName = (professionalId: string) => {
     const professional = profesionales.find(b => b.id === professionalId)
@@ -141,7 +157,7 @@ export default function TurnosFijosPage() {
                 <Input id="startTime" name="startTime" type="time" required disabled={isSubmitting} />
               </div>
               <div className="space-y-3">
-                <Label>Días de la Semana</Label>
+                <Label>Días de la Semana (Opción 1: Botones)</Label>
                 <div className="flex items-center justify-between rounded-lg border p-2">
                     {daysOfWeek.map((day) => (
                         <Button
@@ -154,11 +170,38 @@ export default function TurnosFijosPage() {
                           className="h-10 w-10"
                           disabled={isSubmitting}
                         >
-                          {day.label}
+                          {day.short}
                         </Button>
                     ))}
                 </div>
               </div>
+              
+              <div className="space-y-3">
+                <Label>Días de la Semana (Opción 2: Dropdown)</Label>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full justify-between" disabled={isSubmitting}>
+                            <span>{selectedDaysText()}</span>
+                            <ChevronDown className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-full min-w-[var(--radix-dropdown-menu-trigger-width)]">
+                        <DropdownMenuLabel>Selecciona los días</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        {daysOfWeek.map(day => (
+                            <DropdownMenuCheckboxItem
+                                key={day.id}
+                                checked={selectedDays.includes(day.id)}
+                                onSelect={(e) => e.preventDefault()} // Prevents dropdown from closing
+                                onCheckedChange={() => handleDayToggle(day.id)}
+                            >
+                                {day.label}
+                            </DropdownMenuCheckboxItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
 
               <Button type="submit" className="w-full" disabled={isSubmitting}>
                 {isSubmitting ? "Registrando..." : "Registrar Turno Fijo"}
