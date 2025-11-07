@@ -235,12 +235,12 @@ export default function AgendaPage() {
             if (!service) return;
 
             const rruleSet = new RRuleSet();
-            const fullRruleString = `DTSTART:${recApp.start_date.replace(/-/g, '')}T000000Z\n${recApp.recurrence_rule}`;
+            const fullRruleString = `DTSTART:${recApp.start_date.replace(/-/g, '')}T000000\n${recApp.recurrence_rule}`;
             try {
                 const rule = RRule.fromString(fullRruleString);
                 rruleSet.rrule(rule);
 
-                const occurrences = rruleSet.between(startOfDay(selectedDate), endOfDay(selectedDate));
+                const occurrences = rruleSet.between(startOfDay(selectedDate), endOfDay(selectedDate), true);
                 
                 if (occurrences.length > 0) {
                     const [h, m] = recApp.start_time.split(':').map(Number);
