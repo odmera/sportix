@@ -141,7 +141,7 @@ export default function TurnosFijosPage() {
     const newEndTimeMinutes = newStartTimeMinutes + newDuration;
 
     // Filter for active appointments of the selected professional
-    const professionalAppointments = recurringAppointments.filter(app => app.professional_id === professionalId && app.enabled);
+    const professionalAppointments = recurringAppointments.filter(app => app.professional_id === professionalId);
 
     for (const existingApp of professionalAppointments) {
         try {
