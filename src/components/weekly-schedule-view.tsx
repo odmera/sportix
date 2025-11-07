@@ -119,30 +119,30 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
-         <Card className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between p-2">
-                <CardTitle className="text-sm font-bold truncate text-primary">{app.client_name}</CardTitle>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 shrink-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => onDelete(app.id)}
-                >
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only">Eliminar</span>
-                </Button>
-            </CardHeader>
-            <CardContent className="p-2 pt-0 flex-grow">
+         <div className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden p-2 rounded-lg">
+            <div className="flex-grow">
+                <p className="text-sm font-bold truncate text-primary">{app.client_name}</p>
                 <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
-            </CardContent>
-            <CardFooter className="p-2 border-t flex items-center justify-between text-xs text-muted-foreground">
+            </div>
+             <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
                 <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3"/>
                     {formatDuration(app.duration)}
                 </span>
-                <Repeat className="h-3 w-3" />
-            </CardFooter>
-        </Card>
+                 <div className="flex items-center gap-1">
+                    <Repeat className="h-3 w-3" />
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 shrink-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => onDelete(app.id)}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                        <span className="sr-only">Eliminar</span>
+                    </Button>
+                 </div>
+            </div>
+        </div>
     );
 
     const MobileView = () => {
