@@ -77,6 +77,9 @@ export interface RecurringAppointment {
   professional_id: string;
   client_name: string;
   service_id: string;
-  start_time: string;
-  days_of_week: string[]; // e.g., ['MO', 'WE', 'FR']
+  start_time: string; // e.g., "10:00:00"
+  recurrence_rule: string; // RRULE string, e.g., "FREQ=WEEKLY;BYDAY=MO,WE,FR"
+  start_date: string; // ISO date string
+  end_date?: string | null; // ISO date string
+  created_by: string;
 }
