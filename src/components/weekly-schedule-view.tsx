@@ -117,8 +117,8 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
-        <Card className="flex flex-col justify-between h-full bg-background border-l-4 border-primary shadow-sm overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between p-2">
+        <Card className="flex flex-col justify-between h-full bg-secondary/30 border-l-4 border-primary shadow-sm overflow-hidden">
+            <CardHeader className="flex flex-row items-start justify-between p-2">
                 <CardTitle className="text-xs font-bold truncate text-primary">{app.client_name}</CardTitle>
                 <Button
                     variant="ghost"
