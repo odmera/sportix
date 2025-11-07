@@ -1,8 +1,9 @@
 
+
 "use client"
 
 import { useState, useMemo, DragEvent, useEffect } from 'react'
-import { RRule } from 'rrule'
+import { RRule, RRuleSet } from 'rrule'
 import {
   Card,
   CardContent,
@@ -38,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical, StickyNote, Repeat } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -232,29 +234,37 @@ export default function AgendaPage() {
             const service = services.find(s => s.id === recApp.service_id);
             if (!service) return;
 
-            const rule = RRule.fromString(recApp.recurrence_rule);
-            const occurrences = rule.between(startOfDay(selectedDate), endOfDay(selectedDate));
+            const rruleSet = new RRuleSet();
+            const fullRruleString = `DTSTART:${recApp.start_date.replace(/-/g, '')}T000000Z\n${recApp.recurrence_rule}`;
+            try {
+                const rule = RRule.fromString(fullRruleString);
+                rruleSet.rrule(rule);
 
-            if (occurrences.length > 0) {
-                const [h, m] = recApp.start_time.split(':').map(Number);
-                const startTime = setMinutes(setHours(startOfDay(selectedDate), h), m);
+                const occurrences = rruleSet.between(startOfDay(selectedDate), endOfDay(selectedDate));
+                
+                if (occurrences.length > 0) {
+                    const [h, m] = recApp.start_time.split(':').map(Number);
+                    const startTime = setMinutes(setHours(startOfDay(selectedDate), h), m);
 
-                virtualAppointments.push({
-                    id: `rec-${recApp.id}`,
-                    recurring_appointment_id: recApp.id,
-                    start_time: startTime.toISOString(),
-                    duration: service.duration,
-                    client_name: recApp.client_name,
-                    service_id: recApp.service_id,
-                    professional_id: recApp.professional_id,
-                    establishment_id: recApp.establishment_id,
-                    created_by: recApp.created_by,
-                    status: 'confirmada',
-                    price: service.price,
-                    is_recurring: true,
-                    service: service.name,
-                    professional_name: professionals.find(p => p.id === recApp.professional_id)?.first_name || '',
-                });
+                    virtualAppointments.push({
+                        id: `rec-${recApp.id}`,
+                        recurring_appointment_id: recApp.id,
+                        start_time: startTime.toISOString(),
+                        duration: service.duration,
+                        client_name: recApp.client_name,
+                        service_id: recApp.service_id,
+                        professional_id: recApp.professional_id,
+                        establishment_id: recApp.establishment_id,
+                        created_by: recApp.created_by,
+                        status: 'confirmada',
+                        price: service.price,
+                        is_recurring: true,
+                        service: service.name,
+                        professional_name: professionals.find(p => p.id === recApp.professional_id)?.first_name || '',
+                    });
+                }
+            } catch(e) {
+                console.error("Error parsing RRULE:", fullRruleString, e);
             }
         });
     }

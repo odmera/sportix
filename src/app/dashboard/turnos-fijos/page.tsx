@@ -145,8 +145,9 @@ export default function TurnosFijosPage() {
 
     for (const existingApp of professionalAppointments) {
         try {
-            const existingRule = RRule.fromString(existingApp.recurrence_rule);
-            const existingDays = existingRule.options.byweekday;
+            const ruleOptions = RRule.parseString(existingApp.recurrence_rule);
+            const existingDays = ruleOptions.byweekday;
+            
             if (!existingDays) continue;
 
             const overlappingDays = selectedDays.filter(day => existingDays.includes(day));
@@ -184,21 +185,21 @@ export default function TurnosFijosPage() {
         return;
     }
     
-    const yesterday = subDays(new Date(), 1);
-    const ruleStartDate = startOfDay(yesterday);
+    const ruleStartDate = startOfDay(subDays(new Date(), 1));
 
-    const rrule = new RRule({
+    const rruleOptions = {
       freq: RRule.WEEKLY,
       byweekday: selectedDays,
-      dtstart: ruleStartDate
-    });
+    };
+    
+    const rrule = new RRule(rruleOptions);
 
     const newAppointmentData = {
       client_name: formData.get('clientName') as string,
       professional_id: professionalId,
       service_id: serviceId,
       start_time: startTime,
-      recurrence_rule: rrule.toString(),
+      recurrence_rule: rrule.toString().replace(/DTSTART:.+\n/, ''), // Remove DTSTART from string
       start_date: ruleStartDate.toISOString().split('T')[0],
       establishment_id: establishmentId,
       created_by: user.id,
