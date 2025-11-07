@@ -82,4 +82,5 @@ export interface RecurringAppointment {
   start_date: string; // ISO date string
   end_date?: string | null; // ISO date string
   created_by: string;
+  enabled: boolean;
 }

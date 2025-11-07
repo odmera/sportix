@@ -95,7 +95,8 @@ export default function TurnosFijosPage() {
         const { data: recurringData, error: recurringError } = await supabase
           .from('recurring_appointments')
           .select('*')
-          .eq('establishment_id', establishmentId);
+          .eq('establishment_id', establishmentId)
+          .eq('enabled', true);
         if (recurringError) toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los turnos fijos.' });
         else setRecurringAppointments(recurringData as RecurringAppointment[]);
 
@@ -141,6 +142,7 @@ export default function TurnosFijosPage() {
       start_date: new Date().toISOString().split('T')[0], // Today's date
       establishment_id: establishmentId,
       created_by: user.id,
+      enabled: true,
     };
 
     const { data: createdAppointment, error } = await supabase
@@ -167,7 +169,7 @@ export default function TurnosFijosPage() {
 
     const { error } = await supabase
         .from('recurring_appointments')
-        .delete()
+        .update({ enabled: false })
         .eq('id', id);
 
     if (error) {
@@ -179,11 +181,14 @@ export default function TurnosFijosPage() {
   }
   
   const handleDayToggle = (dayId: number) => {
-    setSelectedDays(prevDays => 
-      prevDays.includes(dayId) 
-        ? prevDays.filter(d => d !== dayId) 
-        : [...prevDays, dayId].sort()
-    );
+    setSelectedDays(prevDays => {
+      const isSelected = prevDays.includes(dayId);
+      const newDays = isSelected
+        ? prevDays.filter(d => d !== dayId)
+        : [...prevDays, dayId];
+      newDays.sort((a, b) => a - b);
+      return newDays;
+    });
   };
 
   const formatDays = (rruleString: string) => {
@@ -277,7 +282,7 @@ export default function TurnosFijosPage() {
                 <Input id="startTime" name="startTime" type="time" required disabled={isSubmitting} />
               </div>
               <div className="space-y-3">
-                <Label>Días de la Semana (Opción 1: Botones)</Label>
+                <Label>Días de la Semana</Label>
                 <div className="flex items-center justify-between rounded-lg border p-2">
                     {daysOfWeek.map((day) => (
                         <Button
