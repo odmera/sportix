@@ -109,10 +109,10 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }, [appointments, services, professionalId]);
     
     const handlePrevDay = () => {
-        setSelectedDayIndex(prev => (prev - 1 + daysOfWeekMap.length) % daysOfWeekMap.length);
+        setSelectedDayIndex(prev => (prev + 1) % daysOfWeekMap.length);
     }
     const handleNextDay = () => {
-        setSelectedDayIndex(prev => (prev + 1) % daysOfWeekMap.length);
+        setSelectedDayIndex(prev => (prev - 1 + daysOfWeekMap.length) % daysOfWeekMap.length);
     }
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
