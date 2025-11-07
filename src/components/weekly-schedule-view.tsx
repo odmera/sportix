@@ -16,10 +16,6 @@ interface WeeklyScheduleViewProps {
     onDelete: (id: string) => void;
 }
 
-const START_HOUR = 7;
-const END_HOUR = 21;
-const SLOT_DURATION = 15; // in minutes
-
 const daysOfWeekMap = [
     { rrule: RRule.SU, name: 'Domingo', short: 'Dom' },
     { rrule: RRule.SA, name: 'Sábado', short: 'Sáb' },
@@ -57,6 +53,10 @@ interface PositionedAppointment extends RecurringAppointment {
 export function WeeklyScheduleView({ appointments, services, professionalId, onDelete }: WeeklyScheduleViewProps) {
     const isMobile = useIsMobile();
     const [selectedDayIndex, setSelectedDayIndex] = useState(0); 
+
+    const START_HOUR = 7;
+    const END_HOUR = 21;
+    const SLOT_DURATION = 15; // in minutes
 
     const timeSlots = useMemo(() => {
         const slots = [];
@@ -111,15 +111,15 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }, [appointments, services, professionalId]);
     
     const handlePrevDay = () => {
-        setSelectedDayIndex(prev => (prev + 1) % daysOfWeekMap.length);
+        setSelectedDayIndex(prev => (prev - 1 + daysOfWeekMap.length) % daysOfWeekMap.length);
     }
     const handleNextDay = () => {
-        setSelectedDayIndex(prev => (prev - 1 + daysOfWeekMap.length) % daysOfWeekMap.length);
+        setSelectedDayIndex(prev => (prev + 1) % daysOfWeekMap.length);
     }
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
-        <div className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden p-2 rounded-lg">
-            <div className="flex justify-between items-start">
+         <div className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden rounded-lg">
+            <div className="flex justify-between items-start p-2">
                 <div className="flex-1 overflow-hidden">
                     <p className="text-sm font-bold truncate text-primary">{app.client_name}</p>
                     <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
@@ -134,7 +134,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
                     <span className="sr-only">Eliminar</span>
                 </Button>
             </div>
-             <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
+             <div className="flex items-center justify-between text-xs text-muted-foreground px-2 pb-1 border-t border-primary/10 pt-1">
                 <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3"/>
                     {formatDuration(app.duration)}
