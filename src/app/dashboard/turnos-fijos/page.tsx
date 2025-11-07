@@ -34,7 +34,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 import { Trash2, ChevronDown } from "lucide-react"
 import { RRule } from 'rrule'
-import { subDays } from 'date-fns'
+import { subDays, startOfDay } from 'date-fns'
 import { createClient } from "@/lib/supabase/client"
 import { useUserSession } from "@/contexts/user-role-context"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -128,7 +128,7 @@ export default function TurnosFijosPage() {
         return;
     }
     
-    const startDate = subDays(new Date(), 1);
+    const startDate = startOfDay(subDays(new Date(), 1));
 
     const rrule = new RRule({
       freq: RRule.WEEKLY,
@@ -390,3 +390,4 @@ export default function TurnosFijosPage() {
     </div>
   )
 }
+
