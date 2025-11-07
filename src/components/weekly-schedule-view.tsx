@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils"
 import { ArrowLeft, ArrowRight, Trash2, Clock, Repeat } from "lucide-react"
 import { Button } from "./ui/button"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card"
 
 interface WeeklyScheduleViewProps {
     appointments: RecurringAppointment[];
@@ -119,8 +118,8 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
-         <div className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden p-2 rounded-lg">
-            <div className="flex-grow">
+        <div className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden p-2 rounded-lg">
+            <div>
                 <p className="text-sm font-bold truncate text-primary">{app.client_name}</p>
                 <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
             </div>
