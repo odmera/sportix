@@ -41,6 +41,7 @@ import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
+import { PaymentDialog } from '@/components/payment-dialog'
 import type { Appointment, Service, TeamMember } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
@@ -94,8 +95,12 @@ export default function AgendaPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
+  
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<{ time: string; date: Date, duration: number } | null>(null);
+
+  const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+  const [appointmentToPay, setAppointmentToPay] = useState<Appointment | null>(null);
   
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [services, setServices] = useState<Service[]>([]);
@@ -381,7 +386,14 @@ export default function AgendaPage() {
     setActionToConfirm(null);
   };
 
-  const handleProcessPayment = async (appointment: Appointment) => {
+  const handleProcessPayment = (appointment: Appointment) => {
+    setAppointmentToPay(appointment);
+    setIsPaymentDialogOpen(true);
+  }
+  
+  const handleConfirmPayment = async (finalAmount: number, paymentMethod: string) => {
+    if (!appointmentToPay) return;
+    
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || !establishmentId) {
         toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario o establecimiento." });
@@ -390,13 +402,13 @@ export default function AgendaPage() {
 
     const newSale = {
         establishment_id: establishmentId,
-        professional_id: appointment.professional_id,
-        service_id: appointment.service_id,
-        amount: appointment.price,
-        duration: appointment.duration,
+        professional_id: appointmentToPay.professional_id,
+        service_id: appointmentToPay.service_id,
+        amount: finalAmount,
+        duration: appointmentToPay.duration,
         created_by: user.id,
-        payment_method: 'efectivo' as const,
-        appointment_id: appointment.id,
+        payment_method: paymentMethod,
+        appointment_id: appointmentToPay.id,
     };
 
     const { data: saleData, error: saleError } = await supabase
@@ -411,13 +423,14 @@ export default function AgendaPage() {
             title: "Error al registrar la venta",
             description: saleError.message,
         });
+        setIsPaymentDialogOpen(false);
         return;
     }
 
     const { error: appointmentError } = await supabase
         .from('appointments')
         .update({ status: 'atendida' })
-        .eq('id', appointment.id);
+        .eq('id', appointmentToPay.id);
 
     if (appointmentError) {
         toast({
@@ -425,18 +438,23 @@ export default function AgendaPage() {
             title: "Error al actualizar la cita",
             description: `La venta se registró, pero no se pudo actualizar el estado de la cita. ID Venta: ${saleData.id}. Error: ${appointmentError.message}`,
         });
+        setIsPaymentDialogOpen(false);
         return;
     }
 
     setAppointments(prev => prev.map(app => 
-      app.id === appointment.id ? { ...app, status: 'atendida' } : app
+      app.id === appointmentToPay.id ? { ...app, status: 'atendida' } : app
     ));
 
     toast({
         title: "Pago Procesado Exitosamente",
-        description: `La cita de ${appointment.client_name} ha sido marcada como atendida y la venta ha sido registrada.`,
+        description: `La cita de ${appointmentToPay.client_name} ha sido marcada como atendida y la venta ha sido registrada.`,
     });
+    
+    setIsPaymentDialogOpen(false);
+    setAppointmentToPay(null);
   }
+
 
   const formatDuration = (minutes?: number) => {
     if (!minutes) return ''
@@ -725,6 +743,13 @@ export default function AgendaPage() {
         services={services}
         onCreateAppointment={handleCreateAppointment}
       />
+
+      <PaymentDialog
+        isOpen={isPaymentDialogOpen}
+        onClose={() => setIsPaymentDialogOpen(false)}
+        appointment={appointmentToPay}
+        onConfirmPayment={handleConfirmPayment}
+      />
       
       <AlertDialog open={!!actionToConfirm} onOpenChange={(open) => !open && setActionToConfirm(null)}>
         <AlertDialogContent>
@@ -743,3 +768,5 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
