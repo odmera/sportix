@@ -5,9 +5,10 @@ import { useMemo, useState } from "react"
 import { RRule } from "rrule"
 import type { RecurringAppointment, Service } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Trash2, Clock } from "lucide-react"
 import { Button } from "./ui/button"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { Card, CardContent, CardFooter } from "./ui/card"
 
 interface WeeklyScheduleViewProps {
     appointments: RecurringAppointment[];
@@ -36,6 +37,13 @@ const timeToMinutes = (time: string): number => {
     return hours * 60 + minutes;
 };
 
+const formatDuration = (minutes?: number) => {
+    if (!minutes) return ''
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return `${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}min` : ''}`.trim();
+  };
+
 interface PositionedAppointment extends RecurringAppointment {
     serviceName: string;
     duration: number;
@@ -46,7 +54,7 @@ interface PositionedAppointment extends RecurringAppointment {
 
 export function WeeklyScheduleView({ appointments, services, professionalId, onDelete }: WeeklyScheduleViewProps) {
     const isMobile = useIsMobile();
-    const [selectedDayIndex, setSelectedDayIndex] = useState(0); // 0 for Sunday
+    const [selectedDayIndex, setSelectedDayIndex] = useState(0); 
 
     const timeSlots = useMemo(() => {
         const slots = [];
@@ -107,6 +115,27 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
         setSelectedDayIndex(prev => (prev + 1) % daysOfWeekMap.length);
     }
 
+    const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
+        <Card className="group relative flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary overflow-hidden">
+            <CardContent className="p-2 flex-grow">
+                <p className="font-bold text-xs truncate text-primary">{app.client_name}</p>
+                <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
+            </CardContent>
+            <CardFooter className="p-1 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
+                <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(app.duration)}</span>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => onDelete(app.id)}
+                >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Eliminar</span>
+                </Button>
+            </CardFooter>
+        </Card>
+    );
+
     const MobileView = () => {
         const dailyAppointments = positionedAppointments.filter(app => app.dayIndex === selectedDayIndex);
         
@@ -152,27 +181,13 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
                     {dailyAppointments.map((app) => (
                         <div
                             key={`${app.id}-${app.dayIndex}`}
-                            className={cn(
-                                "group relative flex flex-col rounded-lg border-l-4 p-2 overflow-hidden m-px",
-                                "bg-green-100/80 text-green-900 border-green-600 dark:bg-green-900/40 dark:text-green-100 dark:border-green-700"
-                            )}
                             style={{
                                 gridColumn: 2,
                                 gridRow: `${app.start} / span ${app.span}`,
                             }}
+                             className="p-px"
                         >
-                            <p className="font-bold text-xs truncate">{app.client_name}</p>
-                            <p className="text-xs opacity-80 truncate">{app.serviceName}</p>
-
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="absolute top-0 right-0 h-full w-8 rounded-none text-destructive/60 hover:text-destructive hover:bg-destructive/10"
-                                onClick={() => onDelete(app.id)}
-                            >
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Eliminar</span>
-                            </Button>
+                            <AppointmentCard app={app} />
                         </div>
                     ))}
                 </div>
@@ -227,29 +242,15 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
 
                 {/* Appointments */}
                 {positionedAppointments.map((app) => (
-                    <div
+                     <div
                         key={`${app.id}-${app.dayIndex}`}
-                        className={cn(
-                            "group relative flex flex-col rounded-lg border-l-4 p-2 overflow-hidden m-px",
-                            "bg-green-100/80 text-green-900 border-green-600 dark:bg-green-900/40 dark:text-green-100 dark:border-green-700"
-                        )}
                         style={{
                             gridColumn: app.dayIndex + 2,
                             gridRow: `${app.start} / span ${app.span}`,
                         }}
+                        className="p-px"
                     >
-                        <p className="font-bold text-xs truncate">{app.client_name}</p>
-                        <p className="text-xs opacity-80 truncate">{app.serviceName}</p>
-
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-0 right-0 h-full w-8 rounded-none text-destructive/60 hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => onDelete(app.id)}
-                        >
-                            <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Eliminar</span>
-                        </Button>
+                        <AppointmentCard app={app} />
                     </div>
                 ))}
             </div>
