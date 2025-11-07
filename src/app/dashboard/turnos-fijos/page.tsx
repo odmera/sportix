@@ -152,6 +152,8 @@ export default function TurnosFijosPage() {
 
             if (overlappingDays.length > 0) {
                 const existingService = services.find(s => s.id === existingApp.service_id);
+                if (!existingService) continue;
+                
                 const existingDuration = existingService?.duration || 30;
                 const existingStartTimeMinutes = timeToMinutes(existingApp.start_time);
                 const existingEndTimeMinutes = existingStartTimeMinutes + existingDuration;
@@ -180,7 +182,8 @@ export default function TurnosFijosPage() {
         return;
     }
     
-    const ruleStartDate = startOfDay(subDays(new Date(), 1));
+    const yesterday = subDays(new Date(), 1);
+    const ruleStartDate = startOfDay(yesterday);
 
     const rrule = new RRule({
       freq: RRule.WEEKLY,
@@ -274,7 +277,7 @@ export default function TurnosFijosPage() {
               <div className="space-y-2">
                 <Label>Profesional</Label>
                 {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                  <Select name="professionalId" required disabled={isSubmitting} defaultValue={selectedProfessionalId}>
+                  <Select name="professionalId" required disabled={isSubmitting} value={selectedProfessionalId} onValueChange={setSelectedProfessionalId}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona un profesional" />
                     </SelectTrigger>
