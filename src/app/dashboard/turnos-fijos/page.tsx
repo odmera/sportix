@@ -10,14 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -31,13 +23,13 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast"
-import { Badge } from "@/components/ui/badge"
-import { Trash2, ChevronDown } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { RRule } from 'rrule'
 import { subDays, startOfDay } from 'date-fns'
 import { createClient } from "@/lib/supabase/client"
 import { useUserSession } from "@/contexts/user-role-context"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WeeklyScheduleView } from "@/components/weekly-schedule-view"
 
 import type { RecurringAppointment, TeamMember, Service } from "@/lib/types"
 
@@ -53,6 +45,7 @@ const daysOfWeek = [
 ]
 
 const timeToMinutes = (time: string): number => {
+    if (!time || !time.includes(':')) return 0;
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
 };
@@ -68,6 +61,7 @@ export default function TurnosFijosPage() {
   const [professionals, setProfessionals] = useState<TeamMember[]>([])
   const [services, setServices] = useState<Service[]>([])
 
+  const [selectedProfessionalId, setSelectedProfessionalId] = useState<string | undefined>();
   const [selectedDays, setSelectedDays] = useState<number[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -88,8 +82,15 @@ export default function TurnosFijosPage() {
           .eq('establishment_id', establishmentId)
           .eq('member_function', 'PROFESIONAL_SERVICIOS')
           .eq('enabled', true);
-        if (membersError) toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los profesionales.' });
-        else setProfessionals(membersData as TeamMember[]);
+
+        if (membersError) {
+          toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los profesionales.' });
+        } else {
+          setProfessionals(membersData as TeamMember[]);
+          if (membersData && membersData.length > 0) {
+            setSelectedProfessionalId(membersData[0].id);
+          }
+        }
 
         const { data: servicesData, error: servicesError } = await supabase
           .from('services')
@@ -135,41 +136,41 @@ export default function TurnosFijosPage() {
         return;
     }
 
-    // --- Validation Logic ---
     const newStartTimeMinutes = timeToMinutes(startTime);
-    const newDuration = selectedService.duration || 30; // Default to 30 if no duration
+    const newDuration = selectedService.duration || 30;
     const newEndTimeMinutes = newStartTimeMinutes + newDuration;
 
     const professionalAppointments = recurringAppointments.filter(app => app.professional_id === professionalId);
 
     for (const existingApp of professionalAppointments) {
-        const existingRule = RRule.fromString(existingApp.recurrence_rule);
-        const existingDays = existingRule.options.byweekday || [];
+        try {
+            const existingRule = RRule.fromString(existingApp.recurrence_rule);
+            const existingDays = existingRule.options.byweekday;
+            if (!existingDays) continue;
 
-        const overlappingDays = selectedDays.filter(day => existingDays.includes(day));
+            const overlappingDays = selectedDays.filter(day => existingDays.includes(day));
 
-        if (overlappingDays.length > 0) {
-            const existingService = services.find(s => s.id === existingApp.service_id);
-            const existingDuration = existingService?.duration || 30;
-            const existingStartTimeMinutes = timeToMinutes(existingApp.start_time);
-            const existingEndTimeMinutes = existingStartTimeMinutes + existingDuration;
+            if (overlappingDays.length > 0) {
+                const existingService = services.find(s => s.id === existingApp.service_id);
+                const existingDuration = existingService?.duration || 30;
+                const existingStartTimeMinutes = timeToMinutes(existingApp.start_time);
+                const existingEndTimeMinutes = existingStartTimeMinutes + existingDuration;
 
-            // Check for time collision: (StartA < EndB) and (EndA > StartB)
-            if (newStartTimeMinutes < existingEndTimeMinutes && newEndTimeMinutes > existingStartTimeMinutes) {
-                const dayStr = overlappingDays.map(d => daysOfWeek.find(day => day.id.weekday === d)?.label).join(', ');
-                toast({
-                    variant: "destructive",
-                    title: "Conflicto de Horario",
-                    description: `El turno se solapa con otro para ${existingApp.client_name} el día ${dayStr} a las ${existingApp.start_time}.`
-                });
-                return; // Stop the submission
+                if (newStartTimeMinutes < existingEndTimeMinutes && newEndTimeMinutes > existingStartTimeMinutes) {
+                    const dayStr = overlappingDays.map(d => daysOfWeek.find(day => day.id.weekday === d)?.label).join(', ');
+                    toast({
+                        variant: "destructive",
+                        title: "Conflicto de Horario",
+                        description: `El turno se solapa con otro para ${existingApp.client_name} el día ${dayStr} a las ${existingApp.start_time}.`
+                    });
+                    return;
+                }
             }
+        } catch (e) {
+            console.error("Error parsing existing RRULE, skipping validation for it:", existingApp.recurrence_rule, e);
         }
     }
     
-    // --- End Validation Logic ---
-
-
     setIsSubmitting(true);
     
     const { data: { user } } = await supabase.auth.getUser();
@@ -179,12 +180,12 @@ export default function TurnosFijosPage() {
         return;
     }
     
-    const startDate = startOfDay(subDays(new Date(), 1));
+    const ruleStartDate = startOfDay(subDays(new Date(), 1));
 
     const rrule = new RRule({
       freq: RRule.WEEKLY,
       byweekday: selectedDays,
-      dtstart: startDate
+      dtstart: ruleStartDate
     });
 
     const newAppointmentData = {
@@ -193,7 +194,7 @@ export default function TurnosFijosPage() {
       service_id: serviceId,
       start_time: startTime,
       recurrence_rule: rrule.toString(),
-      start_date: startDate.toISOString().split('T')[0],
+      start_date: ruleStartDate.toISOString().split('T')[0],
       establishment_id: establishmentId,
       created_by: user.id,
       enabled: true,
@@ -244,24 +245,6 @@ export default function TurnosFijosPage() {
       return newDays;
     });
   };
-
-  const formatDays = (rruleString: string) => {
-    try {
-        const rule = RRule.fromString(rruleString);
-        const byweekday = rule.options.byweekday;
-        if (!byweekday) return 'N/A';
-        
-        // Ensure byweekday is an array of numbers
-        const weekDays = (Array.isArray(byweekday) ? byweekday : [byweekday]) as number[];
-        
-        return weekDays
-            .map(dayIndex => daysOfWeek.find(d => d.id.weekday === dayIndex)?.short)
-            .join(', ');
-    } catch (e) {
-        console.error("Error parsing RRULE:", e);
-        return "Inválido";
-    }
-  }
   
   const selectedDaysText = () => {
     if (selectedDays.length === 0) return "Seleccionar días";
@@ -271,17 +254,6 @@ export default function TurnosFijosPage() {
         .map(dayIndex => daysOfWeek.find(d => d.id.weekday === dayIndex)?.label)
         .join(', ');
   }
-
-
-  const getProfessionalName = (professionalId: string) => {
-    const professional = professionals.find(b => b.id === professionalId)
-    return professional ? `${professional.first_name} ${professional.last_name}` : 'N/A'
-  }
-
-  const getServiceName = (serviceId: string) => {
-    return services?.find(s => s.id === serviceId)?.name || 'N/A'
-  }
-
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
@@ -302,7 +274,7 @@ export default function TurnosFijosPage() {
               <div className="space-y-2">
                 <Label>Profesional</Label>
                 {isLoading ? <Skeleton className="h-10 w-full" /> : (
-                  <Select name="professionalId" required disabled={isSubmitting}>
+                  <Select name="professionalId" required disabled={isSubmitting} defaultValue={selectedProfessionalId}>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecciona un profesional" />
                     </SelectTrigger>
@@ -325,7 +297,7 @@ export default function TurnosFijosPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {services?.map(s => (
-                        s.enabled && <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                        s.enabled && <SelectItem key={s.id} value={s.id}>{s.name} ({s.duration} min)</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -333,30 +305,10 @@ export default function TurnosFijosPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="startTime">Hora de Inicio</Label>
-                <Input id="startTime" name="startTime" type="time" required disabled={isSubmitting} />
+                <Input id="startTime" name="startTime" type="time" step="900" required disabled={isSubmitting} />
               </div>
               <div className="space-y-3">
                 <Label>Días de la Semana</Label>
-                <div className="flex items-center justify-between rounded-lg border p-2">
-                    {daysOfWeek.map((day) => (
-                        <Button
-                          key={day.id.weekday}
-                          type="button"
-                          variant={selectedDays.includes(day.id.weekday) ? 'default' : 'outline'}
-                          size="sm"
-                          onClick={() => handleDayToggle(day.id.weekday)}
-                          aria-label={`Toggle ${day.label}`}
-                          className="h-10 w-10"
-                          disabled={isSubmitting}
-                        >
-                          {day.short}
-                        </Button>
-                    ))}
-                </div>
-              </div>
-              
-              <div className="space-y-3">
-                <Label>Días de la Semana (Opción 2: Dropdown)</Label>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="w-full justify-between" disabled={isSubmitting}>
@@ -381,7 +333,6 @@ export default function TurnosFijosPage() {
                 </DropdownMenu>
               </div>
 
-
               <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
                 {isSubmitting ? "Registrando..." : "Registrar Turno Fijo"}
               </Button>
@@ -392,49 +343,44 @@ export default function TurnosFijosPage() {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Lista de Turnos Fijos</CardTitle>
-            <CardDescription>
-              Gestiona todas las citas recurrentes de tu negocio.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? <p>Cargando turnos...</p> : recurringAppointments.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Cliente</TableHead>
-                      <TableHead>Profesional</TableHead>
-                      <TableHead>Servicio</TableHead>
-                      <TableHead>Hora</TableHead>
-                      <TableHead>Días</TableHead>
-                      <TableHead className="text-right">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {recurringAppointments.map((turn) => (
-                      <TableRow key={turn.id}>
-                        <TableCell className="font-medium">{turn.client_name}</TableCell>
-                        <TableCell>{getProfessionalName(turn.professional_id)}</TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">{getServiceName(turn.service_id)}</Badge>
-                        </TableCell>
-                         <TableCell className="font-mono">{turn.start_time}</TableCell>
-                        <TableCell>{formatDays(turn.recurrence_rule)}</TableCell>
-                        <TableCell className="text-right">
-                           <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(turn.id)}>
-                              <Trash2 className="h-4 w-4" />
-                              <span className="sr-only">Eliminar</span>
-                            </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No hay turnos fijos registrados todavía.</p>
+             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                <div className="mb-4 sm:mb-0">
+                    <CardTitle className="font-headline">Horario Semanal Fijo</CardTitle>
+                    <CardDescription>
+                    Vista de los turnos recurrentes para un profesional.
+                    </CardDescription>
                 </div>
-            )}
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                   {isLoading ? <Skeleton className="h-10 w-[200px]" /> :
+                   <Select value={selectedProfessionalId} onValueChange={setSelectedProfessionalId}>
+                      <SelectTrigger className="w-full sm:w-[200px]">
+                        <SelectValue placeholder="Seleccionar profesional" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {professionals.map((profesional) => (
+                          <SelectItem key={profesional.id} value={profesional.id}>
+                            {profesional.first_name} {profesional.last_name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
+                </div>
+              </div>
+          </CardHeader>
+          <CardContent className="h-[75vh] overflow-auto">
+             {isLoading ? (
+                <div className="flex justify-center items-center h-full">
+                    <p>Cargando horario...</p>
+                </div>
+             ) : (
+                <WeeklyScheduleView
+                    appointments={recurringAppointments}
+                    services={services}
+                    professionalId={selectedProfessionalId}
+                    onDelete={handleDelete}
+                />
+             )}
           </CardContent>
         </Card>
       </div>
