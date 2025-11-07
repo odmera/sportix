@@ -52,6 +52,12 @@ const daysOfWeek = [
     { id: RRule.SU, label: 'Domingo', short: 'D' },
 ]
 
+const timeToMinutes = (time: string): number => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+};
+
+
 export default function TurnosFijosPage() {
   const { toast } = useToast()
   const supabase = createClient()
@@ -59,7 +65,7 @@ export default function TurnosFijosPage() {
   const { establishmentId } = useUserSession()
 
   const [recurringAppointments, setRecurringAppointments] = useState<RecurringAppointment[]>([])
-  const [professionals, setProfessionals] = useState<TeamMember[]>([])
+  const [professionals, setProfessionals = useState<TeamMember[]>([])
   const [services, setServices] = useState<Service[]>([])
 
   const [selectedDays, setSelectedDays] = useState<number[]>([])
@@ -117,9 +123,54 @@ export default function TurnosFijosPage() {
       toast({ variant: "destructive", title: "Error", description: "Debes seleccionar al menos un día de la semana." });
       return;
     }
-    setIsSubmitting(true);
     
     const formData = new FormData(event.currentTarget);
+    const professionalId = formData.get('professionalId') as string;
+    const serviceId = formData.get('serviceId') as string;
+    const startTime = formData.get('startTime') as string;
+
+    const selectedService = services.find(s => s.id === serviceId);
+    if (!selectedService) {
+        toast({ variant: "destructive", title: "Error", description: "Servicio no válido." });
+        return;
+    }
+
+    // --- Validation Logic ---
+    const newStartTimeMinutes = timeToMinutes(startTime);
+    const newDuration = selectedService.duration || 30; // Default to 30 if no duration
+    const newEndTimeMinutes = newStartTimeMinutes + newDuration;
+
+    const professionalAppointments = recurringAppointments.filter(app => app.professional_id === professionalId);
+
+    for (const existingApp of professionalAppointments) {
+        const existingRule = RRule.fromString(existingApp.recurrence_rule);
+        const existingDays = existingRule.options.byweekday || [];
+
+        const overlappingDays = selectedDays.filter(day => existingDays.includes(day));
+
+        if (overlappingDays.length > 0) {
+            const existingService = services.find(s => s.id === existingApp.service_id);
+            const existingDuration = existingService?.duration || 30;
+            const existingStartTimeMinutes = timeToMinutes(existingApp.start_time);
+            const existingEndTimeMinutes = existingStartTimeMinutes + existingDuration;
+
+            // Check for time collision: (StartA < EndB) and (EndA > StartB)
+            if (newStartTimeMinutes < existingEndTimeMinutes && newEndTimeMinutes > existingStartTimeMinutes) {
+                const dayStr = overlappingDays.map(d => daysOfWeek.find(day => day.id.weekday === d)?.label).join(', ');
+                toast({
+                    variant: "destructive",
+                    title: "Conflicto de Horario",
+                    description: `El turno se solapa con otro para ${existingApp.client_name} el día ${dayStr} a las ${existingApp.start_time}.`
+                });
+                return; // Stop the submission
+            }
+        }
+    }
+    
+    // --- End Validation Logic ---
+
+
+    setIsSubmitting(true);
     
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
@@ -138,9 +189,9 @@ export default function TurnosFijosPage() {
 
     const newAppointmentData = {
       client_name: formData.get('clientName') as string,
-      professional_id: formData.get('professionalId') as string,
-      service_id: formData.get('serviceId') as string,
-      start_time: formData.get('startTime') as string,
+      professional_id: professionalId,
+      service_id: serviceId,
+      start_time: startTime,
       recurrence_rule: rrule.toString(),
       start_date: startDate.toISOString().split('T')[0],
       establishment_id: establishmentId,
@@ -391,3 +442,4 @@ export default function TurnosFijosPage() {
   )
 }
 
+    
