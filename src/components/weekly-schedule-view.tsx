@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { RRule } from "rrule"
 import type { RecurringAppointment, Service } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { ArrowLeft, ArrowRight, Trash2, Clock } from "lucide-react"
+import { ArrowLeft, ArrowRight, Trash2, Clock, Repeat } from "lucide-react"
 import { Button } from "./ui/button"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { Card, CardContent, CardFooter } from "./ui/card"
@@ -122,7 +122,10 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
                 <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
             </CardContent>
             <CardFooter className="p-1 border-t bg-background/50 flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(app.duration)}</span>
+                <div className="flex items-center gap-2">
+                    <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(app.duration)}</span>
+                    <Repeat className="h-3 w-3" />
+                </div>
                 <Button
                     variant="ghost"
                     size="icon"
