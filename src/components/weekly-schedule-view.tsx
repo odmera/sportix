@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import { ArrowLeft, ArrowRight, Trash2, Clock, Repeat } from "lucide-react"
 import { Button } from "./ui/button"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { Card, CardContent, CardHeader, CardFooter, CardTitle } from "./ui/card"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card"
 
 interface WeeklyScheduleViewProps {
     appointments: RecurringAppointment[];
@@ -39,11 +39,13 @@ const timeToMinutes = (time: string): number => {
 };
 
 const formatDuration = (minutes?: number) => {
-    if (!minutes) return ''
+    if (minutes === undefined || minutes === null) return ''
+    if (minutes === 0) return ''
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     return `${h > 0 ? `${h}h ` : ''}${m > 0 ? `${m}min` : ''}`.trim();
 };
+
 
 interface PositionedAppointment extends RecurringAppointment {
     serviceName: string;
@@ -117,9 +119,9 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
-        <Card className="flex flex-col justify-between h-full bg-secondary/30 border-l-4 border-primary shadow-sm overflow-hidden">
-            <CardHeader className="flex flex-row items-start justify-between p-2">
-                <CardTitle className="text-xs font-bold truncate text-primary">{app.client_name}</CardTitle>
+         <Card className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between p-2">
+                <CardTitle className="text-sm font-bold truncate text-primary">{app.client_name}</CardTitle>
                 <Button
                     variant="ghost"
                     size="icon"
@@ -133,8 +135,11 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
             <CardContent className="p-2 pt-0 flex-grow">
                 <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
             </CardContent>
-            <CardFooter className="p-2 border-t flex items-center justify-end text-xs text-muted-foreground gap-2">
-                <span className="flex items-center gap-1"><Clock className="h-3 w-3"/>{formatDuration(app.duration)}</span>
+            <CardFooter className="p-2 border-t flex items-center justify-between text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                    <Clock className="h-3 w-3"/>
+                    {formatDuration(app.duration)}
+                </span>
                 <Repeat className="h-3 w-3" />
             </CardFooter>
         </Card>
