@@ -5,10 +5,9 @@ import { useMemo, useState } from "react"
 import { RRule } from "rrule"
 import type { RecurringAppointment, Service } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react"
 import { Button } from "./ui/button"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface WeeklyScheduleViewProps {
     appointments: RecurringAppointment[];
@@ -100,17 +99,28 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
         
         return result;
     }, [appointments, services, professionalId]);
+    
+    const handlePrevDay = () => {
+        setSelectedDayIndex(prev => (prev - 1 + daysOfWeekMap.length) % daysOfWeekMap.length);
+    }
+    const handleNextDay = () => {
+        setSelectedDayIndex(prev => (prev + 1) % daysOfWeekMap.length);
+    }
 
     const MobileView = () => {
         const dailyAppointments = positionedAppointments.filter(app => app.dayIndex === selectedDayIndex);
         
         return (
-            <Tabs defaultValue={daysOfWeekMap[0].short} onValueChange={(val) => setSelectedDayIndex(daysOfWeekMap.findIndex(d => d.short === val))} className="w-full">
-                <TabsList className="grid w-full grid-cols-7 h-auto">
-                    {daysOfWeekMap.map((day) => (
-                        <TabsTrigger key={day.short} value={day.short} className="text-xs p-2">{day.short}</TabsTrigger>
-                    ))}
-                </TabsList>
+            <div className="w-full">
+                <div className="flex items-center justify-between p-2 mb-2 border-b">
+                    <Button variant="ghost" size="icon" onClick={handlePrevDay}>
+                        <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                    <h3 className="font-semibold text-lg">{daysOfWeekMap[selectedDayIndex].name}</h3>
+                    <Button variant="ghost" size="icon" onClick={handleNextDay}>
+                        <ArrowRight className="h-5 w-5" />
+                    </Button>
+                </div>
                 <div 
                     className="grid relative mt-4"
                     style={{
@@ -166,7 +176,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
                         </div>
                     ))}
                 </div>
-            </Tabs>
+            </div>
         )
     };
     
@@ -248,4 +258,3 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
 
     return isMobile ? <MobileView /> : <DesktopView />;
 }
-
