@@ -21,13 +21,13 @@ const END_HOUR = 21;
 const SLOT_DURATION = 15; // in minutes
 
 const daysOfWeekMap = [
-    { rrule: RRule.MO, name: 'Lunes', short: 'Lun' },
-    { rrule: RRule.TU, name: 'Martes', short: 'Mar' },
-    { rrule: RRule.WE, name: 'Miércoles', short: 'Mié' },
-    { rrule: RRule.TH, name: 'Jueves', short: 'Jue' },
-    { rrule: RRule.FR, name: 'Viernes', short: 'Vie' },
-    { rrule: RRule.SA, name: 'Sábado', short: 'Sáb' },
     { rrule: RRule.SU, name: 'Domingo', short: 'Dom' },
+    { rrule: RRule.SA, name: 'Sábado', short: 'Sáb' },
+    { rrule: RRule.FR, name: 'Viernes', short: 'Vie' },
+    { rrule: RRule.TH, name: 'Jueves', short: 'Jue' },
+    { rrule: RRule.WE, name: 'Miércoles', short: 'Mié' },
+    { rrule: RRule.TU, name: 'Martes', short: 'Mar' },
+    { rrule: RRule.MO, name: 'Lunes', short: 'Lun' },
 ];
 
 const timeToMinutes = (time: string): number => {
@@ -46,7 +46,7 @@ interface PositionedAppointment extends RecurringAppointment {
 
 export function WeeklyScheduleView({ appointments, services, professionalId, onDelete }: WeeklyScheduleViewProps) {
     const isMobile = useIsMobile();
-    const [selectedDayIndex, setSelectedDayIndex] = useState(0); // 0 for Monday
+    const [selectedDayIndex, setSelectedDayIndex] = useState(0); // 0 for Sunday
 
     const timeSlots = useMemo(() => {
         const slots = [];
