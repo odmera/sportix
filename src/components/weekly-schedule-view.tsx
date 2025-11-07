@@ -1,12 +1,14 @@
 
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { RRule } from "rrule"
 import type { RecurringAppointment, Service } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Trash2 } from "lucide-react"
 import { Button } from "./ui/button"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface WeeklyScheduleViewProps {
     appointments: RecurringAppointment[];
@@ -44,7 +46,9 @@ interface PositionedAppointment extends RecurringAppointment {
 }
 
 export function WeeklyScheduleView({ appointments, services, professionalId, onDelete }: WeeklyScheduleViewProps) {
-    
+    const isMobile = useIsMobile();
+    const [selectedDayIndex, setSelectedDayIndex] = useState(0); // 0 for Monday
+
     const timeSlots = useMemo(() => {
         const slots = [];
         for (let hour = START_HOUR; hour < END_HOUR; hour++) {
@@ -68,7 +72,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
             const appStartMinutes = timeToMinutes(app.start_time);
             const appDuration = service.duration || SLOT_DURATION;
             
-            const gridStart = Math.floor((appStartMinutes - START_HOUR * 60) / SLOT_DURATION) + 2; // +2 because grid starts at row 2
+            const gridStart = Math.floor((appStartMinutes - START_HOUR * 60) / SLOT_DURATION) + 2;
             const gridSpan = Math.ceil(appDuration / SLOT_DURATION);
 
             try {
@@ -84,7 +88,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
                                 duration: appDuration,
                                 start: gridStart,
                                 span: gridSpan,
-                                dayIndex: dayIndex + 2, // +2 because grid starts at col 2
+                                dayIndex: dayIndex,
                            });
                         }
                     });
@@ -97,8 +101,77 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
         return result;
     }, [appointments, services, professionalId]);
 
-    return (
-        <div className="overflow-x-auto">
+    const MobileView = () => {
+        const dailyAppointments = positionedAppointments.filter(app => app.dayIndex === selectedDayIndex);
+        
+        return (
+            <Tabs defaultValue={daysOfWeekMap[0].short} onValueChange={(val) => setSelectedDayIndex(daysOfWeekMap.findIndex(d => d.short === val))} className="w-full">
+                <TabsList className="grid w-full grid-cols-7 h-auto">
+                    {daysOfWeekMap.map((day) => (
+                        <TabsTrigger key={day.short} value={day.short} className="text-xs p-2">{day.short}</TabsTrigger>
+                    ))}
+                </TabsList>
+                <div 
+                    className="grid relative mt-4"
+                    style={{
+                        gridTemplateColumns: `4rem 1fr`,
+                        gridTemplateRows: `repeat(${timeSlots.length}, 1.5rem)`,
+                    }}
+                >
+                    {/* Time Slots */}
+                    {timeSlots.map((time, index) => (
+                        index % (60 / SLOT_DURATION) === 0 && (
+                            <div
+                                key={time}
+                                className="pr-2 -mt-2 text-right text-muted-foreground font-semibold"
+                                style={{ gridColumn: 1, gridRow: index + 1, gridRowSpan: 60 / SLOT_DURATION }}
+                            >
+                                {time}
+                            </div>
+                        )
+                    ))}
+                    {/* Grid Lines */}
+                    {timeSlots.map((_, rowIndex) => (
+                        <div
+                            key={rowIndex}
+                            className="border-b border-r border-dashed border-gray-200 dark:border-gray-700/50"
+                            style={{ gridColumn: 2, gridRow: rowIndex + 1 }}
+                        />
+                    ))}
+                     {/* Appointments */}
+                    {dailyAppointments.map((app) => (
+                        <div
+                            key={`${app.id}-${app.dayIndex}`}
+                            className={cn(
+                                "group relative flex flex-col rounded-lg border-l-4 p-2 overflow-hidden m-px",
+                                "bg-green-100/80 text-green-900 border-green-600 dark:bg-green-900/40 dark:text-green-100 dark:border-green-700"
+                            )}
+                            style={{
+                                gridColumn: 2,
+                                gridRow: `${app.start} / span ${app.span}`,
+                            }}
+                        >
+                            <p className="font-bold text-xs truncate">{app.client_name}</p>
+                            <p className="text-xs opacity-80 truncate">{app.serviceName}</p>
+
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="absolute top-0 right-0 h-full w-8 rounded-none text-destructive/60 hover:text-destructive hover:bg-destructive/10"
+                                onClick={() => onDelete(app.id)}
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Eliminar</span>
+                            </Button>
+                        </div>
+                    ))}
+                </div>
+            </Tabs>
+        )
+    };
+    
+    const DesktopView = () => (
+         <div className="overflow-x-auto">
             <div 
                 className="grid text-xs text-center min-w-[900px]"
                 style={{
@@ -151,7 +224,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
                             "bg-green-100/80 text-green-900 border-green-600 dark:bg-green-900/40 dark:text-green-100 dark:border-green-700"
                         )}
                         style={{
-                            gridColumn: app.dayIndex,
+                            gridColumn: app.dayIndex + 2,
                             gridRow: `${app.start} / span ${app.span}`,
                         }}
                     >
@@ -172,4 +245,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
             </div>
         </div>
     );
+
+    return isMobile ? <MobileView /> : <DesktopView />;
 }
+
