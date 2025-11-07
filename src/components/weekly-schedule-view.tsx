@@ -20,13 +20,13 @@ const END_HOUR = 21;
 const SLOT_DURATION = 15; // in minutes
 
 const daysOfWeekMap = [
-    { rrule: RRule.MO, name: 'Lunes' },
-    { rrule: RRule.TU, name: 'Martes' },
-    { rrule: RRule.WE, name: 'Miércoles' },
-    { rrule: RRule.TH, name: 'Jueves' },
-    { rrule: RRule.FR, name: 'Viernes' },
-    { rrule: RRule.SA, name: 'Sábado' },
-    { rrule: RRule.SU, name: 'Domingo' },
+    { rrule: RRule.MO, name: 'Lunes', short: 'Lun' },
+    { rrule: RRule.TU, name: 'Martes', short: 'Mar' },
+    { rrule: RRule.WE, name: 'Miércoles', short: 'Mié' },
+    { rrule: RRule.TH, name: 'Jueves', short: 'Jue' },
+    { rrule: RRule.FR, name: 'Viernes', short: 'Vie' },
+    { rrule: RRule.SA, name: 'Sábado', short: 'Sáb' },
+    { rrule: RRule.SU, name: 'Domingo', short: 'Dom' },
 ];
 
 const timeToMinutes = (time: string): number => {
@@ -58,7 +58,7 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     const positionedAppointments = useMemo(() => {
         if (!professionalId) return [];
 
-        const professionalAppointments = appointments.filter(app => app.professional_id === professionalId);
+        const professionalAppointments = appointments.filter(app => app.professional_id === professionalId && app.enabled);
         const result: PositionedAppointment[] = [];
 
         professionalAppointments.forEach(app => {
@@ -98,73 +98,78 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
     }, [appointments, services, professionalId]);
 
     return (
-        <div 
-            className="grid text-xs text-center"
-            style={{
-                gridTemplateColumns: `4rem repeat(${daysOfWeekMap.length}, 1fr)`,
-                gridTemplateRows: `2rem repeat(${timeSlots.length}, 1.5rem)`,
-                minHeight: '100%',
-            }}
-        >
-            {/* Header Días */}
-            {daysOfWeekMap.map((day, index) => (
-                <div
-                    key={day.name}
-                    className="sticky top-0 bg-background z-10 font-semibold border-b border-r p-2"
-                    style={{ gridColumn: index + 2, gridRow: 1 }}
-                >
-                    {day.name}
-                </div>
-            ))}
-            
-            {/* Header Horas */}
-            {timeSlots.map((time, index) => (
-                index % (60 / SLOT_DURATION) === 0 && (
+        <div className="overflow-x-auto">
+            <div 
+                className="grid text-xs text-center min-w-[900px]"
+                style={{
+                    gridTemplateColumns: `4rem repeat(${daysOfWeekMap.length}, 1fr)`,
+                    gridTemplateRows: `2rem repeat(${timeSlots.length}, 1.5rem)`,
+                }}
+            >
+                {/* Header Días */}
+                {daysOfWeekMap.map((day, index) => (
                     <div
-                        key={time}
-                        className="sticky left-0 bg-background z-10 pr-2 -mt-2 text-right text-muted-foreground font-semibold"
-                        style={{ gridColumn: 1, gridRow: index + 2, gridRowSpan: 60 / SLOT_DURATION }}
+                        key={day.name}
+                        className="sticky top-0 bg-background z-10 font-semibold border-b border-r p-2"
+                        style={{ gridColumn: index + 2, gridRow: 1 }}
                     >
-                        {time}
+                        <span className="hidden md:inline">{day.name}</span>
+                        <span className="md:hidden">{day.short}</span>
                     </div>
-                )
-            ))}
+                ))}
+                
+                {/* Header Horas */}
+                {timeSlots.map((time, index) => (
+                    index % (60 / SLOT_DURATION) === 0 && (
+                        <div
+                            key={time}
+                            className="sticky left-0 bg-background z-10 pr-2 -mt-2 text-right text-muted-foreground font-semibold"
+                            style={{ gridColumn: 1, gridRow: index + 2, gridRowSpan: 60 / SLOT_DURATION }}
+                        >
+                            {time}
+                        </div>
+                    )
+                ))}
 
-            {/* Grid Lines */}
-            {timeSlots.map((_, rowIndex) => 
-                daysOfWeekMap.map((_, colIndex) => (
+                {/* Grid Lines */}
+                {timeSlots.map((_, rowIndex) => 
+                    daysOfWeekMap.map((_, colIndex) => (
+                        <div
+                            key={`${rowIndex}-${colIndex}`}
+                            className="border-b border-r border-dashed border-gray-200 dark:border-gray-700/50"
+                            style={{ gridColumn: colIndex + 2, gridRow: rowIndex + 2 }}
+                        />
+                    ))
+                )}
+
+                {/* Appointments */}
+                {positionedAppointments.map((app) => (
                     <div
-                        key={`${rowIndex}-${colIndex}`}
-                        className="border-b border-r border-dashed border-gray-200 dark:border-gray-700/50"
-                        style={{ gridColumn: colIndex + 2, gridRow: rowIndex + 2 }}
-                    />
-                ))
-            )}
-
-            {/* Appointments */}
-            {positionedAppointments.map((app) => (
-                <div
-                    key={`${app.id}-${app.dayIndex}`}
-                    className="group relative flex flex-col rounded-lg bg-primary/20 text-primary-foreground border-l-4 border-primary p-2 overflow-hidden m-px"
-                    style={{
-                        gridColumn: app.dayIndex,
-                        gridRow: `${app.start} / span ${app.span}`,
-                    }}
-                >
-                    <p className="font-bold text-xs truncate">{app.client_name}</p>
-                    <p className="text-xs opacity-80 truncate">{app.serviceName}</p>
-
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="absolute top-0 right-0 h-6 w-6 text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={() => onDelete(app.id)}
+                        key={`${app.id}-${app.dayIndex}`}
+                        className={cn(
+                            "group relative flex flex-col rounded-lg border-l-4 p-2 overflow-hidden m-px",
+                            "bg-green-100/80 text-green-900 border-green-600 dark:bg-green-900/40 dark:text-green-100 dark:border-green-700"
+                        )}
+                        style={{
+                            gridColumn: app.dayIndex,
+                            gridRow: `${app.start} / span ${app.span}`,
+                        }}
                     >
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Eliminar</span>
-                    </Button>
-                </div>
-            ))}
+                        <p className="font-bold text-xs truncate">{app.client_name}</p>
+                        <p className="text-xs opacity-80 truncate">{app.serviceName}</p>
+
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="absolute top-0 right-0 h-full w-8 rounded-none text-destructive/60 hover:text-destructive hover:bg-destructive/10"
+                            onClick={() => onDelete(app.id)}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Eliminar</span>
+                        </Button>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
