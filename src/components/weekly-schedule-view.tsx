@@ -119,27 +119,27 @@ export function WeeklyScheduleView({ appointments, services, professionalId, onD
 
     const AppointmentCard = ({ app }: { app: PositionedAppointment }) => (
         <div className="flex flex-col justify-between h-full bg-secondary/50 border-l-4 border-primary shadow-sm overflow-hidden p-2 rounded-lg">
-            <div>
-                <p className="text-sm font-bold truncate text-primary">{app.client_name}</p>
-                <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
+            <div className="flex justify-between items-start">
+                <div className="flex-1 overflow-hidden">
+                    <p className="text-sm font-bold truncate text-primary">{app.client_name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{app.serviceName}</p>
+                </div>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 shrink-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => onDelete(app.id)}
+                >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Eliminar</span>
+                </Button>
             </div>
              <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
                 <span className="flex items-center gap-1">
                     <Clock className="h-3 w-3"/>
                     {formatDuration(app.duration)}
                 </span>
-                 <div className="flex items-center gap-1">
-                    <Repeat className="h-3 w-3" />
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 shrink-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => onDelete(app.id)}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Eliminar</span>
-                    </Button>
-                 </div>
+                <Repeat className="h-3 w-3" />
             </div>
         </div>
     );
