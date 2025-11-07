@@ -104,7 +104,7 @@ export default function TurnosFijosPage() {
           .from('recurring_appointments')
           .select('*')
           .eq('establishment_id', establishmentId)
-          .eq('enabled', true);
+          .eq('enabled', true); // Fetch only enabled appointments
         if (recurringError) toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los turnos fijos.' });
         else setRecurringAppointments(recurringData as RecurringAppointment[]);
 
@@ -140,7 +140,8 @@ export default function TurnosFijosPage() {
     const newDuration = selectedService.duration || 30;
     const newEndTimeMinutes = newStartTimeMinutes + newDuration;
 
-    const professionalAppointments = recurringAppointments.filter(app => app.professional_id === professionalId);
+    // Filter for active appointments of the selected professional
+    const professionalAppointments = recurringAppointments.filter(app => app.professional_id === professionalId && app.enabled);
 
     for (const existingApp of professionalAppointments) {
         try {
@@ -158,6 +159,7 @@ export default function TurnosFijosPage() {
                 const existingStartTimeMinutes = timeToMinutes(existingApp.start_time);
                 const existingEndTimeMinutes = existingStartTimeMinutes + existingDuration;
 
+                // Collision condition: (startA < endB) and (endA > startB)
                 if (newStartTimeMinutes < existingEndTimeMinutes && newEndTimeMinutes > existingStartTimeMinutes) {
                     const dayStr = overlappingDays.map(d => daysOfWeek.find(day => day.id.weekday === d)?.label).join(', ');
                     toast({
@@ -165,7 +167,7 @@ export default function TurnosFijosPage() {
                         title: "Conflicto de Horario",
                         description: `El turno se solapa con otro para ${existingApp.client_name} el día ${dayStr} a las ${existingApp.start_time}.`
                     });
-                    return;
+                    return; // Stop execution if conflict is found
                 }
             }
         } catch (e) {
@@ -222,16 +224,17 @@ export default function TurnosFijosPage() {
   };
   
   const handleDelete = async (id: string) => {
+    // Optimistically update the UI by removing the appointment from the list
     const originalAppointments = [...recurringAppointments];
     setRecurringAppointments(prev => prev.filter(app => app.id !== id));
 
     const { error } = await supabase
         .from('recurring_appointments')
-        .update({ enabled: false })
+        .update({ enabled: false }) // Soft delete
         .eq('id', id);
 
     if (error) {
-        setRecurringAppointments(originalAppointments);
+        setRecurringAppointments(originalAppointments); // Revert on error
         toast({ variant: "destructive", title: "Error al eliminar", description: error.message });
     } else {
         toast({ title: "Turno Fijo Eliminado", description: "La cita recurrente ha sido eliminada." });
