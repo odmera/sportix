@@ -12,7 +12,15 @@ export interface Appointment {
   notes?: string;
   status: 'confirmada' | 'atendida' | 'cancelada' | 'no_asistio';
   price: number;
+  
+  // Nuevos campos para manejar anulaciones de turnos fijos
+  overrides_recurring_appointment_id?: string | null;
+  is_cancellation?: boolean;
 
+  // Campo opcional para el frontend
+  is_recurring?: boolean;
+  recurring_appointment_id?: string; // Para saber qué regla generó esta cita virtual
+  
   // Optional fields for display, can be derived
   service?: string; // service name
   professional_name?: string; // professional name

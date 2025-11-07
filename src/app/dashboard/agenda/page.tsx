@@ -2,6 +2,7 @@
 "use client"
 
 import { useState, useMemo, DragEvent, useEffect } from 'react'
+import { RRule } from 'rrule'
 import {
   Card,
   CardContent,
@@ -37,12 +38,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical, StickyNote } from 'lucide-react'
+import { User, ArrowLeft, ArrowRight, PlusCircle, Trash2, Banknote, Clock, UserX, MoreVertical, StickyNote, Repeat } from 'lucide-react'
 import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, setMinutes, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import { PaymentDialog } from '@/components/payment-dialog'
-import type { Appointment, Service, TeamMember } from '@/lib/types'
+import type { Appointment, Service, TeamMember, RecurringAppointment } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useUserSession } from '@/contexts/user-role-context'
@@ -103,6 +104,7 @@ export default function AgendaPage() {
   const [appointmentToPay, setAppointmentToPay] = useState<Appointment | null>(null);
   
   const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [recurringAppointments, setRecurringAppointments] = useState<RecurringAppointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [professionals, setProfessionals] = useState<TeamMember[]>([]);
 
@@ -148,6 +150,17 @@ export default function AgendaPage() {
        } else {
          setServices(servicesData as Service[]);
        }
+
+        const { data: recurringData, error: recurringError } = await supabase
+            .from('recurring_appointments')
+            .select('*')
+            .eq('establishment_id', establishmentId)
+            .eq('enabled', true);
+        if (recurringError) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los turnos fijos.' });
+        } else {
+            setRecurringAppointments(recurringData as RecurringAppointment[]);
+        }
     };
 
     if (establishmentId) {
@@ -205,12 +218,67 @@ export default function AgendaPage() {
     
     const daySlots = generateDaySlots(DAY_START_TIME, DAY_END_TIME);
     
-    const filteredAppointments = appointments.filter(app => 
+    // 1. Get real appointments for the day
+    const realAppointments = appointments.filter(app => 
         app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate)
     );
-    
-    const sortedAppointments = [...filteredAppointments].sort((a, b) => timeToMinutes(format(parseISO(a.start_time), 'HH:mm')) - timeToMinutes(format(parseISO(b.start_time), 'HH:mm')));
 
+    // 2. Generate virtual recurring appointments for the selected day
+    const virtualAppointments: Appointment[] = [];
+    if (recurringAppointments.length > 0 && services.length > 0) {
+        recurringAppointments.forEach(recApp => {
+            if (recApp.professional_id !== selectedProfessionalId) return;
+
+            const service = services.find(s => s.id === recApp.service_id);
+            if (!service) return;
+
+            const rule = RRule.fromString(recApp.recurrence_rule);
+            const occurrences = rule.between(startOfDay(selectedDate), endOfDay(selectedDate));
+
+            if (occurrences.length > 0) {
+                const [h, m] = recApp.start_time.split(':').map(Number);
+                const startTime = setMinutes(setHours(startOfDay(selectedDate), h), m);
+
+                virtualAppointments.push({
+                    id: `rec-${recApp.id}`,
+                    recurring_appointment_id: recApp.id,
+                    start_time: startTime.toISOString(),
+                    duration: service.duration,
+                    client_name: recApp.client_name,
+                    service_id: recApp.service_id,
+                    professional_id: recApp.professional_id,
+                    establishment_id: recApp.establishment_id,
+                    created_by: recApp.created_by,
+                    status: 'confirmada',
+                    price: service.price,
+                    is_recurring: true,
+                    service: service.name,
+                    professional_name: professionals.find(p => p.id === recApp.professional_id)?.first_name || '',
+                });
+            }
+        });
+    }
+
+    // 3. Filter out virtual appointments that are overridden by real ones
+    const overrideIds = new Set(realAppointments
+        .map(app => app.overrides_recurring_appointment_id)
+        .filter(id => id != null)
+    );
+    
+    const finalVirtualAppointments = virtualAppointments.filter(
+        vApp => !overrideIds.has(vApp.recurring_appointment_id)
+    );
+
+    // 4. Combine real (non-cancellation) appointments with the final virtual appointments
+    const allAppointmentsForDay = [
+        ...finalVirtualAppointments,
+        ...realAppointments.filter(app => !app.is_cancellation)
+    ];
+
+    const sortedAppointments = [...allAppointmentsForDay].sort((a, b) => 
+        timeToMinutes(format(parseISO(a.start_time), 'HH:mm')) - timeToMinutes(format(parseISO(b.start_time), 'HH:mm'))
+    );
+    
     sortedAppointments.forEach(app => {
         const appTime = format(parseISO(app.start_time), 'HH:mm');
         const appStartMinutes = timeToMinutes(appTime);
@@ -236,7 +304,7 @@ export default function AgendaPage() {
     });
 
     return daySlots;
-  }, [appointments, selectedProfessionalId, selectedDate]);
+  }, [appointments, recurringAppointments, services, professionals, selectedProfessionalId, selectedDate]);
 
 
   const handlePrevDay = () => {
@@ -256,10 +324,11 @@ export default function AgendaPage() {
       const startMinutes = timeToMinutes(time);
       let nextAppointmentTime = timeToMinutes(DAY_END_TIME);
       
-      const professionalAppointments = appointments.filter(app => app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate));
-      const sortedAppointments = [...professionalAppointments].sort((a, b) => timeToMinutes(format(parseISO(a.start_time), 'HH:mm')) - timeToMinutes(format(parseISO(b.start_time), 'HH:mm')));
+      const allAppointmentsForDay = scheduleSlots
+        .filter(slot => slot.type === 'appointment' && slot.appointment)
+        .map(slot => slot.appointment!);
 
-      const nextApp = sortedAppointments.find(app => timeToMinutes(format(parseISO(app.start_time), 'HH:mm')) > startMinutes);
+      const nextApp = allAppointmentsForDay.find(app => timeToMinutes(format(parseISO(app.start_time), 'HH:mm')) > startMinutes);
 
       if (nextApp) {
         nextAppointmentTime = timeToMinutes(format(parseISO(nextApp.start_time), 'HH:mm'));
@@ -399,6 +468,32 @@ export default function AgendaPage() {
         toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario o establecimiento." });
         return;
     }
+    
+    let appointmentId = appointmentToPay.id;
+
+    // If it's a recurring (virtual) appointment, we need to create a real one first
+    if(appointmentToPay.is_recurring) {
+        const { data: newRealAppointment, error: createAppError } = await supabase
+            .from('appointments')
+            .insert({
+                ...appointmentToPay,
+                id: undefined, // let db generate new id
+                status: 'atendida', // set as attended
+                overrides_recurring_appointment_id: appointmentToPay.recurring_appointment_id,
+            })
+            .select()
+            .single();
+        
+        if (createAppError) {
+             toast({ variant: "destructive", title: "Error al procesar pago", description: "No se pudo registrar la cita real. " + createAppError.message });
+             setIsPaymentDialogOpen(false);
+             return;
+        }
+        appointmentId = newRealAppointment.id;
+        // Add the new real appointment to our local state so it appears immediately
+        setAppointments(prev => [...prev, newRealAppointment as Appointment]);
+    }
+
 
     const newSale = {
         establishment_id: establishmentId,
@@ -408,7 +503,7 @@ export default function AgendaPage() {
         duration: appointmentToPay.duration,
         created_by: user.id,
         payment_method: paymentMethod,
-        appointment_id: appointmentToPay.id,
+        appointment_id: appointmentId,
     };
 
     const { data: saleData, error: saleError } = await supabase
@@ -427,24 +522,27 @@ export default function AgendaPage() {
         return;
     }
 
-    const { error: appointmentError } = await supabase
-        .from('appointments')
-        .update({ status: 'atendida' })
-        .eq('id', appointmentToPay.id);
+    // If it was a normal appointment, update its status
+    if (!appointmentToPay.is_recurring) {
+        const { error: appointmentError } = await supabase
+            .from('appointments')
+            .update({ status: 'atendida' })
+            .eq('id', appointmentToPay.id);
 
-    if (appointmentError) {
-        toast({
-            variant: "destructive",
-            title: "Error al actualizar la cita",
-            description: `La venta se registró, pero no se pudo actualizar el estado de la cita. ID Venta: ${saleData.id}. Error: ${appointmentError.message}`,
-        });
-        setIsPaymentDialogOpen(false);
-        return;
+        if (appointmentError) {
+            toast({
+                variant: "destructive",
+                title: "Error al actualizar la cita",
+                description: `La venta se registró, pero no se pudo actualizar el estado de la cita. ID Venta: ${saleData.id}. Error: ${appointmentError.message}`,
+            });
+            setIsPaymentDialogOpen(false);
+            return;
+        }
+        setAppointments(prev => prev.map(app => 
+          app.id === appointmentToPay.id ? { ...app, status: 'atendida' } : app
+        ));
     }
 
-    setAppointments(prev => prev.map(app => 
-      app.id === appointmentToPay.id ? { ...app, status: 'atendida' } : app
-    ));
 
     toast({
         title: "Pago Procesado Exitosamente",
@@ -625,17 +723,18 @@ export default function AgendaPage() {
                       <div className="flex-1">
                         {slot.type === 'appointment' && slot.appointment ? (
                            <div 
-                             draggable={slot.appointment.status === 'confirmada'} 
-                             onDragStart={(e) => slot.appointment.status === 'confirmada' && handleDragStart(e, slot.appointment!.id)} 
+                             draggable={slot.appointment.status === 'confirmada' && !slot.appointment.is_recurring} 
+                             onDragStart={(e) => slot.appointment.status === 'confirmada' && !slot.appointment.is_recurring && handleDragStart(e, slot.appointment!.id)} 
                              onDragEnd={handleDragEnd}
                              className={cn(
                                "cursor-grab", 
                                draggedAppointmentId === slot.appointment.id && "opacity-50",
-                               slot.appointment.status !== 'confirmada' && "cursor-not-allowed"
+                               (slot.appointment.status !== 'confirmada' || slot.appointment.is_recurring) && "cursor-not-allowed"
                               )}
                            >
                             <Card className={cn(
                                 "bg-secondary/50 -mt-1",
+                                slot.appointment.is_recurring && "border-dashed border-primary",
                                 slot.appointment.status === 'atendida' && "bg-green-100 dark:bg-green-900/30 border-green-500",
                                 (slot.appointment.status === 'cancelada' || slot.appointment.status === 'no_asistio') && "bg-gray-100 dark:bg-gray-800/30 border-gray-400 opacity-60"
                               )}>
@@ -662,6 +761,18 @@ export default function AgendaPage() {
                                           </PopoverContent>
                                         </Popover>
                                       )}
+                                       {slot.appointment.is_recurring && (
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger>
+                                                        <Repeat className="h-4 w-4 text-muted-foreground" />
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>Turno Fijo</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        )}
                                   </div>
                                   <p className="text-muted-foreground text-xs pl-6">{slot.appointment.service}</p>
                               </CardContent>
@@ -768,5 +879,3 @@ export default function AgendaPage() {
     </>
   )
 }
-
-    
