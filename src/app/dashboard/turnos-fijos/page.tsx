@@ -65,7 +65,7 @@ export default function TurnosFijosPage() {
   const { establishmentId } = useUserSession()
 
   const [recurringAppointments, setRecurringAppointments] = useState<RecurringAppointment[]>([])
-  const [professionals, setProfessionals = useState<TeamMember[]>([])
+  const [professionals, setProfessionals] = useState<TeamMember[]>([])
   const [services, setServices] = useState<Service[]>([])
 
   const [selectedDays, setSelectedDays] = useState<number[]>([])
@@ -441,5 +441,3 @@ export default function TurnosFijosPage() {
     </div>
   )
 }
-
-    
