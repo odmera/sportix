@@ -259,7 +259,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   // --- Real-time Notification for Admins ---
   React.useEffect(() => {
-    // 1. Only run this effect for admin users who have an establishment ID
     if (userRole !== 'admin' || !establishmentId) {
       return;
     }
@@ -274,19 +273,32 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         console.error("Could not play sound", error);
       }
     };
-    
-    // 2. Define the handler for incoming realtime events
-    const handleNewVoucher = (payload: any) => {
-      console.log('New voucher request received:', payload.new);
+
+    const handleNewVoucher = async (payload: any) => {
+      const newVoucher = payload.new;
+      if (!newVoucher) return;
+
       playSound();
+
+      let requesterName = 'Un miembro del equipo';
+      if (newVoucher.professional_id) {
+          const { data: memberData, error } = await supabase
+              .from('team_members')
+              .select('first_name, last_name')
+              .eq('id', newVoucher.professional_id)
+              .single();
+          if (memberData) {
+              requesterName = `${memberData.first_name} ${memberData.last_name}`;
+          }
+      }
+
       toast({
-        title: "Nueva Solicitud de Vale",
-        description: `Un miembro del equipo ha solicitado un nuevo vale.`,
-        duration: 10000 // Keep toast visible for longer
+          title: "Nueva Solicitud de Vale",
+          description: `${requesterName} ha solicitado un nuevo vale.`,
+          duration: 3600000, // 1 hour
       });
     };
-
-    // 3. Subscribe to the 'vouchers' table
+    
     const channel = supabase.channel(`vouchers:establishment:${establishmentId}`)
       .on(
         'postgres_changes',
@@ -294,10 +306,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           event: 'INSERT', 
           schema: 'public', 
           table: 'vouchers',
-          filter: `establishment_id=eq.${establishmentId}` // Filter by establishment on the server
+          filter: `establishment_id=eq.${establishmentId}`
         },
         (payload) => {
-           // Double-check the status client-side before notifying
            if (payload.new && payload.new.status === 'pending') {
              handleNewVoucher(payload);
            }
@@ -312,7 +323,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         }
       });
     
-    // 4. Cleanup function to remove the subscription
     return () => {
       console.log('Cleaning up realtime voucher channel.');
       supabase.removeChannel(channel);
