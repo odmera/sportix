@@ -82,7 +82,7 @@ const menuGroups = [
   },
   {
     title: 'Finanzas',
-    items: ['/dashboard/reportes', '/dashboard/comisiones', '/dashboard/solicitar-vale', '/dashboard/gestionar-vales'],
+    items: ['/dashboard/reportes', '/dashboard/comisiones', '/dashboard/gastos', '/dashboard/solicitar-vale', '/dashboard/gestionar-vales'],
   },
   {
     title: 'Administración',

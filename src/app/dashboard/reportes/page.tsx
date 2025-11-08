@@ -5,7 +5,7 @@ import { useState } from "react"
 import { DateRange } from "react-day-picker"
 import { addDays, format, subDays } from "date-fns"
 import { es } from "date-fns/locale"
-import { Calendar as CalendarIcon, DollarSign, Users, Scissors, TrendingUp } from "lucide-react"
+import { Calendar as CalendarIcon, DollarSign, Users, Scissors, TrendingUp, Wallet, ArrowDown, ArrowUp, Activity } from "lucide-react"
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts"
 
 import { Button } from "@/components/ui/button"
@@ -58,6 +58,10 @@ const servicesData = [
     { id: '4', name: 'Tinte de Cabello', count: 30, sales: 1200000 },
 ]
 
+const totalIncome = 1850000;
+const totalExpenses = 450000;
+const netProfit = totalIncome - totalExpenses;
+
 export default function ReportesPage() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: subDays(new Date(), 6),
@@ -70,7 +74,7 @@ export default function ReportesPage() {
   return (
     <div className="flex-1 space-y-4">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-        <h2 className="text-3xl font-bold tracking-tight font-headline">Reportes</h2>
+        <h2 className="text-3xl font-bold tracking-tight font-headline">Reportes del Negocio</h2>
         <div className="flex flex-col md:flex-row items-center gap-4">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full md:w-auto">
               <TabsList className="grid w-full grid-cols-2">
@@ -141,16 +145,30 @@ export default function ReportesPage() {
             <CardTitle className="text-sm font-medium">
               Ingresos Totales
             </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <ArrowUp className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$1,850,000</div>
+            <div className="text-2xl font-bold text-green-600">${formatNumber(totalIncome)}</div>
             <p className="text-xs text-muted-foreground">
               +20.1% desde el mes pasado
             </p>
           </CardContent>
         </Card>
         <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">
+              Total Egresos
+            </CardTitle>
+            <ArrowDown className="h-4 w-4 text-red-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">${formatNumber(totalExpenses)}</div>
+             <p className="text-xs text-muted-foreground">
+              -5.2% desde el mes pasado
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="md:col-span-2 lg:col-span-1">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Servicios Realizados</CardTitle>
             <Scissors className="h-4 w-4 text-muted-foreground" />
@@ -162,27 +180,17 @@ export default function ReportesPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+         <Card className="md:col-span-2 lg:col-span-1 bg-primary text-primary-foreground">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Venta Promedio</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">
+              Utilidad Neta
+            </CardTitle>
+            <Activity className="h-4 w-4 text-primary-foreground/80" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$3,936</div>
-            <p className="text-xs text-muted-foreground">
-              +19% desde el mes pasado
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Nuevos Clientes</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">+52</div>
-            <p className="text-xs text-muted-foreground">
-              +30 desde el mes pasado
+            <div className="text-3xl font-bold">${formatNumber(netProfit)}</div>
+             <p className="text-xs text-primary-foreground/80">
+              Ingresos menos Egresos
             </p>
           </CardContent>
         </Card>
@@ -241,7 +249,7 @@ export default function ReportesPage() {
                         <TableCell>
                         <div className="flex items-center gap-2">
                             <Avatar className="hidden h-9 w-9 sm:flex">
-                            <AvatarImage src={prof.avatar} alt="Avatar" />
+                            <AvatarImage src={prof.avatar} alt="Avatar" data-ai-hint="person portrait"/>
                             <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
                             </Avatar>
                             <div className="font-medium">{prof.name}</div>
