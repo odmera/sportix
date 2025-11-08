@@ -32,6 +32,7 @@ import {
 import { cn, formatNumber } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Calendar } from "@/components/ui/calendar"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 // Datos de ejemplo
 const salesByDay = [
@@ -58,52 +59,80 @@ const servicesData = [
 ]
 
 export default function ReportesPage() {
-  const [date, setDate] = useState<DateRange | undefined>({
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: subDays(new Date(), 6),
     to: new Date(),
   })
+  const [singleDate, setSingleDate] = useState<Date | undefined>(new Date());
+  const [activeTab, setActiveTab] = useState("day");
+
 
   return (
     <div className="flex-1 space-y-4">
-      <div className="flex items-center justify-between space-y-2">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
         <h2 className="text-3xl font-bold tracking-tight font-headline">Reportes</h2>
-        <div className="flex items-center space-x-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                id="date"
-                variant={"outline"}
-                className={cn(
-                  "w-[300px] justify-start text-left font-normal",
-                  !date && "text-muted-foreground"
-                )}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {date?.from ? (
-                  date.to ? (
-                    <>
-                      {format(date.from, "LLL dd, y", {locale: es})} -{" "}
-                      {format(date.to, "LLL dd, y", {locale: es})}
-                    </>
-                  ) : (
-                    format(date.from, "LLL dd, y", {locale: es})
-                  )
-                ) : (
-                  <span>Elige un rango de fechas</span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
-              <Calendar
-                mode="range"
-                defaultMonth={date?.from}
-                selected={date}
-                onSelect={setDate}
-                numberOfMonths={2}
-              />
-            </PopoverContent>
-          </Popover>
-           <Button>Generar Reporte</Button>
+        <div className="flex flex-col md:flex-row items-center gap-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full md:w-auto">
+              <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="day">Por Día</TabsTrigger>
+                  <TabsTrigger value="range">Por Rango</TabsTrigger>
+              </TabsList>
+          </Tabs>
+
+          {activeTab === 'day' ? (
+              <Popover>
+                  <PopoverTrigger asChild>
+                      <Button
+                          variant={"outline"}
+                          className="w-full md:w-[260px] justify-start text-left font-normal"
+                      >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {singleDate ? format(singleDate, "PPP", { locale: es }) : <span>Elige una fecha</span>}
+                      </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="end">
+                      <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} />
+                  </PopoverContent>
+              </Popover>
+          ) : (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="date"
+                    variant={"outline"}
+                    className={cn(
+                      "w-full md:w-[300px] justify-start text-left font-normal",
+                      !dateRange && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dateRange?.from ? (
+                      dateRange.to ? (
+                        <>
+                          {format(dateRange.from, "LLL dd, y", {locale: es})} -{" "}
+                          {format(dateRange.to, "LLL dd, y", {locale: es})}
+                        </>
+                      ) : (
+                        format(dateRange.from, "LLL dd, y", {locale: es})
+                      )
+                    ) : (
+                      <span>Elige un rango de fechas</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="end">
+                  <Calendar
+                    mode="range"
+                    defaultMonth={dateRange?.from}
+                    selected={dateRange}
+                    onSelect={setDateRange}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+          )}
+
+           <Button className="w-full md:w-auto">Generar Reporte</Button>
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
