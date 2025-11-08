@@ -644,7 +644,7 @@ export default function AgendaPage() {
     }
 
     const hasCollision = appointments
-      .filter(app => app.id !== appointmentId && app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate))
+      .filter(app => app.id !== appointmentId && app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate) && !app.is_cancellation)
       .some(app => {
         const existingStart = timeToMinutes(format(parseISO(app.start_time), 'HH:mm'));
         const existingEnd = existingStart + (app.duration || SLOT_DURATION);
