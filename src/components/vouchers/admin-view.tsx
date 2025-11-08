@@ -284,49 +284,44 @@ export function AdminView() {
   }
 
   return (
-    <>
-       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="font-headline">Crear Vale Directo</CardTitle>
-            <CardDescription>
-              Registra un vale sin solicitud previa. Se aprobará automáticamente.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form ref={formRef} onSubmit={handleCreateVoucher} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                <div className="space-y-2 lg:col-span-1">
-                  <Label>Miembro del equipo</Label>
-                  {professionals.length === 0 ? <Skeleton className="h-10 w-full" /> : (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <form ref={formRef} onSubmit={handleCreateVoucher} className="space-y-4 rounded-lg border bg-card text-card-foreground p-6 shadow-sm">
+            <h3 className="font-semibold text-lg">Crear Vale Directo</h3>
+            <p className="text-sm text-muted-foreground -mt-2">
+                Registra un vale sin solicitud previa. Se aprobará automáticamente.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <div className="space-y-2">
+                    <Label>Miembro del equipo</Label>
+                    {professionals.length === 0 ? <Skeleton className="h-10 w-full" /> : (
                     <Select name="professionalId" required disabled={isSubmitting}>
-                      <SelectTrigger>
+                        <SelectTrigger>
                         <SelectValue placeholder="Selecciona un miembro" />
-                      </SelectTrigger>
-                      <SelectContent>
+                        </SelectTrigger>
+                        <SelectContent>
                         {professionals.map(p => (
-                          <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
+                            <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
                         ))}
-                      </SelectContent>
+                        </SelectContent>
                     </Select>
-                  )}
+                    )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Monto ($)</Label>
-                  <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
+                    <Label htmlFor="amount">Monto ($)</Label>
+                    <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="reason">Motivo (Opcional)</Label>
-                  <Input name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
+                <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="reason">Motivo (Opcional)</Label>
+                    <Input name="reason" id="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
                 </div>
-                <Button type="submit" className="w-full lg:w-auto" disabled={isSubmitting || professionals.length === 0}>
-                  {isSubmitting ? "Creando..." : <><PlusCircle className="mr-2 h-4 w-4" /> Crear Vale</>}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-         <Card>
+            </div>
+             <Button type="submit" className="w-full sm:w-auto" disabled={isSubmitting || professionals.length === 0}>
+                {isSubmitting ? "Creando..." : <><PlusCircle className="mr-2 h-4 w-4" /> Crear Vale</>}
+            </Button>
+        </form>
+        
+        <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Vales Aprobados</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
@@ -340,7 +335,8 @@ export function AdminView() {
         </Card>
       </div>
 
-      <Card className="mt-6">
+
+      <Card>
           <CardHeader>
               <CardTitle className="font-headline">Vales del Período</CardTitle>
               <CardDescription>
@@ -486,6 +482,6 @@ export function AdminView() {
               </AlertDialogFooter>
           </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }
