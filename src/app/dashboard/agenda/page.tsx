@@ -3,7 +3,7 @@
 "use client"
 
 import { useState, useMemo, DragEvent, useEffect } from 'react'
-import { RRule, RRuleSet } from 'rrule'
+import { RRule, RRuleSet, RRule as RRuleClass } from 'rrule'
 import {
   Card,
   CardContent,
@@ -243,7 +243,7 @@ export default function AgendaPage() {
 
                 const rule = new RRule(ruleOptions);
                 rruleSet.rrule(rule);
-
+                
                 const occurrences = rruleSet.between(startOfDay(selectedDate), endOfDay(selectedDate), true);
                 
                 if (occurrences.length > 0) {
@@ -419,29 +419,62 @@ export default function AgendaPage() {
     if (!actionToConfirm) return;
     const { appointment, type } = actionToConfirm;
     
+    // --- HANDLING CANCELLATION ---
     if (type === 'cancel') {
-        const originalAppointments = [...appointments];
-        setAppointments(prev => prev.filter(app => app.id !== appointment.id));
+        // If it's a recurring (virtual) appointment, create a cancellation override
+        if (appointment.is_recurring) {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) {
+              toast({ variant: 'destructive', title: 'Error', description: 'No se pudo identificar al usuario.' });
+              setActionToConfirm(null);
+              return;
+            }
 
-        const { error } = await supabase
-            .from('appointments')
-            .delete()
-            .eq('id', appointment.id);
+            const cancellationData = {
+                establishment_id: appointment.establishment_id,
+                professional_id: appointment.professional_id,
+                service_id: appointment.service_id,
+                client_name: appointment.client_name,
+                start_time: appointment.start_time,
+                duration: appointment.duration,
+                price: appointment.price,
+                status: 'cancelada' as const,
+                created_by: user.id,
+                is_cancellation: true,
+                overrides_recurring_appointment_id: appointment.recurring_appointment_id
+            };
 
-        if (error) {
-            setAppointments(originalAppointments);
-            toast({
-                variant: "destructive",
-                title: "Error al cancelar la cita",
-                description: error.message,
-            });
-        } else {
-            toast({
-                title: "Cita Cancelada",
-                description: `La cita de ${appointment.client_name} ha sido eliminada.`,
-            });
+            const { data: createdCancellation, error } = await supabase
+                .from('appointments')
+                .insert(cancellationData)
+                .select()
+                .single();
+            
+            if (error) {
+                toast({ variant: "destructive", title: "Error al cancelar la cita", description: error.message });
+            } else {
+                toast({ title: "Cita Fija Cancelada", description: `La cita de ${appointment.client_name} para hoy ha sido cancelada.` });
+                setAppointments(prev => [...prev, createdCancellation as Appointment]); // Add cancellation to state to hide virtual app
+            }
+        } else { // It's a normal appointment, so delete it
+            const originalAppointments = [...appointments];
+            setAppointments(prev => prev.filter(app => app.id !== appointment.id));
+
+            const { error } = await supabase
+                .from('appointments')
+                .delete()
+                .eq('id', appointment.id);
+
+            if (error) {
+                setAppointments(originalAppointments);
+                toast({ variant: "destructive", title: "Error al cancelar la cita", description: error.message });
+            } else {
+                toast({ title: "Cita Cancelada", description: `La cita de ${appointment.client_name} ha sido eliminada.` });
+            }
         }
-    } else if (type === 'no-show') {
+    } 
+    // --- HANDLING NO-SHOW ---
+    else if (type === 'no-show') {
         const newStatus = 'no_asistio';
         const originalAppointments = [...appointments];
         setAppointments(prev => prev.map(app => app.id === appointment.id ? { ...app, status: newStatus } : app));
@@ -453,21 +486,15 @@ export default function AgendaPage() {
 
         if (error) {
             setAppointments(originalAppointments);
-            toast({
-                variant: "destructive",
-                title: "Error al marcar como 'No Asistió'",
-                description: error.message,
-            });
+            toast({ variant: "destructive", title: "Error al marcar como 'No Asistió'", description: error.message });
         } else {
-            toast({
-                title: "Cita Actualizada",
-                description: `La cita de ${appointment.client_name} ha sido marcada como 'No Asistió'.`,
-            });
+            toast({ title: "Cita Actualizada", description: `La cita de ${appointment.client_name} ha sido marcada como 'No Asistió'.` });
         }
     }
     
     setActionToConfirm(null);
   };
+
 
   const handleProcessPayment = (appointment: Appointment) => {
     setAppointmentToPay(appointment);
@@ -492,6 +519,8 @@ export default function AgendaPage() {
             .insert({
                 ...appointmentToPay,
                 id: undefined, // let db generate new id
+                recurring_appointment_id: undefined,
+                is_recurring: false,
                 status: 'atendida', // set as attended
                 overrides_recurring_appointment_id: appointmentToPay.recurring_appointment_id,
             })
@@ -657,7 +686,15 @@ export default function AgendaPage() {
   const getActionDialogDescription = () => {
     if (!actionToConfirm) return "";
     const { appointment, type } = actionToConfirm;
-    const actionText = type === 'cancel' ? "eliminará permanentemente la cita. El espacio quedará libre" : "marcará como 'no asistió' la cita";
+    
+    if (type === 'cancel') {
+        const actionText = appointment.is_recurring 
+            ? "cancelará la cita de hoy. La regla del turno fijo no se verá afectada" 
+            : "eliminará permanentemente la cita. El espacio quedará libre";
+        return `Esta acción ${actionText} para ${appointment.client_name}. Esta acción no se puede deshacer.`;
+    }
+
+    const actionText = "marcará como 'no asistió' la cita";
     return `Esta acción ${actionText} de ${appointment.client_name} para el servicio de ${appointment.service}. Esta acción no se puede deshacer.`;
   };
 
@@ -696,8 +733,8 @@ export default function AgendaPage() {
             <CardHeader>
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                 <div className="mb-4 sm:mb-0">
-                  <CardTitle className="font-headline">
-                    Agenda para {selectedDate ? format(selectedDate, "PPP", { locale: es }) : '...'}
+                  <CardTitle className="font-headline capitalize">
+                    Agenda para {selectedDate ? format(selectedDate, "eeee, d 'de' MMMM", { locale: es }) : '...'}
                   </CardTitle>
                   <CardDescription>
                     Revisa y gestiona las citas del día seleccionado.
@@ -820,10 +857,12 @@ export default function AgendaPage() {
                                           </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                          <DropdownMenuItem onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'no-show' })}>
-                                            <UserX className="mr-2 h-4 w-4" />
-                                            <span>Marcar No Asistió</span>
-                                          </DropdownMenuItem>
+                                          {!slot.appointment.is_recurring && (
+                                            <DropdownMenuItem onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'no-show' })}>
+                                              <UserX className="mr-2 h-4 w-4" />
+                                              <span>Marcar No Asistió</span>
+                                            </DropdownMenuItem>
+                                          )}
                                           <DropdownMenuItem className="text-destructive" onClick={() => setActionToConfirm({ appointment: slot.appointment!, type: 'cancel' })}>
                                             <Trash2 className="mr-2 h-4 w-4" />
                                             <span>Cancelar Cita</span>
@@ -893,5 +932,3 @@ export default function AgendaPage() {
     </>
   )
 }
-
-    
