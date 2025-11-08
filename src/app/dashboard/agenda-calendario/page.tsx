@@ -91,10 +91,10 @@ export default function Calendario2Page() {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                 <div className='mb-4 sm:mb-0'>
                   <CardTitle className="font-headline">
-                    Agenda para {selectedDate ? format(selectedDate, "PPP", { locale: es }) : '...'}
+                    Calendario Semanal
                   </CardTitle>
                   <CardDescription>
-                    Vista de calendario semanal por horas.
+                    Vista de las citas de la semana por horas.
                   </CardDescription>
                 </div>
                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">

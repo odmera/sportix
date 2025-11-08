@@ -352,9 +352,9 @@ export default function TurnosFijosPage() {
           <CardHeader>
              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
                 <div className="mb-4 sm:mb-0">
-                    <CardTitle className="font-headline">Horario Semanal Fijo</CardTitle>
+                    <CardTitle className="font-headline">Horario de Turnos Fijos</CardTitle>
                     <CardDescription>
-                    Vista de los turnos recurrentes para un profesional.
+                    Vista de las citas recurrentes para un profesional.
                     </CardDescription>
                 </div>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">

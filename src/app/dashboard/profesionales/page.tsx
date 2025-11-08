@@ -333,9 +333,9 @@ export default function EquipoPage() {
       <div className="md-col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Lista de Miembros del Equipo</CardTitle>
+            <CardTitle className="font-headline">Miembros del Equipo</CardTitle>
             <CardDescription>
-              Gestiona a todos los miembros de tu equipo.
+              Gestiona a todos los profesionales y empleados de tu negocio.
             </CardDescription>
           </CardHeader>
           <CardContent>
