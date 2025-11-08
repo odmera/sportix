@@ -11,7 +11,7 @@ export function ComingSoonOverlay({ className }: ComingSoonOverlayProps) {
   return (
     <div
       className={cn(
-        'absolute inset-0 z-20 flex items-center justify-center bg-background/70 backdrop-blur-sm rounded-lg',
+        'absolute inset-0 z-20 flex items-center justify-center bg-background/50 backdrop-blur-xs rounded-lg',
         className
       )}
     >
