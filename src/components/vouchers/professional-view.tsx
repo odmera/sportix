@@ -198,7 +198,12 @@ export function ProfessionalView() {
     <div className="grid gap-6 md:grid-cols-2">
       <div>
         <Card>
-            <CardContent className="pt-6">
+            <CardHeader>
+                <CardDescription>
+                    Completa los datos para solicitar un nuevo vale o adelanto. Tu solicitud será revisada por un administrador.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
                 <form ref={formRef} onSubmit={handleRequestVoucher} className="space-y-6">
                 <div className="space-y-2">
                     <Label htmlFor="amount-req">Monto ($)</Label>
@@ -323,3 +328,5 @@ export function ProfessionalView() {
     </div>
   );
 }
+
+    
