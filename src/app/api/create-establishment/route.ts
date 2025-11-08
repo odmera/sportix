@@ -31,6 +31,16 @@ export async function POST(req: Request) {
     let newRoleId: string | null = null;
 
     try {
+        // --- Step 0: Ensure vouchers table is in publication for realtime ---
+        // This is a bit of a hack, but it ensures the setting is applied.
+        // We run it here as this endpoint is used for setup.
+        const { error: publicationError } = await supabaseAdmin.rpc('execute_sql', {
+            sql: 'ALTER PUBLICATION supabase_realtime ADD TABLE vouchers;'
+        });
+        // We don't throw an error if it fails, as it might fail if the table is already in the publication.
+        if (publicationError) console.warn('Warning: Could not add vouchers to publication (may already exist):', publicationError.message);
+
+
         // --- Step 1: Create Auth User ---
         console.log('Paso 1: Creando usuario de autenticación...');
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
