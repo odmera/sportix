@@ -34,6 +34,11 @@ interface Role {
   name: string;
 }
 
+interface TeamUser {
+  id: string; // This is the auth user_id
+  role_id: string;
+}
+
 export default function EquipoPage() {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
   const [shouldCreateUser, setShouldCreateUser] = useState(false)
@@ -68,7 +73,7 @@ export default function EquipoPage() {
               .from('establishments')
               .select('id')
               .limit(1)
-              .single(); // Assuming super admin works on the first establishment for now
+              .single();
 
           if (establishmentError || !establishmentData) {
               console.error("Could not find any establishment for super admin", establishmentError);
@@ -111,40 +116,55 @@ export default function EquipoPage() {
       }
       setIsLoadingRoles(false);
 
+      // --- Refactored Data Fetching ---
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
-        .select(`
-            *,
-            team_users (
-              role_id
-            )
-        `)
+        .select('*')
         .eq('establishment_id', currentEstablishmentId)
         .order('enabled', { ascending: false });
-
 
       if (membersError) {
         console.error("Error fetching team members:", membersError);
         toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
-      } else {
-        // The data now comes with a `team_users` property which is an array. We need to flatten it.
-        const formattedMembers = membersData.map((member: any) => {
-          const teamUser = Array.isArray(member.team_users) ? member.team_users[0] : member.team_users;
-          return {
-            ...member,
-            role_id: teamUser ? teamUser.role_id : null,
-            team_users: undefined, // remove the nested property
-          };
-        });
-        setTeamMembers(formattedMembers as TeamMember[]);
+        setIsLoading(false);
+        return;
       }
+
+      const { data: usersData, error: usersError } = await supabase
+        .from('team_users')
+        .select('id, role_id') // id is the user_id
+        .eq('establishment_id', currentEstablishmentId);
+
+      if (usersError) {
+        console.error("Error fetching team users:", usersError);
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles de los usuarios." });
+        // Continue with partial data
+      }
+
+      const usersMap = new Map<string, string>(); // Map<user_id, role_id>
+      if (usersData) {
+          for (const u of usersData) {
+              usersMap.set(u.id, u.role_id);
+          }
+      }
+      
+      const combinedMembers = membersData.map(member => {
+        const role_id = member.user_id ? usersMap.get(member.user_id) : undefined;
+        return {
+          ...member,
+          role_id: role_id || null,
+        }
+      });
+      // --- End Refactor ---
+
+      setTeamMembers(combinedMembers as TeamMember[]);
       setIsLoading(false);
     };
 
     fetchInitialData();
   }, [supabase, toast]);
 
-  const getRoleName = (roleId?: string) => {
+  const getRoleName = (roleId?: string | null) => {
     if (!roleId) return '-'
     const role = roles.find(r => r.id === roleId);
     return role ? role.name : 'N/A';
