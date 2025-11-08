@@ -199,7 +199,7 @@ export default function TurnosFijosPage() {
       professional_id: professionalId,
       service_id: serviceId,
       start_time: startTime,
-      recurrence_rule: rrule.toString().replace(/DTSTART:.+\n/, ''), // Remove DTSTART from string
+      recurrence_rule: rrule.toString(), // Store the full RRULE string
       start_date: ruleStartDate.toISOString().split('T')[0],
       establishment_id: establishmentId,
       created_by: user.id,
