@@ -51,8 +51,8 @@ export default function LoginPage() {
                 <Image
                     src="/logo.png"
                     alt="Lixpres Logo"
-                    width={80}
-                    height={80}
+                    width={100}
+                    height={100}
                     priority
                 />
             </div>
@@ -69,7 +69,8 @@ export default function LoginPage() {
                   placeholder="tu@email.com" 
                   required 
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)} 
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="bg-white"
                 />
               </div>
               <div className="space-y-2">
@@ -81,6 +82,7 @@ export default function LoginPage() {
                   required 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  className="bg-white"
                 />
               </div>
               <Button type="submit" className="w-full bg-accent text-accent-foreground hover:bg-accent/90" disabled={loading}>
