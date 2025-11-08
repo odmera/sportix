@@ -47,6 +47,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
+import { ToastAction } from '@/components/ui/toast'
 
 
 interface MenuItem {
@@ -294,7 +295,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       }
 
       toast({
-          variant: 'destructive',
+          className: 'bg-accent border-accent text-accent-foreground',
           title: (
             <div className="flex items-center gap-2">
               <BellRing className="h-5 w-5" />
@@ -303,6 +304,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           ),
           description: `${requesterName} ha solicitado un nuevo vale.`,
           duration: 3600000, // 1 hour
+          action: (
+             <ToastAction altText="Ir a Vales" onClick={() => router.push('/dashboard/gestionar-vales')}>
+              Ir a Vales
+            </ToastAction>
+          ),
       });
     };
     
@@ -335,7 +341,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       supabase.removeChannel(channel);
     };
 
-  }, [userRole, establishmentId, supabase, toast]);
+  }, [userRole, establishmentId, supabase, toast, router]);
 
 
   const handleLogout = async () => {
