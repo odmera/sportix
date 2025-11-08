@@ -113,7 +113,12 @@ export default function EquipoPage() {
 
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
-        .select('*')
+        .select(`
+            *,
+            team_users (
+              role_id
+            )
+        `)
         .eq('establishment_id', currentEstablishmentId)
         .order('enabled', { ascending: false });
 
@@ -122,7 +127,16 @@ export default function EquipoPage() {
         console.error("Error fetching team members:", membersError);
         toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
       } else {
-        setTeamMembers(membersData as TeamMember[]);
+        // The data now comes with a `team_users` property which is an array. We need to flatten it.
+        const formattedMembers = membersData.map((member: any) => {
+          const teamUser = Array.isArray(member.team_users) ? member.team_users[0] : member.team_users;
+          return {
+            ...member,
+            role_id: teamUser ? teamUser.role_id : null,
+            team_users: undefined, // remove the nested property
+          };
+        });
+        setTeamMembers(formattedMembers as TeamMember[]);
       }
       setIsLoading(false);
     };
