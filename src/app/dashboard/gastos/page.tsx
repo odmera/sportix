@@ -33,6 +33,7 @@ import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
 import { formatNumber } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { ComingSoonOverlay } from "@/components/coming-soon-overlay"
 
 // Datos de ejemplo para el diseño
 const sampleExpenses = [
@@ -72,88 +73,91 @@ export default function GastosPage() {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <div className="md:col-span-1">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Registrar Gasto o Egreso</CardTitle>
-            <CardDescription>
-              Añade un nuevo gasto operativo o compra del negocio.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="amount">Monto del Gasto ($)</Label>
-                <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
-              </div>
-              <div className="space-y-2">
-                <Label>Categoría</Label>
-                <Select name="category" required disabled={isSubmitting}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona una categoría" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Insumos">Insumos y Productos</SelectItem>
-                    <SelectItem value="Salarios">Salarios</SelectItem>
-                    <SelectItem value="Servicios">Servicios (Luz, Agua, etc.)</SelectItem>
-                    <SelectItem value="Alquiler">Alquiler</SelectItem>
-                    <SelectItem value="Marketing">Marketing y Publicidad</SelectItem>
-                    <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
-                    <SelectItem value="Otros">Otros</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="description">Descripción</Label>
-                <Input name="description" id="description" placeholder="Ej: Compra de 10 ceras marca X" required disabled={isSubmitting} />
-              </div>
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting ? 'Registrando...' : 'Registrar Gasto'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="md:col-span-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Historial de Gastos</CardTitle>
-            <CardDescription>
-              Lista de los últimos egresos registrados en el sistema.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-             {sampleExpenses.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Descripción</TableHead>
-                      <TableHead>Categoría</TableHead>
-                      <TableHead className="text-right">Monto</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sampleExpenses.map((expense) => (
-                      <TableRow key={expense.id}>
-                        <TableCell>{format(expense.date, 'dd MMM, yyyy', { locale: es })}</TableCell>
-                        <TableCell className="font-medium">{expense.description}</TableCell>
-                        <TableCell>
-                          {getCategoryBadge(expense.category)}
-                        </TableCell>
-                        <TableCell className="text-right text-destructive font-bold">-${formatNumber(expense.amount)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No se han registrado gastos todavía.</p>
+    <div className="relative">
+      <ComingSoonOverlay />
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="md:col-span-1">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Registrar Gasto o Egreso</CardTitle>
+              <CardDescription>
+                Añade un nuevo gasto operativo o compra del negocio.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Monto del Gasto ($)</Label>
+                  <Input name="amount" id="amount" type="number" placeholder="0" required disabled={isSubmitting} />
                 </div>
-              )}
-          </CardContent>
-        </Card>
+                <div className="space-y-2">
+                  <Label>Categoría</Label>
+                  <Select name="category" required disabled={isSubmitting}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona una categoría" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Insumos">Insumos y Productos</SelectItem>
+                      <SelectItem value="Salarios">Salarios</SelectItem>
+                      <SelectItem value="Servicios">Servicios (Luz, Agua, etc.)</SelectItem>
+                      <SelectItem value="Alquiler">Alquiler</SelectItem>
+                      <SelectItem value="Marketing">Marketing y Publicidad</SelectItem>
+                      <SelectItem value="Mantenimiento">Mantenimiento</SelectItem>
+                      <SelectItem value="Otros">Otros</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="description">Descripción</Label>
+                  <Input name="description" id="description" placeholder="Ej: Compra de 10 ceras marca X" required disabled={isSubmitting} />
+                </div>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? 'Registrando...' : 'Registrar Gasto'}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="md:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Historial de Gastos</CardTitle>
+              <CardDescription>
+                Lista de los últimos egresos registrados en el sistema.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {sampleExpenses.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Fecha</TableHead>
+                        <TableHead>Descripción</TableHead>
+                        <TableHead>Categoría</TableHead>
+                        <TableHead className="text-right">Monto</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {sampleExpenses.map((expense) => (
+                        <TableRow key={expense.id}>
+                          <TableCell>{format(expense.date, 'dd MMM, yyyy', { locale: es })}</TableCell>
+                          <TableCell className="font-medium">{expense.description}</TableCell>
+                          <TableCell>
+                            {getCategoryBadge(expense.category)}
+                          </TableCell>
+                          <TableCell className="text-right text-destructive font-bold">-${formatNumber(expense.amount)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
+                      <p>No se han registrado gastos todavía.</p>
+                  </div>
+                )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   )
