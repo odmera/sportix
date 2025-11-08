@@ -235,9 +235,13 @@ export default function AgendaPage() {
             if (!service) return;
 
             const rruleSet = new RRuleSet();
-            const fullRruleString = `DTSTART:${recApp.start_date.replace(/-/g, '')}T000000\n${recApp.recurrence_rule}`;
             try {
-                const rule = RRule.fromString(fullRruleString);
+                // IMPORTANT: We use RRule.parseString to get the options, then create
+                // a new RRule object with a specific DTSTART for calculation to avoid timezone issues.
+                const ruleOptions = RRule.parseString(recApp.recurrence_rule);
+                ruleOptions.dtstart = startOfDay(new Date(recApp.start_date));
+
+                const rule = new RRule(ruleOptions);
                 rruleSet.rrule(rule);
 
                 const occurrences = rruleSet.between(startOfDay(selectedDate), endOfDay(selectedDate), true);
@@ -264,7 +268,7 @@ export default function AgendaPage() {
                     });
                 }
             } catch(e) {
-                console.error("Error parsing RRULE:", fullRruleString, e);
+                console.error("Error parsing RRULE:", recApp.recurrence_rule, e);
             }
         });
     }
@@ -889,3 +893,5 @@ export default function AgendaPage() {
     </>
   )
 }
+
+    
