@@ -503,27 +503,36 @@ export default function AgendaPage() {
   
   const handleConfirmPayment = async (finalAmount: number, paymentMethod: string) => {
     if (!appointmentToPay) return;
-    
+
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || !establishmentId) {
         toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario o establecimiento." });
         return;
     }
-    
-    let appointmentId = appointmentToPay.id;
+
+    let appointmentIdToLog = appointmentToPay.id;
+    let appointmentToUpdateLocally = { ...appointmentToPay };
 
     // If it's a recurring (virtual) appointment, we need to create a real one first
     if(appointmentToPay.is_recurring) {
+        const realAppointmentData = {
+            establishment_id: appointmentToPay.establishment_id,
+            professional_id: appointmentToPay.professional_id,
+            service_id: appointmentToPay.service_id,
+            client_name: appointmentToPay.client_name,
+            start_time: appointmentToPay.start_time,
+            duration: appointmentToPay.duration,
+            price: appointmentToPay.price,
+            notes: appointmentToPay.notes,
+            status: 'atendida' as const, // The new real appointment is already attended
+            created_by: user.id,
+            overrides_recurring_appointment_id: appointmentToPay.recurring_appointment_id,
+            is_cancellation: false,
+        };
+
         const { data: newRealAppointment, error: createAppError } = await supabase
             .from('appointments')
-            .insert({
-                ...appointmentToPay,
-                id: undefined, // let db generate new id
-                recurring_appointment_id: undefined,
-                is_recurring: false,
-                status: 'atendida', // set as attended
-                overrides_recurring_appointment_id: appointmentToPay.recurring_appointment_id,
-            })
+            .insert(realAppointmentData)
             .select()
             .single();
         
@@ -532,11 +541,12 @@ export default function AgendaPage() {
              setIsPaymentDialogOpen(false);
              return;
         }
-        appointmentId = newRealAppointment.id;
+        appointmentIdToLog = newRealAppointment.id;
+        appointmentToUpdateLocally = newRealAppointment;
+        
         // Add the new real appointment to our local state so it appears immediately
         setAppointments(prev => [...prev, newRealAppointment as Appointment]);
     }
-
 
     const newSale = {
         establishment_id: establishmentId,
@@ -546,7 +556,7 @@ export default function AgendaPage() {
         duration: appointmentToPay.duration,
         created_by: user.id,
         payment_method: paymentMethod,
-        appointment_id: appointmentId,
+        appointment_id: appointmentIdToLog,
     };
 
     const { data: saleData, error: saleError } = await supabase
@@ -561,6 +571,11 @@ export default function AgendaPage() {
             title: "Error al registrar la venta",
             description: saleError.message,
         });
+        // Here we should probably revert the appointment creation if it was a recurring one
+        if (appointmentToPay.is_recurring) {
+            await supabase.from('appointments').delete().eq('id', appointmentIdToLog);
+            setAppointments(prev => prev.filter(app => app.id !== appointmentIdToLog));
+        }
         setIsPaymentDialogOpen(false);
         return;
     }
@@ -581,11 +596,12 @@ export default function AgendaPage() {
             setIsPaymentDialogOpen(false);
             return;
         }
-        setAppointments(prev => prev.map(app => 
-          app.id === appointmentToPay.id ? { ...app, status: 'atendida' } : app
-        ));
     }
-
+    
+    // Update local state for both cases
+    setAppointments(prev => prev.map(app => 
+      app.id === appointmentToPay.id ? { ...app, status: 'atendida' } : app
+    ));
 
     toast({
         title: "Pago Procesado Exitosamente",
@@ -643,11 +659,11 @@ export default function AgendaPage() {
         return;
     }
 
-    const hasCollision = appointments
-      .filter(app => app.id !== appointmentId && app.professional_id === selectedProfessionalId && isSameDay(parseISO(app.start_time), selectedDate) && !app.is_cancellation)
-      .some(app => {
-        const existingStart = timeToMinutes(format(parseISO(app.start_time), 'HH:mm'));
-        const existingEnd = existingStart + (app.duration || SLOT_DURATION);
+    const hasCollision = scheduleSlots
+      .filter(slot => slot.type === 'appointment' && slot.appointment?.id !== appointmentId)
+      .some(slot => {
+        const existingStart = timeToMinutes(format(parseISO(slot.appointment!.start_time), 'HH:mm'));
+        const existingEnd = existingStart + (slot.appointment!.duration || SLOT_DURATION);
         return newStartMinutes < existingEnd && newEndMinutes > existingStart;
       });
 
