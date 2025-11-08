@@ -21,6 +21,7 @@ import {
   Repeat,
   PieChart,
   Wallet,
+  BellRing,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -46,6 +47,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
+import { ToastAction } from '@/components/ui/toast'
 
 
 interface MenuItem {
@@ -101,7 +103,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { 
+    userRole,
     setUserRole, 
+    establishmentId,
     setEstablishmentId, 
     primaryColor, 
     setPrimaryColor,
@@ -253,6 +257,91 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       document.documentElement.style.setProperty('--primary', primaryColor);
     }
   }, [primaryColor]);
+
+
+  // --- Real-time Notification for Admins ---
+  React.useEffect(() => {
+    if (userRole !== 'admin' || !establishmentId) {
+      return;
+    }
+
+    const playSound = () => {
+      try {
+        const audio = new Audio('/sounds/notification.mp3');
+        audio.play().catch(error => {
+          console.warn("Audio playback failed, likely due to browser policy:", error);
+        });
+      } catch (error) {
+        console.error("Could not play sound", error);
+      }
+    };
+
+    const handleNewVoucher = async (payload: any) => {
+      const newVoucher = payload.new;
+      if (!newVoucher) return;
+
+      playSound();
+
+      let requesterName = 'Un miembro del equipo';
+      if (newVoucher.professional_id) {
+          const { data: memberData, error } = await supabase
+              .from('team_members')
+              .select('first_name, last_name')
+              .eq('id', newVoucher.professional_id)
+              .single();
+          if (memberData) {
+              requesterName = `${memberData.first_name} ${memberData.last_name}`;
+          }
+      }
+
+      toast({
+          className: 'bg-accent border-accent text-accent-foreground',
+          title: (
+            <div className="flex items-center gap-2">
+              <BellRing className="h-5 w-5" />
+              <span className="font-bold">¡Nueva Solicitud de Vale!</span>
+            </div>
+          ),
+          description: `${requesterName} ha solicitado un nuevo vale.`,
+          duration: 3600000, // 1 hour
+          action: (
+             <ToastAction altText="Ir a Vales" onClick={() => router.push('/dashboard/gestionar-vales')}>
+              Ir a Vales
+            </ToastAction>
+          ),
+      });
+    };
+    
+    const channel = supabase.channel(`vouchers:establishment:${establishmentId}`)
+      .on(
+        'postgres_changes',
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'vouchers',
+          filter: `establishment_id=eq.${establishmentId}`
+        },
+        (payload) => {
+           if (payload.new && payload.new.status === 'pending') {
+             handleNewVoucher(payload);
+           }
+        }
+      )
+      .subscribe((status, err) => {
+        if (status === 'SUBSCRIBED') {
+          console.log('Realtime channel for vouchers is active.');
+        }
+        if (status === 'CHANNEL_ERROR') {
+          console.error('Realtime channel error:', err);
+        }
+      });
+    
+    return () => {
+      console.log('Cleaning up realtime voucher channel.');
+      supabase.removeChannel(channel);
+    };
+
+  }, [userRole, establishmentId, supabase, toast, router]);
 
 
   const handleLogout = async () => {
