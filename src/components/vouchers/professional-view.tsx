@@ -199,9 +199,8 @@ export function ProfessionalView() {
       <div>
         <Card>
             <CardHeader>
-                <CardTitle className="font-headline">Solicitar Vale</CardTitle>
                 <CardDescription>
-                Pide un adelanto a la administración.
+                    Completa los datos para solicitar un nuevo vale o adelanto. Tu solicitud será revisada por un administrador.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -329,3 +328,5 @@ export function ProfessionalView() {
     </div>
   );
 }
+
+    
