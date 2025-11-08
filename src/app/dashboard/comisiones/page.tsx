@@ -68,7 +68,7 @@ export default function ComisionesPage() {
     to: new Date(),
   })
   const [singleDate, setSingleDate] = useState<Date | undefined>(new Date());
-  const [activeTab, setActiveTab] = useState("range");
+  const [activeTab, setActiveTab] = useState("day");
   const [commissionPercentage, setCommissionPercentage] = useState(40)
 
   const totalSales = salesData.reduce((acc, sale) => acc + sale.amount, 0);
