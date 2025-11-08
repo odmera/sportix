@@ -101,7 +101,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { 
+    userRole,
     setUserRole, 
+    establishmentId,
     setEstablishmentId, 
     primaryColor, 
     setPrimaryColor,
@@ -255,6 +257,70 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }, [primaryColor]);
 
 
+  // --- Real-time Notification for Admins ---
+  React.useEffect(() => {
+    // 1. Only run this effect for admin users who have an establishment ID
+    if (userRole !== 'admin' || !establishmentId) {
+      return;
+    }
+
+    const playSound = () => {
+      try {
+        const audio = new Audio('/sounds/notification.mp3');
+        audio.play().catch(error => {
+          console.warn("Audio playback failed, likely due to browser policy:", error);
+        });
+      } catch (error) {
+        console.error("Could not play sound", error);
+      }
+    };
+    
+    // 2. Define the handler for incoming realtime events
+    const handleNewVoucher = (payload: any) => {
+      console.log('New voucher request received:', payload.new);
+      playSound();
+      toast({
+        title: "Nueva Solicitud de Vale",
+        description: `Un miembro del equipo ha solicitado un nuevo vale.`,
+        duration: 10000 // Keep toast visible for longer
+      });
+    };
+
+    // 3. Subscribe to the 'vouchers' table
+    const channel = supabase.channel(`vouchers:establishment:${establishmentId}`)
+      .on(
+        'postgres_changes',
+        { 
+          event: 'INSERT', 
+          schema: 'public', 
+          table: 'vouchers',
+          filter: `establishment_id=eq.${establishmentId}` // Filter by establishment on the server
+        },
+        (payload) => {
+           // Double-check the status client-side before notifying
+           if (payload.new && payload.new.status === 'pending') {
+             handleNewVoucher(payload);
+           }
+        }
+      )
+      .subscribe((status, err) => {
+        if (status === 'SUBSCRIBED') {
+          console.log('Realtime channel for vouchers is active.');
+        }
+        if (status === 'CHANNEL_ERROR') {
+          console.error('Realtime channel error:', err);
+        }
+      });
+    
+    // 4. Cleanup function to remove the subscription
+    return () => {
+      console.log('Cleaning up realtime voucher channel.');
+      supabase.removeChannel(channel);
+    };
+
+  }, [userRole, establishmentId, supabase, toast]);
+
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push('/')
@@ -371,3 +437,5 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
+
+    
