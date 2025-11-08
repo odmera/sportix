@@ -19,6 +19,8 @@ import {
   HandCoins,
   ClipboardCheck,
   Repeat,
+  PieChart,
+  Wallet,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -65,6 +67,8 @@ const iconMap: { [key: string]: React.ElementType } = {
   HandCoins,
   ClipboardCheck,
   Repeat,
+  PieChart,
+  Wallet,
 };
 
 const menuGroups = [
@@ -78,7 +82,7 @@ const menuGroups = [
   },
   {
     title: 'Finanzas',
-    items: ['/dashboard/solicitar-vale', '/dashboard/gestionar-vales'],
+    items: ['/dashboard/reportes', '/dashboard/comisiones', '/dashboard/solicitar-vale', '/dashboard/gestionar-vales'],
   },
   {
     title: 'Administración',
