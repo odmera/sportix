@@ -21,6 +21,7 @@ import {
   Repeat,
   PieChart,
   Wallet,
+  BellRing,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -293,7 +294,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       }
 
       toast({
-          title: "Nueva Solicitud de Vale",
+          variant: 'destructive',
+          title: (
+            <div className="flex items-center gap-2">
+              <BellRing className="h-5 w-5" />
+              <span className="font-bold">¡Nueva Solicitud de Vale!</span>
+            </div>
+          ),
           description: `${requesterName} ha solicitado un nuevo vale.`,
           duration: 3600000, // 1 hour
       });
@@ -447,5 +454,3 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     </UserSessionProvider>
   )
 }
-
-    
