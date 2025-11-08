@@ -198,13 +198,7 @@ export function ProfessionalView() {
     <div className="grid gap-6 md:grid-cols-2">
       <div>
         <Card>
-            <CardHeader>
-                <CardTitle className="font-headline">Solicitar Vale</CardTitle>
-                <CardDescription>
-                Pide un adelanto a la administración.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
                 <form ref={formRef} onSubmit={handleRequestVoucher} className="space-y-6">
                 <div className="space-y-2">
                     <Label htmlFor="amount-req">Monto ($)</Label>
