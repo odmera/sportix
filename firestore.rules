@@ -10,6 +10,7 @@
  * - /barbershops/{userId}: Root document for a barbershop. {userId} is the owner's UID.
  * - /barbershops/{userId}/barbers/{barberId}: Barbers belonging to the barbershop.
  * - /barbershops/{userId}/services/{serviceId}: Services offered by the barbershop.
+ * - /barbershops/{userId}/products/{productId}: Inventory for the barbershop.
  * - /barbershops/{userId}/sales/{saleId}: Sales transactions for the barbershop.
  * - /barbershops/{userId}/roles/{roleId}: Custom roles for the barbershop.
  * - /barbershops/{userId}/users/{employeeId}: Users (employees) with access to the barbershop.
@@ -92,6 +93,23 @@ service cloud.firestore {
      * @principle Enforces document ownership for writes.
      */
     match /barbershops/{userId}/services/{serviceId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Stores the inventory products for a specific barbershop.
+     * @path /barbershops/{userId}/products/{productId}
+     * @allow (create) Owner with UID 'userId' creates a product for their barbershop.
+     * @deny (create) User with UID 'anotherUserId' attempts to create a product under barbershop 'userId'.
+     * @allow (get) Owner with UID 'userId' retrieves a product from their barbershop.
+     * @deny (get) User with UID 'anotherUserId' attempts to retrieve a product from barbershop 'userId'.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /barbershops/{userId}/products/{productId} {
       allow get: if isOwner(userId);
       allow list: if isOwner(userId);
       allow create: if isOwner(userId);

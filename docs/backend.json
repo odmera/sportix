@@ -126,6 +126,29 @@
         "price"
       ]
     },
+    "Product": {
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product or supply in the barbershop's inventory.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name of the product."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Current quantity in stock."
+        },
+        "low_stock_threshold": {
+          "type": "number",
+          "description": "The stock level at which to trigger a low stock alert."
+        }
+      },
+      "required": [
+        "name",
+        "stock"
+      ]
+    },
     "Sale": {
       "title": "Sale",
       "type": "object",
@@ -218,6 +241,12 @@
           "$ref": "#/entities/Service"
         },
         "description": "Stores the services offered by a specific barbershop."
+      },
+      "/barbershops/{userId}/products/{productId}": {
+        "schema": {
+          "$ref": "#/entities/Product"
+        },
+        "description": "Stores the inventory products for a specific barbershop."
       },
       "/barbershops/{userId}/sales/{saleId}": {
         "schema": {
