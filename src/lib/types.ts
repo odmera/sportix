@@ -41,7 +41,7 @@ export interface TeamMember {
   last_name: string;
   email: string;
   phone?: string;
-  roleId?: string;
+  role_id?: string;
   member_function: 'PROFESIONAL_SERVICIOS' | 'PERSONAL_ADMINISTRATIVO';
   enabled: boolean;
   user_id?: string;

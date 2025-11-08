@@ -34,6 +34,11 @@ interface Role {
   name: string;
 }
 
+interface TeamUser {
+  id: string; // This is the auth user_id
+  role_id: string;
+}
+
 export default function EquipoPage() {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
   const [shouldCreateUser, setShouldCreateUser] = useState(false)
@@ -68,7 +73,7 @@ export default function EquipoPage() {
               .from('establishments')
               .select('id')
               .limit(1)
-              .single(); // Assuming super admin works on the first establishment for now
+              .single();
 
           if (establishmentError || !establishmentData) {
               console.error("Could not find any establishment for super admin", establishmentError);
@@ -111,26 +116,55 @@ export default function EquipoPage() {
       }
       setIsLoadingRoles(false);
 
+      // --- Refactored Data Fetching ---
       const { data: membersData, error: membersError } = await supabase
         .from('team_members')
         .select('*')
         .eq('establishment_id', currentEstablishmentId)
         .order('enabled', { ascending: false });
 
-
       if (membersError) {
         console.error("Error fetching team members:", membersError);
         toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los miembros del equipo." });
-      } else {
-        setTeamMembers(membersData as TeamMember[]);
+        setIsLoading(false);
+        return;
       }
+
+      const { data: usersData, error: usersError } = await supabase
+        .from('team_users')
+        .select('id, role_id') // id is the user_id
+        .eq('establishment_id', currentEstablishmentId);
+
+      if (usersError) {
+        console.error("Error fetching team users:", usersError);
+        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles de los usuarios." });
+        // Continue with partial data
+      }
+
+      const usersMap = new Map<string, string>(); // Map<user_id, role_id>
+      if (usersData) {
+          for (const u of usersData) {
+              usersMap.set(u.id, u.role_id);
+          }
+      }
+      
+      const combinedMembers = membersData.map(member => {
+        const role_id = member.user_id ? usersMap.get(member.user_id) : undefined;
+        return {
+          ...member,
+          role_id: role_id || null,
+        }
+      });
+      // --- End Refactor ---
+
+      setTeamMembers(combinedMembers as TeamMember[]);
       setIsLoading(false);
     };
 
     fetchInitialData();
   }, [supabase, toast]);
 
-  const getRoleName = (roleId?: string) => {
+  const getRoleName = (roleId?: string | null) => {
     if (!roleId) return '-'
     const role = roles.find(r => r.id === roleId);
     return role ? role.name : 'N/A';
@@ -330,7 +364,7 @@ export default function EquipoPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="md-col-span-2">
+      <div className="md:col-span-2">
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Miembros del Equipo</CardTitle>
@@ -350,23 +384,28 @@ export default function EquipoPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nombre</TableHead>
-                      <TableHead>Función</TableHead>
                       <TableHead>Rol de Usuario</TableHead>
+                      <TableHead>Función</TableHead>
                       <TableHead className="text-center">Estado</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {teamMembers.map((member) => (
                       <TableRow key={member.id} className={!member.enabled ? 'text-muted-foreground opacity-70' : ''}>
-                        <TableCell className="flex items-center gap-2">
-                            <Avatar className="h-8 w-8">
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-9 w-9">
                                 <AvatarImage src={`https://picsum.photos/seed/${member.id}/40/40`} alt={member.first_name} data-ai-hint="person face" />
                                 <AvatarFallback>{member.first_name.charAt(0)}{member.last_name.charAt(0)}</AvatarFallback>
                             </Avatar>
-                          {member.first_name} {member.last_name}
+                            <div>
+                                <div className="font-medium">{member.first_name} {member.last_name}</div>
+                                <div className="text-xs text-muted-foreground">{member.email}</div>
+                            </div>
+                          </div>
                         </TableCell>
-                        <TableCell>{getFunctionName(member.member_function)}</TableCell>
                         <TableCell>{getRoleName(member.role_id)}</TableCell>
+                        <TableCell>{getFunctionName(member.member_function)}</TableCell>
                         <TableCell className="text-center">
                            <Switch
                               checked={member.enabled}

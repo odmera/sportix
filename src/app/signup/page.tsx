@@ -70,8 +70,8 @@ export default function SignupPage() {
                <Image
                     src="/logo.png"
                     alt="Lixpres Logo"
-                    width={80}
-                    height={80}
+                    width={100}
+                    height={100}
                     priority
                 />
             </div>
@@ -85,19 +85,19 @@ export default function SignupPage() {
                     <h3 className="text-lg font-medium font-headline border-b pb-2">Información del Propietario</h3>
                     <div className="space-y-2">
                         <Label htmlFor="nombres">Nombres</Label>
-                        <Input id="nombres" name="nombres" placeholder="Ej: Liam" required />
+                        <Input id="nombres" name="nombres" placeholder="Ej: Liam" required className="bg-white" />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="apellidos">Apellidos</Label>
-                        <Input id="apellidos" name="apellidos" placeholder="Ej: Mera" required />
+                        <Input id="apellidos" name="apellidos" placeholder="Ej: Mera" required className="bg-white" />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="identificacion">Identificación</Label>
-                        <Input id="identificacion" name="identificacion" placeholder="Cédula o RUC" required />
+                        <Input id="identificacion" name="identificacion" placeholder="Cédula o RUC" required className="bg-white" />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="telefono">Teléfono</Label>
-                        <Input id="telefono" name="telefono" placeholder="Ej: 0991234567" required />
+                        <Input id="telefono" name="telefono" placeholder="Ej: 0991234567" required className="bg-white" />
                     </div>
                 </div>
 
@@ -105,11 +105,11 @@ export default function SignupPage() {
                     <h3 className="text-lg font-medium font-headline border-b pb-2">Credenciales de Acceso</h3>
                     <div className="space-y-2">
                         <Label htmlFor="correo">Correo Electrónico</Label>
-                        <Input id="correo" name="correo" type="email" placeholder="tu@email.com" required />
+                        <Input id="correo" name="correo" type="email" placeholder="tu@email.com" required className="bg-white" />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="contrasena">Contraseña</Label>
-                        <Input id="contrasena" name="contrasena" type="password" placeholder="••••••••" required minLength={6} />
+                        <Input id="contrasena" name="contrasena" type="password" placeholder="••••••••" required minLength={6} className="bg-white" />
                     </div>
                 </div>
               </div>
@@ -119,24 +119,24 @@ export default function SignupPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                         <Label htmlFor="nombre">Nombre del Negocio</Label>
-                        <Input id="nombre" name="nombre" placeholder="Ej: Barbería Don Pepe" required />
+                        <Input id="nombre" name="nombre" placeholder="Ej: Barbería Don Pepe" required className="bg-white" />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="direccion">Dirección</Label>
-                        <Input id="direccion" name="direccion" placeholder="Ej: Av. Siempre Viva 123" required />
+                        <Input id="direccion" name="direccion" placeholder="Ej: Av. Siempre Viva 123" required className="bg-white" />
                     </div>
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="slogan">Slogan (Opcional)</Label>
-                    <Input id="slogan" name="slogan" placeholder="Ej: Los mejores cortes de la ciudad" />
+                    <Input id="slogan" name="slogan" placeholder="Ej: Los mejores cortes de la ciudad" className="bg-white" />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="descripcion">Descripción (Opcional)</Label>
-                    <Textarea id="descripcion" name="descripcion" placeholder="Describe brevemente tu negocio..." />
+                    <Textarea id="descripcion" name="descripcion" placeholder="Describe brevemente tu negocio..." className="bg-white" />
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="imagen">URL del Logo (Opcional)</Label>
-                    <Input id="imagen" name="imagen" placeholder="https://ejemplo.com/logo.png" />
+                    <Input id="imagen" name="imagen" placeholder="https://ejemplo.com/logo.png" className="bg-white" />
                 </div>
               </div>
 
