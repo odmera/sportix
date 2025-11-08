@@ -51,68 +51,66 @@ export default function InventarioPage() {
 
   return (
     <div className="relative">
-        <div className="blur-sm opacity-40">
-            <div className="grid gap-6 md:grid-cols-3">
-            <div className="md:col-span-1">
-                <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline">Añadir Producto</CardTitle>
-                    <CardDescription>
-                    Agrega un nuevo producto o insumo a tu inventario.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={onSubmit} className="space-y-6">
-                        <div className="space-y-2">
-                        <Label htmlFor="name">Nombre del Producto</Label>
-                        <Input id="name" name="name" placeholder="Ej: Cera de Cabello" required />
-                        </div>
-                        <div className="space-y-2">
-                        <Label htmlFor="stock">Cantidad en Stock</Label>
-                        <Input id="stock" name="stock" type="number" placeholder="0" required />
-                        </div>
-                        <Button type="submit" className="w-full">Añadir a Inventario</Button>
-                    </form>
-                </CardContent>
-                </Card>
-            </div>
-            <div className="md:col-span-2">
-                <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline">Stock de Productos</CardTitle>
-                    <CardDescription>
-                    Gestiona los productos e insumos de tu barbería.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead>Producto</TableHead>
-                            <TableHead className="text-right">En Stock</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {products.map((product) => (
-                            <TableRow key={product.id}>
-                            <TableCell className="font-medium">{product.name}</TableCell>
-                            <TableCell className={cn(
-                                "text-right font-bold",
-                                product.stock <= 5 && "text-destructive",
-                                product.stock > 5 && product.stock <= 10 && "text-yellow-600"
-                            )}>
-                                {product.stock}
-                            </TableCell>
-                            </TableRow>
-                        ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-                </Card>
-            </div>
-            </div>
-        </div>
       <ComingSoonOverlay />
+      <div className="grid gap-6 md:grid-cols-3">
+        <div className="md:col-span-1">
+            <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Añadir Producto</CardTitle>
+                <CardDescription>
+                Agrega un nuevo producto o insumo a tu inventario.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={onSubmit} className="space-y-6">
+                    <div className="space-y-2">
+                    <Label htmlFor="name">Nombre del Producto</Label>
+                    <Input id="name" name="name" placeholder="Ej: Cera de Cabello" required />
+                    </div>
+                    <div className="space-y-2">
+                    <Label htmlFor="stock">Cantidad en Stock</Label>
+                    <Input id="stock" name="stock" type="number" placeholder="0" required />
+                    </div>
+                    <Button type="submit" className="w-full">Añadir a Inventario</Button>
+                </form>
+            </CardContent>
+            </Card>
+        </div>
+        <div className="md:col-span-2">
+            <Card>
+            <CardHeader>
+                <CardTitle className="font-headline">Stock de Productos</CardTitle>
+                <CardDescription>
+                Gestiona los productos e insumos de tu barbería.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>Producto</TableHead>
+                        <TableHead className="text-right">En Stock</TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {products.map((product) => (
+                        <TableRow key={product.id}>
+                        <TableCell className="font-medium">{product.name}</TableCell>
+                        <TableCell className={cn(
+                            "text-right font-bold",
+                            product.stock <= 5 && "text-destructive",
+                            product.stock > 5 && product.stock <= 10 && "text-yellow-600"
+                        )}>
+                            {product.stock}
+                        </TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+            </Card>
+        </div>
+      </div>
     </div>
   )
 }

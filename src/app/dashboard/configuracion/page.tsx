@@ -273,7 +273,7 @@ export default function ConfiguracionPage() {
         
         <Card className="relative">
           <ComingSoonOverlay />
-          <div className="blur-sm opacity-40">
+          <div>
             <CardHeader>
               <CardTitle className="font-headline">Logo del Negocio</CardTitle>
               <CardDescription>
