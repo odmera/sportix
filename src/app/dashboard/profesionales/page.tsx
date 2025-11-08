@@ -330,7 +330,7 @@ export default function EquipoPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="md-col-span-2">
+      <div className="md:col-span-2">
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Miembros del Equipo</CardTitle>
@@ -350,23 +350,28 @@ export default function EquipoPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Nombre</TableHead>
-                      <TableHead>Función</TableHead>
                       <TableHead>Rol de Usuario</TableHead>
+                      <TableHead>Función</TableHead>
                       <TableHead className="text-center">Estado</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {teamMembers.map((member) => (
                       <TableRow key={member.id} className={!member.enabled ? 'text-muted-foreground opacity-70' : ''}>
-                        <TableCell className="flex items-center gap-2">
-                            <Avatar className="h-8 w-8">
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-9 w-9">
                                 <AvatarImage src={`https://picsum.photos/seed/${member.id}/40/40`} alt={member.first_name} data-ai-hint="person face" />
                                 <AvatarFallback>{member.first_name.charAt(0)}{member.last_name.charAt(0)}</AvatarFallback>
                             </Avatar>
-                          {member.first_name} {member.last_name}
+                            <div>
+                                <div className="font-medium">{member.first_name} {member.last_name}</div>
+                                <div className="text-xs text-muted-foreground">{member.email}</div>
+                            </div>
+                          </div>
                         </TableCell>
-                        <TableCell>{getFunctionName(member.member_function)}</TableCell>
                         <TableCell>{getRoleName(member.role_id)}</TableCell>
+                        <TableCell>{getFunctionName(member.member_function)}</TableCell>
                         <TableCell className="text-center">
                            <Switch
                               checked={member.enabled}
