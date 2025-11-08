@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/popover"
 import { cn, formatNumber } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Calendar } from "@/components/ui/calendar"
 
 // Datos de ejemplo
 const salesByDay = [
@@ -94,7 +95,6 @@ export default function ReportesPage() {
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="end">
               <Calendar
-                initialFocus
                 mode="range"
                 defaultMonth={date?.from}
                 selected={date}
