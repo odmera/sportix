@@ -63,10 +63,12 @@ const vouchersData = [
 ]
 
 export default function ComisionesPage() {
-  const [date, setDate] = useState<DateRange | undefined>({
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: subDays(new Date(), 6),
     to: new Date(),
   })
+  const [singleDate, setSingleDate] = useState<Date | undefined>(new Date());
+  const [activeTab, setActiveTab] = useState("range");
   const [commissionPercentage, setCommissionPercentage] = useState(40)
 
   const totalSales = salesData.reduce((acc, sale) => acc + sale.amount, 0);
@@ -83,9 +85,9 @@ export default function ComisionesPage() {
                 <CardDescription>Calcula la liquidación para un profesional en un período específico.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div>
-                        <Label className="mb-2 block">Profesional</Label>
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                    <div className="space-y-2">
+                        <Label>Profesional</Label>
                         <Select defaultValue={professionalsData[0].id}>
                             <SelectTrigger>
                                 <SelectValue placeholder="Selecciona un profesional" />
@@ -97,46 +99,70 @@ export default function ComisionesPage() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div>
-                        <Label className="mb-2 block">Rango de Fechas</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                            <Button
-                                id="date"
-                                variant={"outline"}
-                                className={cn(
-                                "w-full justify-start text-left font-normal",
-                                !date && "text-muted-foreground"
-                                )}
-                            >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {date?.from ? (
-                                date.to ? (
-                                    <>
-                                    {format(date.from, "LLL dd, y", { locale: es })} -{" "}
-                                    {format(date.to, "LLL dd, y", { locale: es })}
-                                    </>
-                                ) : (
-                                    format(date.from, "LLL dd, y", { locale: es })
-                                )
-                                ) : (
-                                <span>Elige un rango</span>
-                                )}
-                            </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                                mode="range"
-                                defaultMonth={date?.from}
-                                selected={date}
-                                onSelect={setDate}
-                                numberOfMonths={2}
-                            />
-                            </PopoverContent>
-                        </Popover>
+                    <div className="space-y-2">
+                        <Label>Período de Cálculo</Label>
+                        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="day">Por Día</TabsTrigger>
+                                <TabsTrigger value="range">Por Rango</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="day" className="mt-4">
+                                 <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className="w-full justify-start text-left font-normal"
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {singleDate ? format(singleDate, "PPP", { locale: es }) : <span>Elige una fecha</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                        <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} />
+                                    </PopoverContent>
+                                </Popover>
+                            </TabsContent>
+                            <TabsContent value="range" className="mt-4">
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                    <Button
+                                        id="date"
+                                        variant={"outline"}
+                                        className={cn(
+                                        "w-full justify-start text-left font-normal",
+                                        !dateRange && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {dateRange?.from ? (
+                                        dateRange.to ? (
+                                            <>
+                                            {format(dateRange.from, "LLL dd, y", { locale: es })} -{" "}
+                                            {format(dateRange.to, "LLL dd, y", { locale: es })}
+                                            </>
+                                        ) : (
+                                            format(dateRange.from, "LLL dd, y", { locale: es })
+                                        )
+                                        ) : (
+                                        <span>Elige un rango</span>
+                                        )}
+                                    </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                        mode="range"
+                                        defaultMonth={dateRange?.from}
+                                        selected={dateRange}
+                                        onSelect={setDateRange}
+                                        numberOfMonths={2}
+                                    />
+                                    </PopoverContent>
+                                </Popover>
+                            </TabsContent>
+                        </Tabs>
                     </div>
                     <div>
-                        <Button className="w-full mt-6 md:mt-8">Calcular Liquidación</Button>
+                        <Button className="w-full mt-8">Calcular Liquidación</Button>
                     </div>
                 </div>
             </CardContent>
