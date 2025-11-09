@@ -415,7 +415,7 @@ export function AdminView() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Hora</TableHead>
+                    <TableHead>Fecha</TableHead>
                     <TableHead>Miembro del equipo</TableHead>
                     <TableHead>Motivo</TableHead>
                     <TableHead>Estado</TableHead>
@@ -426,7 +426,7 @@ export function AdminView() {
                 <TableBody>
                   {vouchers.map((voucher) => (
                     <TableRow key={voucher.id} className={voucher.status === 'voided' ? 'opacity-50' : ''}>
-                      <TableCell>{format(new Date(voucher.created_at), "HH:mm", { locale: es })}</TableCell>
+                      <TableCell>{format(new Date(voucher.created_at), "dd MMM, HH:mm", { locale: es })}</TableCell>
                       <TableCell className="font-medium">{getProfessionalName(voucher.professional_id)}</TableCell>
                       <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
                       <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
@@ -434,19 +434,19 @@ export function AdminView() {
                       <TableCell className="text-center">
                         {voucher.status === 'pending' && (
                           <div className="flex gap-2 justify-center">
-                            <Button variant="outline" size="sm" className="border-green-600 text-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => setActionToConfirm({ voucher, status: 'approved' })}>
-                              <CheckCircle className="h-4 w-4" />
+                            <Button variant="outline" size="sm" className="h-auto p-2 border-green-600 text-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => setActionToConfirm({ voucher, status: 'approved' })}>
+                              <CheckCircle className="h-5 w-5" />
                               <span className="sr-only">Aprobar</span>
                             </Button>
-                            <Button variant="outline" size="sm" className="border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setActionToConfirm({ voucher, status: 'rejected' })}>
-                              <XCircle className="h-4 w-4" />
+                            <Button variant="outline" size="sm" className="h-auto p-2 border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setActionToConfirm({ voucher, status: 'rejected' })}>
+                              <XCircle className="h-5 w-5" />
                               <span className="sr-only">Rechazar</span>
                             </Button>
                           </div>
                         )}
                         {voucher.status === 'approved' && (
-                           <Button variant="outline" size="sm" className="border-gray-400 text-gray-500 hover:bg-gray-100 hover:text-gray-600" onClick={() => setActionToConfirm({ voucher, status: 'voided' })}>
-                              <Undo2 className="h-4 w-4" />
+                           <Button variant="outline" size="sm" className="h-auto p-2 border-gray-400 text-gray-500 hover:bg-gray-100 hover:text-gray-600" onClick={() => setActionToConfirm({ voucher, status: 'voided' })}>
+                              <Undo2 className="h-5 w-5" />
                               <span className="sr-only">Anular</span>
                             </Button>
                         )}
