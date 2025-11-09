@@ -12,15 +12,13 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
-import { Logo } from '@/components/icons'
-import { SUPER_ADMIN_EMAIL } from '@/lib/config'
 
 export default function LoginPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [email, setEmail] = useState(SUPER_ADMIN_EMAIL)
-  const [password, setPassword] = useState('123456')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
