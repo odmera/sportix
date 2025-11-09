@@ -50,8 +50,12 @@ export default function LoginPage() {
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4">
-                <Logo
-                    className="h-24 w-24"
+                <Image
+                    src="/logo.png"
+                    alt="Lixpres Logo"
+                    width={100}
+                    height={100}
+                    priority
                 />
             </div>
             <CardTitle className="font-headline text-3xl font-bold">Lixpres</CardTitle>
