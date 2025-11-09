@@ -50,7 +50,6 @@ import { UserSessionProvider, useUserSession } from '@/contexts/user-role-contex
 import { ToastAction } from '@/components/ui/toast'
 import { SUPER_ADMIN_EMAIL } from '@/lib/config'
 
-
 interface MenuItem {
   href: string;
   label: string;
