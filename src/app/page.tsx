@@ -12,12 +12,14 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
+import { Logo } from '@/components/icons'
+import { SUPER_ADMIN_EMAIL } from '@/lib/config'
 
 export default function LoginPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [email, setEmail] = useState('odmera77@hotmail.com')
+  const [email, setEmail] = useState(SUPER_ADMIN_EMAIL)
   const [password, setPassword] = useState('123456')
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -48,12 +50,8 @@ export default function LoginPage() {
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
             <div className="mx-auto mb-4">
-                <Image
-                    src="/logo.png"
-                    alt="Lixpres Logo"
-                    width={100}
-                    height={100}
-                    priority
+                <Logo
+                    className="h-24 w-24"
                 />
             </div>
             <CardTitle className="font-headline text-3xl font-bold">Lixpres</CardTitle>

@@ -48,6 +48,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useToast } from '@/hooks/use-toast'
 import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
 import { ToastAction } from '@/components/ui/toast'
+import { SUPER_ADMIN_EMAIL } from '@/lib/config'
 
 
 interface MenuItem {
@@ -131,7 +132,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       let finalRole: 'admin' | 'professional' | null = null;
       let finalRoleId: string | null = null;
 
-      if (authUser.email === 'odmera77@hotmail.com') {
+      if (authUser.email === SUPER_ADMIN_EMAIL) {
          setRoleName('Super Admin');
          finalRole = 'admin';
 
@@ -207,7 +208,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         }
 
         let fetchedMenuItems: MenuItem[] = [];
-        if (authUser.email === 'odmera77@hotmail.com') {
+        if (authUser.email === SUPER_ADMIN_EMAIL) {
             const { data: allPerms, error: allPermsError } = await supabase.from('permissions').select('*').order('order', { ascending: true });
              if (allPermsError) {
                 console.error("Error fetching all permissions for admin:", allPermsError);

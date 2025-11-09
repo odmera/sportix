@@ -28,6 +28,7 @@ import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { TeamMember } from "@/lib/types"
+import { SUPER_ADMIN_EMAIL } from "@/lib/config"
 
 interface Role {
   id: string;
@@ -68,7 +69,7 @@ export default function EquipoPage() {
       let currentEstablishmentId: string | null = null;
       
       // Handle special case for Super Admin
-      if (user.email === 'odmera77@hotmail.com') {
+      if (user.email === SUPER_ADMIN_EMAIL) {
           const { data: establishmentData, error: establishmentError } = await supabase
               .from('establishments')
               .select('id')
