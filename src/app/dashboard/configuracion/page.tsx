@@ -168,34 +168,6 @@ export default function ConfiguracionPage() {
       <div className="grid gap-6 md:grid-cols-1">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Personalización de Marca</CardTitle>
-            <CardDescription>
-              Elige el color principal que represente a tu marca en la interfaz.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-                  {colors.map((color) => (
-                      <button
-                          key={color.name}
-                          className={`flex flex-col items-center justify-center gap-2 rounded-md border-2 p-4 transition-all ${primaryColor === color.value ? 'border-primary' : 'border-transparent'}`}
-                          onClick={() => handleColorChange(color.value)}
-                      >
-                          <div className="h-10 w-10 rounded-full" style={{ backgroundColor: `hsl(${color.value})` }}></div>
-                          <span className="text-sm font-medium">{color.name}</span>
-                      </button>
-                  ))}
-              </div>
-               <div className="flex justify-end pt-4">
-                  <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading}>
-                    {isSavingBranding ? "Guardando..." : "Guardar Personalización"}
-                  </Button>
-               </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
             <CardTitle className="font-headline">Roles y Permisos</CardTitle>
             <CardDescription>
               Crea roles para tu equipo y asigna permisos a cada uno.
@@ -268,6 +240,34 @@ export default function ConfiguracionPage() {
                   <p className="text-sm text-muted-foreground text-center p-4 border-2 border-dashed rounded-lg">No hay roles creados.</p>
                 )}
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Personalización de Marca</CardTitle>
+            <CardDescription>
+              Elige el color principal que represente a tu marca en la interfaz.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+                  {colors.map((color) => (
+                      <button
+                          key={color.name}
+                          className={`flex flex-col items-center justify-center gap-2 rounded-md border-2 p-4 transition-all ${primaryColor === color.value ? 'border-primary' : 'border-transparent'}`}
+                          onClick={() => handleColorChange(color.value)}
+                      >
+                          <div className="h-10 w-10 rounded-full" style={{ backgroundColor: `hsl(${color.value})` }}></div>
+                          <span className="text-sm font-medium">{color.name}</span>
+                      </button>
+                  ))}
+              </div>
+               <div className="flex justify-end pt-4">
+                  <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading}>
+                    {isSavingBranding ? "Guardando..." : "Guardar Personalización"}
+                  </Button>
+               </div>
           </CardContent>
         </Card>
         
