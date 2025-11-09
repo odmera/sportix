@@ -434,19 +434,19 @@ export function AdminView() {
                       <TableCell className="text-center">
                         {voucher.status === 'pending' && (
                           <div className="flex gap-2 justify-center">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-green-600" onClick={() => setActionToConfirm({ voucher, status: 'approved' })}>
-                              <CheckCircle />
+                            <Button variant="outline" size="sm" className="border-green-600 text-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => setActionToConfirm({ voucher, status: 'approved' })}>
+                              <CheckCircle className="h-4 w-4" />
                               <span className="sr-only">Aprobar</span>
                             </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600" onClick={() => setActionToConfirm({ voucher, status: 'rejected' })}>
-                              <XCircle />
+                            <Button variant="outline" size="sm" className="border-red-600 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setActionToConfirm({ voucher, status: 'rejected' })}>
+                              <XCircle className="h-4 w-4" />
                               <span className="sr-only">Rechazar</span>
                             </Button>
                           </div>
                         )}
                         {voucher.status === 'approved' && (
-                           <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500" onClick={() => setActionToConfirm({ voucher, status: 'voided' })}>
-                              <Undo2 />
+                           <Button variant="outline" size="sm" className="border-gray-400 text-gray-500 hover:bg-gray-100 hover:text-gray-600" onClick={() => setActionToConfirm({ voucher, status: 'voided' })}>
+                              <Undo2 className="h-4 w-4" />
                               <span className="sr-only">Anular</span>
                             </Button>
                         )}
