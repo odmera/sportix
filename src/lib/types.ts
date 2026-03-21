@@ -1,38 +1,9 @@
 
-
-export interface Appointment {
-  id: string;
-  start_time: string; // ISO datetime string
-  duration: number; // Duration in minutes
-  client_name: string;
-  service_id: string;
-  professional_id: string;
-  establishment_id: string;
-  created_by: string;
-  notes?: string;
-  status: 'confirmada' | 'atendida' | 'cancelada' | 'no_asistio';
-  price: number;
-  
-  // Nuevos campos para manejar anulaciones de turnos fijos
-  overrides_recurring_appointment_id?: string | null;
-  is_cancellation?: boolean;
-
-  // Campo opcional para el frontend
-  is_recurring?: boolean;
-  recurring_appointment_id?: string; // Para saber qué regla generó esta cita virtual
-  
-  // Optional fields for display, can be derived
-  service?: string; // service name
-  professional_name?: string; // professional name
-}
-
-
-export interface Service {
-    id: string;
-    name: string;
-    price: number;
-    duration: number; // Duration in minutes
-    enabled?: boolean;
+export interface UserProfile {
+  name: string;
+  logoUrl?: string;
+  primaryColor?: string;
+  accentColor?: string;
 }
 
 export interface TeamMember {
@@ -42,9 +13,63 @@ export interface TeamMember {
   email: string;
   phone?: string;
   role_id?: string;
-  member_function: 'PROFESIONAL_SERVICIOS' | 'PERSONAL_ADMINISTRATIVO';
+  member_function: 'PERSONAL_ADMINISTRATIVO' | 'PROFESIONAL_SERVICIOS';
   enabled: boolean;
   user_id?: string;
+}
+
+// --- Entidades de Fútbol Amateur ---
+
+export interface Player {
+  id: string;
+  first_name: string;
+  last_name: string;
+  number: number;
+  position: 'Portero' | 'Defensa' | 'Mediocentro' | 'Delantero';
+  birth_date?: string;
+  phone?: string;
+  photo_url?: string;
+  enabled: boolean;
+}
+
+export interface Match {
+  id: string;
+  date: string; // ISO String
+  rival: string;
+  location: string;
+  type: 'Liga' | 'Amistoso' | 'Torneo';
+  result?: string; // Ej: "2-1"
+  status: 'Programado' | 'Jugado' | 'Cancelado';
+}
+
+export interface CallUp {
+  id: string;
+  match_id: string;
+  match_rival?: string;
+  match_date?: string;
+  player_ids: string[];
+  notes?: string;
+  created_at: string;
+}
+
+// Interfaces antiguas mantenidas para compatibilidad durante la migración si es necesario
+export interface Appointment {
+  id: string;
+  start_time: string;
+  duration: number;
+  client_name: string;
+  service_id: string;
+  professional_id: string;
+  status: string;
+  price: number;
+}
+
+export interface Service {
+    id: string;
+    name: string;
+    price: number;
+    duration: number;
+    enabled?: boolean;
 }
 
 export interface Sale {
@@ -53,9 +78,7 @@ export interface Sale {
     professional_id: string;
     service_id: string;
     amount: number;
-    duration?: number;
-    payment_method: 'efectivo' | 'tarjeta' | 'transferencia';
-    appointment_id?: string | null;
+    payment_method: string;
 }
 
 export interface Voucher {
@@ -65,30 +88,5 @@ export interface Voucher {
   amount: number;
   reason?: string;
   status: 'pending' | 'approved' | 'rejected' | 'voided';
-  processed_by?: string; // User ID of admin/cashier
-  created_at: string; // ISO String
-  processed_at?: string; // ISO String
-}
-
-export interface ProfessionalFinancials {
-    id: string;
-    name: string;
-    avatar: string;
-    sales: number;
-    vouchers: number;
-    net: number;
-}
-
-export interface RecurringAppointment {
-  id: string;
-  establishment_id: string;
-  professional_id: string;
-  client_name: string;
-  service_id: string;
-  start_time: string; // e.g., "10:00:00"
-  recurrence_rule: string; // RRULE string, e.g., "FREQ=WEEKLY;BYDAY=MO,WE,FR"
-  start_date: string; // ISO date string
-  end_date?: string | null; // ISO date string
-  created_by: string;
-  enabled: boolean;
+  created_at: string;
 }

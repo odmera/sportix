@@ -1,10 +1,11 @@
+
 import type {Metadata} from 'next';
 import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Lixpres',
-  description: 'Software de gestión para barberías',
+  title: 'TeamControl - Gestión de Equipos Amateur',
+  description: 'Administración de jugadores, partidos y convocatorias para tu equipo.',
   manifest: '/manifest.webmanifest',
 };
 
