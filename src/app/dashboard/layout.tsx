@@ -12,7 +12,8 @@ import {
   Calendar,
   ClipboardCheck,
   Trophy,
-  BellRing,
+  Shield,
+  PlusCircle,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -40,12 +41,6 @@ import { useToast } from '@/hooks/use-toast'
 import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
 import { SUPER_ADMIN_EMAIL } from '@/lib/config'
 
-interface MenuItem {
-  href: string;
-  label: string;
-  icon: React.ElementType;
-}
-
 const menuGroups = [
   {
     title: 'Gestión Deportiva',
@@ -54,6 +49,12 @@ const menuGroups = [
       { href: '/dashboard/jugadores', label: 'Jugadores', icon: Users },
       { href: '/dashboard/partidos', label: 'Partidos', icon: Calendar },
       { href: '/dashboard/convocatorias', label: 'Convocatorias', icon: ClipboardCheck },
+    ],
+  },
+  {
+    title: 'Administración Global',
+    items: [
+      { href: '/dashboard/negocios', label: 'Clubes', icon: Shield },
     ],
   },
   {
@@ -69,7 +70,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const supabase = createClient()
-  const { toast } = useToast();
   
   const [user, setUser] = React.useState<any>(null)
   const [roleName, setRoleName] = React.useState<string | null>(null);
@@ -96,7 +96,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       }
       setUser(authUser);
       
-      // Lógica de Super Admin simplificada para esta fase
       if (authUser.email === SUPER_ADMIN_EMAIL) {
          setRoleName('Super Admin');
          setUserRole('admin');
@@ -105,7 +104,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
          setUserRole('admin');
       }
       
-      // Fetch básico de info del equipo/negocio
       const { data: teamData } = await supabase
         .from('establishments')
         .select('name, logo_url, primary_color')
@@ -138,7 +136,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   if (isLoading) {
     return (
         <div className="flex h-screen w-full items-center justify-center">
-            <p>Cargando tu equipo...</p>
+            <p>Cargando plataforma deportiva...</p>
         </div>
     )
   }
@@ -154,7 +152,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       >
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-             <Avatar className="h-14 w-14">
+             <Avatar className="h-14 w-14 border">
                 <AvatarImage src={establishmentLogo || undefined} alt={establishmentName} />
                 <AvatarFallback>
                     {establishmentName?.charAt(0) || <Logo className="h-8 w-8" />}
@@ -190,7 +188,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
-            <Avatar>
+            <Avatar className="border">
                 <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col overflow-hidden">
@@ -217,7 +215,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-semibold font-headline">
-            Gestión de Equipo
+            {menuGroups.flatMap(g => g.items).find(i => i.href === pathname)?.label || 'Gestión Deportiva'}
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
