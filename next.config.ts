@@ -1,7 +1,6 @@
 import type {NextConfig} from 'next';
 import withPWAInit from "@ducanh2912/next-pwa";
 
-
 const withPWA = withPWAInit({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
@@ -41,4 +40,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPWA(nextConfig);
+// Only wrap with PWA if not in development or if specifically needed, 
+// to avoid Webpack/Turbopack conflicts in dev mode.
+export default process.env.NODE_ENV === "development" ? nextConfig : withPWA(nextConfig);
