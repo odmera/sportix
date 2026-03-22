@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Search, Filter, Users, Camera, Ruler, Weight, Activity, Phone, Calendar as CalendarIcon } from 'lucide-react'
+import { Plus, Search, Filter, Users, Camera, Ruler, Weight, Activity, Phone, ShieldCheck, AlertCircle } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -39,6 +39,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { format, differenceInYears } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -54,6 +55,7 @@ const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad', 'RUC'] as const;
 const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 const lateralities = ['Derecho', 'Izquierdo', 'Ambidiestro'] as const;
 const sizes = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'] as const;
 
 // Generador de 30 jugadores (mock inicial)
 const initialMockPlayers = Array.from({ length: 30 }, (_, i) => {
@@ -64,6 +66,11 @@ const initialMockPlayers = Array.from({ length: 30 }, (_, i) => {
   const name = `${names[i % names.length]} ${lastNames[i % lastNames.length]}`;
   const teamIds = i < 10 ? ['t1'] : i < 20 ? ['t2'] : i < 25 ? ['t3'] : ['t1', 't2'];
   
+  // Lógica de estados aleatorios para el mock
+  let status: typeof playerStatuses[number] = 'Activo';
+  if (i % 8 === 0) status = 'Lesionado';
+  if (i % 12 === 0) status = 'Suspendido';
+
   return {
     id,
     name,
@@ -73,7 +80,8 @@ const initialMockPlayers = Array.from({ length: 30 }, (_, i) => {
     position: positions[i % positions.length],
     number: (i + 1).toString(),
     teamIds,
-    status: i % 7 === 0 ? 'Lesionado' : 'Activo',
+    status,
+    isEnabled: i % 15 !== 0, // La mayoría están habilitados
     photo: `https://picsum.photos/seed/p${id}/40/40`,
     birthDate: '1995-05-15',
     age: 28,
@@ -126,6 +134,19 @@ export default function JugadoresPage() {
         {team.name}
       </Badge>
     );
+  };
+
+  const getStatusBadge = (status: typeof playerStatuses[number]) => {
+    switch (status) {
+      case 'Activo':
+        return <Badge className="bg-green-100 text-green-700 hover:bg-green-100 font-normal">Activo</Badge>;
+      case 'Lesionado':
+        return <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 font-normal">Lesionado</Badge>;
+      case 'Suspendido':
+        return <Badge className="bg-red-100 text-red-700 hover:bg-red-100 font-normal">Suspendido</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
   };
 
   return (
@@ -307,6 +328,49 @@ export default function JugadoresPage() {
                 </div>
               </div>
 
+              {/* SECCIÓN 5: ESTADO Y ADMINISTRACIÓN */}
+              <div className="space-y-4 pt-4 border-t">
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
+                  <ShieldCheck className="h-4 w-4" /> 5. Gestión Administrativa
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Estado Deportivo Actual</Label>
+                    <Select defaultValue="Activo">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccionar estado" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {playerStatuses.map(status => (
+                          <SelectItem key={status} value={status}>
+                            <div className="flex items-center gap-2">
+                              <div className={cn(
+                                "h-2 w-2 rounded-full",
+                                status === 'Activo' ? "bg-green-500" : status === 'Lesionado' ? "bg-amber-500" : "bg-red-500"
+                              )} />
+                              {status}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[10px] text-muted-foreground">Define la disponibilidad inmediata para convocatorias.</p>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border">
+                    <div className="space-y-0.5">
+                      <Label className="text-sm font-medium">Habilitado en Sistema</Label>
+                      <p className="text-[10px] text-muted-foreground">Indica si el jugador figura en la plantilla oficial del club.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-medium text-muted-foreground">Inactivo</span>
+                      <Switch defaultChecked />
+                      <span className="text-[10px] font-medium">Habilitado</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <DialogFooter className="pt-6 border-t">
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
                 <Button type="submit">Guardar Jugador</Button>
@@ -350,19 +414,19 @@ export default function JugadoresPage() {
             <Table>
               <TableHeader className="bg-muted/50">
                 <TableRow>
-                  <TableHead className="w-[300px]">Jugador</TableHead>
+                  <TableHead className="w-[250px]">Jugador</TableHead>
                   <TableHead>Posición</TableHead>
-                  <TableHead>Edad</TableHead>
                   <TableHead>Dorsal</TableHead>
                   <TableHead>Equipo(s)</TableHead>
-                  <TableHead>Estado</TableHead>
+                  <TableHead>Condición Física</TableHead>
+                  <TableHead className="text-center">Sistema</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredPlayers.length > 0 ? (
                   filteredPlayers.map((player) => (
-                    <TableRow key={player.id} className="hover:bg-muted/30 transition-colors">
+                    <TableRow key={player.id} className={cn("hover:bg-muted/30 transition-colors", !player.isEnabled && "opacity-60 bg-gray-50")}>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9 border">
@@ -371,14 +435,13 @@ export default function JugadoresPage() {
                           </Avatar>
                           <div>
                             <p className="font-medium text-sm">{player.name}</p>
-                            <p className="text-xs text-muted-foreground">{player.email}</p>
+                            <p className="text-[10px] text-muted-foreground">{player.age} años • {player.email}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary" className="font-normal">{player.position}</Badge>
+                        <Badge variant="secondary" className="font-normal text-[10px]">{player.position}</Badge>
                       </TableCell>
-                      <TableCell>{player.age} años</TableCell>
                       <TableCell className="font-mono font-bold text-primary">#{player.number}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
@@ -386,17 +449,19 @@ export default function JugadoresPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge 
-                          className={cn(
-                            "font-normal",
-                            player.status === 'Activo' ? "bg-green-100 text-green-700 hover:bg-green-100" : "bg-yellow-100 text-yellow-700 hover:bg-yellow-100"
+                        {getStatusBadge(player.status)}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex justify-center">
+                          {player.isEnabled ? (
+                            <ShieldCheck className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <AlertCircle className="h-4 w-4 text-muted-foreground" />
                           )}
-                        >
-                          {player.status}
-                        </Badge>
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm">Editar</Button>
+                        <Button variant="ghost" size="sm" className="h-8">Editar</Button>
                       </TableCell>
                     </TableRow>
                   ))
@@ -412,9 +477,19 @@ export default function JugadoresPage() {
           </div>
           <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
             <span>Mostrando {filteredPlayers.length} de {initialMockPlayers.length} jugadores</span>
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              <span>Plantilla total del club</span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <div className="h-2 w-2 rounded-full bg-green-500" />
+                <span className="text-[10px]">Activos</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="h-2 w-2 rounded-full bg-amber-500" />
+                <span className="text-[10px]">Lesionados</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="h-2 w-2 rounded-full bg-red-500" />
+                <span className="text-[10px]">Suspendidos</span>
+              </div>
             </div>
           </div>
         </CardContent>
