@@ -13,7 +13,8 @@ import {
   Instagram, 
   Facebook, 
   Globe,
-  Camera
+  Camera,
+  Palette
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
@@ -31,6 +32,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 
 interface TeamEntry {
   id: string;
@@ -44,13 +46,26 @@ interface TeamEntry {
   dt: string;
   playerCount: string;
   logo_url?: string;
+  identityColor: string;
 }
+
+const colorPresets = [
+  { name: 'Rojo', class: 'bg-red-500' },
+  { name: 'Azul', class: 'bg-blue-500' },
+  { name: 'Verde', class: 'bg-green-500' },
+  { name: 'Amarillo', class: 'bg-yellow-500' },
+  { name: 'Morado', class: 'bg-purple-500' },
+  { name: 'Naranja', class: 'bg-orange-500' },
+  { name: 'Rosa', class: 'bg-pink-500' },
+  { name: 'Cian', class: 'bg-cyan-500' },
+];
 
 export default function ClubesPage() {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   
+  const [clubColor, setClubColor] = useState('bg-primary')
   const [teams, setTeams] = useState<TeamEntry[]>([
     { 
       id: crypto.randomUUID(), 
@@ -61,7 +76,8 @@ export default function ClubesPage() {
       localColor: '', 
       visitorColor: '', 
       dt: '', 
-      playerCount: '' 
+      playerCount: '',
+      identityColor: 'bg-red-500'
     }
   ])
 
@@ -75,7 +91,8 @@ export default function ClubesPage() {
       localColor: '', 
       visitorColor: '', 
       dt: '', 
-      playerCount: '' 
+      playerCount: '',
+      identityColor: 'bg-blue-500'
     }])
   }
 
@@ -93,7 +110,6 @@ export default function ClubesPage() {
     e.preventDefault()
     setLoading(true)
 
-    // Solo diseño por ahora, simulamos éxito
     setTimeout(() => {
       toast({
         title: "Registro de Club Iniciado",
@@ -115,9 +131,9 @@ export default function ClubesPage() {
       <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
         
         {/* 1. DATOS DEL CLUB */}
-        <Card className="shadow-md border-t-4 border-t-primary">
+        <Card className={cn("shadow-md border-t-4", clubColor.replace('bg-', 'border-'))}>
           <CardHeader className="flex flex-row items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+            <div className={cn("h-12 w-12 rounded-full flex items-center justify-center text-white", clubColor)}>
               <Shield className="h-6 w-6" />
             </div>
             <div>
@@ -134,6 +150,25 @@ export default function ClubesPage() {
               <div className="space-y-2">
                 <Label htmlFor="shortName">Nombre corto / Siglas</Label>
                 <Input id="shortName" name="shortName" placeholder="Ej: RA" required />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Identidad del Club</Label>
+              <div className="flex flex-wrap gap-2">
+                {colorPresets.map((color) => (
+                  <button
+                    key={color.name}
+                    type="button"
+                    onClick={() => setClubColor(color.class)}
+                    className={cn(
+                      "h-8 w-8 rounded-full transition-all border-2",
+                      color.class,
+                      clubColor === color.class ? "border-black scale-110 shadow-md" : "border-transparent hover:scale-105"
+                    )}
+                    title={color.name}
+                  />
+                ))}
               </div>
             </div>
 
@@ -158,7 +193,7 @@ export default function ClubesPage() {
                 <Input id="foundation" name="foundation" type="number" placeholder="2020" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="colors">Colores principales</Label>
+                <Label htmlFor="colors">Descripción Uniforme (Manual)</Label>
                 <Input id="colors" name="colors" placeholder="Ej: Verde y Blanco" />
               </div>
             </div>
@@ -273,7 +308,7 @@ export default function ClubesPage() {
 
           <div className="grid grid-cols-1 gap-6">
             {teams.map((team, index) => (
-              <Card key={team.id} className="relative shadow-sm hover:border-primary/50 transition-colors">
+              <Card key={team.id} className={cn("relative shadow-sm transition-all border-l-8", team.identityColor.replace('bg-', 'border-'))}>
                 <div className="absolute top-4 right-4 flex items-center gap-2">
                   <Badge variant="secondary">Equipo #{index + 1}</Badge>
                   {teams.length > 1 && (
@@ -291,99 +326,122 @@ export default function ClubesPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Información de la División</CardTitle>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="space-y-2">
-                    <Label>Nombre del equipo</Label>
-                    <Input 
-                      placeholder="Ej: Real Amigos Juvenil A" 
-                      value={team.name} 
-                      onChange={(e) => updateTeam(team.id, 'name', e.target.value)}
-                      required 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Categoría</Label>
-                    <Select value={team.category} onValueChange={(v) => updateTeam(team.id, 'category', v)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Masculino">Masculino</SelectItem>
-                        <SelectItem value="Femenino">Femenino</SelectItem>
-                        <SelectItem value="Mixto">Mixto</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Nivel</Label>
-                    <Select value={team.level} onValueChange={(v) => updateTeam(team.id, 'level', v)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Amateur">Amateur</SelectItem>
-                        <SelectItem value="Semiprofesional">Semiprofesional</SelectItem>
-                        <SelectItem value="Profesional">Profesional</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Rango de Edad</Label>
-                    <Select value={team.ageCategory} onValueChange={(v) => updateTeam(team.id, 'ageCategory', v)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Libre">Libre / Abierta</SelectItem>
-                        <SelectItem value="Sub-20">Sub-20</SelectItem>
-                        <SelectItem value="Sub-17">Sub-17</SelectItem>
-                        <SelectItem value="+30">+30 Senior</SelectItem>
-                        <SelectItem value="+40">+40 Máster</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Director Técnico (DT)</Label>
-                    <Input 
-                      placeholder="Nombre del DT" 
-                      value={team.dt} 
-                      onChange={(e) => updateTeam(team.id, 'dt', e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Cant. Jugadores (aprox)</Label>
-                    <Input 
-                      type="number" 
-                      placeholder="22" 
-                      value={team.playerCount} 
-                      onChange={(e) => updateTeam(team.id, 'playerCount', e.target.value)}
-                    />
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                      <Label>Nombre del equipo</Label>
+                      <Input 
+                        placeholder="Ej: Real Amigos Juvenil A" 
+                        value={team.name} 
+                        onChange={(e) => updateTeam(team.id, 'name', e.target.value)}
+                        required 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Categoría</Label>
+                      <Select value={team.category} onValueChange={(v) => updateTeam(team.id, 'category', v)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Masculino">Masculino</SelectItem>
+                          <SelectItem value="Femenino">Femenino</SelectItem>
+                          <SelectItem value="Mixto">Mixto</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Nivel</Label>
+                      <Select value={team.level} onValueChange={(v) => updateTeam(team.id, 'level', v)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Amateur">Amateur</SelectItem>
+                          <SelectItem value="Semiprofesional">Semiprofesional</SelectItem>
+                          <SelectItem value="Profesional">Profesional</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label>Uniforme Local (Color)</Label>
-                    <Input 
-                      placeholder="Ej: Rojo con rayas negras" 
-                      value={team.localColor} 
-                      onChange={(e) => updateTeam(team.id, 'localColor', e.target.value)}
-                    />
+                  <div className="space-y-3">
+                    <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color Distintivo del Equipo</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {colorPresets.map((color) => (
+                        <button
+                          key={color.name}
+                          type="button"
+                          onClick={() => updateTeam(team.id, 'identityColor', color.class)}
+                          className={cn(
+                            "h-7 w-7 rounded-full transition-all border-2",
+                            color.class,
+                            team.identityColor === color.class ? "border-black scale-110 shadow-sm" : "border-transparent hover:scale-105"
+                          )}
+                          title={color.name}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Uniforme Visitante (Color)</Label>
-                    <Input 
-                      placeholder="Ej: Blanco total" 
-                      value={team.visitorColor} 
-                      onChange={(e) => updateTeam(team.id, 'visitorColor', e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Liga / Torneo Actual</Label>
-                    <Input 
-                      placeholder="Nombre de la liga" 
-                      value={team.league} 
-                      onChange={(e) => updateTeam(team.id, 'league', e.target.value)}
-                    />
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                      <Label>Rango de Edad</Label>
+                      <Select value={team.ageCategory} onValueChange={(v) => updateTeam(team.id, 'ageCategory', v)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Libre">Libre / Abierta</SelectItem>
+                          <SelectItem value="Sub-20">Sub-20</SelectItem>
+                          <SelectItem value="Sub-17">Sub-17</SelectItem>
+                          <SelectItem value="+30">+30 Senior</SelectItem>
+                          <SelectItem value="+40">+40 Máster</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Director Técnico (DT)</Label>
+                      <Input 
+                        placeholder="Nombre del DT" 
+                        value={team.dt} 
+                        onChange={(e) => updateTeam(team.id, 'dt', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Cant. Jugadores (aprox)</Label>
+                      <Input 
+                        type="number" 
+                        placeholder="22" 
+                        value={team.playerCount} 
+                        onChange={(e) => updateTeam(team.id, 'playerCount', e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Uniforme Local (Color)</Label>
+                      <Input 
+                        placeholder="Ej: Rojo con rayas negras" 
+                        value={team.localColor} 
+                        onChange={(e) => updateTeam(team.id, 'localColor', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Uniforme Visitante (Color)</Label>
+                      <Input 
+                        placeholder="Ej: Blanco total" 
+                        value={team.visitorColor} 
+                        onChange={(e) => updateTeam(team.id, 'visitorColor', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Liga / Torneo Actual</Label>
+                      <Input 
+                        placeholder="Nombre de la liga" 
+                        value={team.league} 
+                        onChange={(e) => updateTeam(team.id, 'league', e.target.value)}
+                      />
+                    </div>
                   </div>
                 </CardContent>
                 <CardFooter className="bg-muted/20 border-t py-3 flex justify-between items-center">
@@ -402,7 +460,7 @@ export default function ClubesPage() {
         <Separator />
 
         <div className="flex flex-col sm:flex-row gap-4 pt-4">
-          <Button type="submit" size="lg" className="flex-1 text-lg font-headline gap-2" disabled={loading}>
+          <Button type="submit" size="lg" className={cn("flex-1 text-lg font-headline gap-2 text-white", clubColor)} disabled={loading}>
             {loading ? 'Procesando...' : (
               <>
                 <Shield className="h-5 w-5" /> Registrar Club y Equipos

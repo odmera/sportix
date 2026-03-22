@@ -37,7 +37,7 @@ import { Input } from '@/components/ui/input'
 import { useUserSession } from '@/contexts/user-role-context'
 import { cn } from '@/lib/utils'
 
-// Datos de ejemplo para los equipos del club
+// Datos de ejemplo para los equipos del club con colores dinámicos
 const mockTeams = [
   {
     id: '1',
@@ -124,10 +124,10 @@ export default function TeamDashboard() {
               className="group cursor-pointer hover:shadow-lg transition-all hover:border-primary/50 relative overflow-hidden"
               onClick={() => setSelectedTeam(team)}
             >
-              <div className={cn("absolute top-0 left-0 w-1 h-full", team.color)} />
+              <div className={cn("absolute top-0 left-0 w-1.5 h-full", team.color)} />
               <CardHeader className="pb-2">
                 <div className="flex justify-between items-start">
-                  <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                  <div className={cn("h-12 w-12 rounded-lg flex items-center justify-center text-white group-hover:scale-110 transition-transform", team.color)}>
                     <Shield className="h-7 w-7" />
                   </div>
                   <Badge variant="outline" className="font-normal">{team.level}</Badge>
@@ -176,7 +176,7 @@ export default function TeamDashboard() {
           <div>
             <h2 className="text-2xl font-bold font-headline flex items-center gap-2">
               {selectedTeam.name}
-              <Badge variant="secondary" className="ml-2 font-normal text-xs">{selectedTeam.ageCategory}</Badge>
+              <Badge className={cn("ml-2 font-normal text-white text-xs", selectedTeam.color)}>{selectedTeam.ageCategory}</Badge>
             </h2>
             <p className="text-muted-foreground text-sm">Resumen de rendimiento y gestión del equipo.</p>
           </div>
