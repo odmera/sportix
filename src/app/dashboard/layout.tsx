@@ -11,9 +11,10 @@ import {
   Users,
   Calendar,
   ClipboardCheck,
-  Trophy,
   Shield,
-  PlusCircle,
+  MapPin,
+  Trophy,
+  Sword,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -32,12 +33,10 @@ import {
   SidebarInset,
   SidebarGroup,
   SidebarGroupLabel,
-  SidebarSeparator,
 } from '@/components/ui/sidebar'
 import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { createClient } from '@/lib/supabase/client'
-import { useToast } from '@/hooks/use-toast'
 import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
 import { SUPER_ADMIN_EMAIL } from '@/lib/config'
 
@@ -49,6 +48,14 @@ const menuGroups = [
       { href: '/dashboard/jugadores', label: 'Jugadores', icon: Users },
       { href: '/dashboard/partidos', label: 'Partidos', icon: Calendar },
       { href: '/dashboard/convocatorias', label: 'Convocatorias', icon: ClipboardCheck },
+    ],
+  },
+  {
+    title: 'Parametrización',
+    items: [
+      { href: '/dashboard/canchas', label: 'Canchas', icon: MapPin },
+      { href: '/dashboard/ligas', label: 'Ligas', icon: Trophy },
+      { href: '/dashboard/rivales', label: 'Rivales', icon: Sword },
     ],
   },
   {
@@ -152,7 +159,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       >
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-             <Avatar className="h-14 w-14 border">
+             <Avatar className="h-10 w-10 border">
                 <AvatarImage src={establishmentLogo || undefined} alt={establishmentName} />
                 <AvatarFallback>
                     {establishmentName?.charAt(0) || <Logo className="h-8 w-8" />}
@@ -188,7 +195,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
         <SidebarFooter className="p-4">
           <div className="flex items-center gap-3">
-            <Avatar className="border">
+            <Avatar className="border h-8 w-8">
                 <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col overflow-hidden">

@@ -32,14 +32,37 @@ export interface Player {
   enabled: boolean;
 }
 
+export interface Field {
+  id: string;
+  name: string;
+  city: string;
+  location: string;
+}
+
+export interface League {
+  id: string;
+  name: string;
+}
+
+export interface Opponent {
+  id: string;
+  name: string;
+}
+
 export interface Match {
   id: string;
+  teamId: string;
   date: string; // ISO String
-  rival: string;
-  location: string;
-  type: 'Liga' | 'Amistoso' | 'Torneo';
-  result?: string; // Ej: "2-1"
-  status: 'Programado' | 'Jugado' | 'Cancelado';
+  rivalId: string;
+  rivalName?: string;
+  fieldId: string;
+  fieldName?: string;
+  leagueId: string;
+  leagueName?: string;
+  type: string;
+  result?: string;
+  status: 'upcoming' | 'played' | 'cancelled';
+  win?: boolean;
 }
 
 export interface CallUp {
@@ -52,7 +75,7 @@ export interface CallUp {
   created_at: string;
 }
 
-// Interfaces antiguas mantenidas para compatibilidad durante la migración si es necesario
+// Interfaces antiguas mantenidas para compatibilidad
 export interface Appointment {
   id: string;
   start_time: string;

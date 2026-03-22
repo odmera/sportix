@@ -2,7 +2,7 @@
 "use client"
 
 import { useState } from 'react'
-import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock } from 'lucide-react'
+import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -34,6 +34,7 @@ import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
+import type { Field, League, Opponent, Match } from '@/lib/types'
 
 const mockTeams = [
   { id: 't1', name: 'Real Amigos A', color: 'bg-red-500' },
@@ -41,31 +42,67 @@ const mockTeams = [
   { id: 't3', name: 'Real Amigas', color: 'bg-pink-500' },
 ];
 
-const initialMockMatches = [
-  { id: 'm1', teamId: 't1', rival: 'Los Galácticos F.C.', date: '2024-05-25T18:00:00', location: 'Campo Municipal Nro. 3', type: 'Liga Amateur', status: 'upcoming' },
-  { id: 'm2', teamId: 't2', rival: 'Barrio Norte', date: '2024-05-26T10:00:00', location: 'Polideportivo Central', type: 'Amistoso', status: 'upcoming' },
-  { id: 'm3', teamId: 't1', rival: 'Dep. Amistad', date: '2024-05-12T16:00:00', location: 'Estadio Local', type: 'Liga', status: 'played', result: '2 - 1', win: true },
+const initialFields: Field[] = [
+  { id: 'f1', name: 'La Troja', city: 'Cali', location: 'Pance' },
+  { id: 'f2', name: 'Super Bowl', city: 'Cali', location: 'Av. Cañasgordas' },
+  { id: 'f3', name: 'Estadio Jamundí', city: 'Jamundí', location: 'Centro' },
+  { id: 'f4', name: 'El Dorado', city: 'Cali', location: 'Sur' },
+];
+
+const initialLeagues: League[] = [
+  { id: 'l1', name: 'Copa Trinches' },
+  { id: 'l2', name: 'LFA - Liga Fútbol Amateur' },
+  { id: 'l3', name: 'Liga Premier' },
+  { id: 'l4', name: 'Amistoso' },
+];
+
+const initialOpponents: Opponent[] = [
+  { id: 'o1', name: 'Galaty F.C.' },
+  { id: 'o2', name: 'Ciudad Modelo' },
+  { id: 'o3', name: 'Talen F.C.' },
+];
+
+const initialMockMatches: Match[] = [
+  { id: 'm1', teamId: 't1', rivalId: 'o1', rivalName: 'Galaty F.C.', date: '2024-05-25T18:00:00', fieldId: 'f1', fieldName: 'La Troja', leagueId: 'l1', leagueName: 'Copa Trinches', type: 'Liga Amateur', status: 'upcoming' },
 ];
 
 export default function PartidosPage() {
   const { toast } = useToast();
   const [selectedTeam, setSelectedTeam] = useState('all');
-  const [matches, setMatches] = useState(initialMockMatches);
+  const [matches, setMatches] = useState<Match[]>(initialMockMatches);
+  const [fields, setFields] = useState<Field[]>(initialFields);
+  const [leagues, setLeagues] = useState<League[]>(initialLeagues);
+  const [opponents, setOpponents] = useState<Opponent[]>(initialOpponents);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const filteredMatches = matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam);
+  // Estados para creación rápida dentro del form de partido
+  const [newFieldName, setNewFieldName] = useState('');
+  const [newLeagueName, setNewLeagueName] = useState('');
+  const [newOpponentName, setNewOpponentName] = useState('');
 
   const handleCreateMatch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
-    const newMatch = {
+    const rivalId = formData.get('rivalId') as string;
+    const fieldId = formData.get('fieldId') as string;
+    const leagueId = formData.get('leagueId') as string;
+
+    const rival = opponents.find(o => o.id === rivalId)?.name || 'Rival Desconocido';
+    const field = fields.find(f => f.id === fieldId)?.name || 'Campo Desconocido';
+    const league = leagues.find(l => l.id === leagueId)?.name || 'Torneo Desconocido';
+
+    const newMatch: Match = {
       id: Math.random().toString(36).substr(2, 9),
       teamId: formData.get('teamId') as string,
-      rival: formData.get('rival') as string,
+      rivalId,
+      rivalName: rival,
       date: `${formData.get('date')}T${formData.get('time')}:00`,
-      location: formData.get('location') as string,
-      type: formData.get('type') as string,
+      fieldId,
+      fieldName: field,
+      leagueId,
+      leagueName: league,
+      type: league,
       status: 'upcoming'
     };
 
@@ -74,16 +111,42 @@ export default function PartidosPage() {
     
     toast({
       title: "Partido Programado",
-      description: `Encuentro contra ${newMatch.rival} ha sido registrado.`,
+      description: `Encuentro contra ${newMatch.rivalName} ha sido registrado.`,
     });
   };
+
+  const addNewOpponent = () => {
+    if (!newOpponentName) return;
+    const newItem = { id: `new-o-${Date.now()}`, name: newOpponentName };
+    setOpponents([...opponents, newItem]);
+    setNewOpponentName('');
+    toast({ title: "Rival Creado", description: `"${newItem.name}" añadido a la lista.` });
+  };
+
+  const addNewField = () => {
+    if (!newFieldName) return;
+    const newItem = { id: `new-f-${Date.now()}`, name: newFieldName, city: 'Cali', location: 'Por definir' };
+    setFields([...fields, newItem]);
+    setNewFieldName('');
+    toast({ title: "Cancha Creada", description: `"${newItem.name}" añadida a la lista.` });
+  };
+
+  const addNewLeague = () => {
+    if (!newLeagueName) return;
+    const newItem = { id: `new-l-${Date.now()}`, name: newLeagueName };
+    setLeagues([...leagues, newItem]);
+    setNewLeagueName('');
+    toast({ title: "Liga Creada", description: `"${newItem.name}" añadida a la lista.` });
+  };
+
+  const filteredMatches = matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold font-headline">Calendario de Partidos</h2>
-          <p className="text-muted-foreground">Gestiona los próximos encuentros y resultados.</p>
+          <p className="text-muted-foreground">Gestiona los encuentros, escenarios y torneos oficiales.</p>
         </div>
         <div className="flex items-center gap-2">
           <Select value={selectedTeam} onValueChange={setSelectedTeam}>
@@ -105,20 +168,20 @@ export default function PartidosPage() {
                 <Plus className="mr-2 h-4 w-4" /> Programar Partido
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="text-2xl font-headline">Nuevo Encuentro</DialogTitle>
                 <DialogDescription>
-                  Completa los detalles para agendar el próximo partido del equipo.
+                  Agenda los detalles del próximo partido. Si el rival o cancha no existen, puedes crearlos aquí.
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleCreateMatch} className="space-y-4 py-4">
+              <form onSubmit={handleCreateMatch} className="space-y-6 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="teamId">Equipo Local</Label>
+                    <Label>Equipo Local</Label>
                     <Select name="teamId" required defaultValue={selectedTeam !== 'all' ? selectedTeam : undefined}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Seleccionar equipo" />
+                        <SelectValue placeholder="Seleccionar" />
                       </SelectTrigger>
                       <SelectContent>
                         {mockTeams.map(t => (
@@ -127,25 +190,58 @@ export default function PartidosPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                  
                   <div className="space-y-2">
-                    <Label htmlFor="type">Tipo de Encuentro</Label>
-                    <Select name="type" required>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Ej: Liga" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Liga Amateur">Liga Amateur</SelectItem>
-                        <SelectItem value="Torneo Local">Torneo Local</SelectItem>
-                        <SelectItem value="Amistoso">Amistoso</SelectItem>
-                        <SelectItem value="Copa">Copa</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Label>Torneo / Liga</Label>
+                    <div className="flex gap-2">
+                      <Select name="leagueId" required>
+                        <SelectTrigger className="flex-1">
+                          <SelectValue placeholder="Ej: Copa Trinches" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {leagues.map(l => (
+                            <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button type="button" variant="outline" size="icon"><PlusCircle className="h-4 w-4"/></Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader><DialogTitle>Crear Liga</DialogTitle></DialogHeader>
+                          <Input value={newLeagueName} onChange={e => setNewLeagueName(e.target.value)} placeholder="Nombre de la liga..." />
+                          <Button type="button" onClick={addNewLeague}>Guardar</Button>
+                        </DialogContent>
+                      </Dialog>
+                    </div>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="rival">Rival</Label>
-                  <Input id="rival" name="rival" placeholder="Nombre del club rival" required />
+                  <Label>Rival</Label>
+                  <div className="flex gap-2">
+                    <Select name="rivalId" required>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Busca un club rival..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {opponents.map(o => (
+                          <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button type="button" variant="outline" size="icon"><PlusCircle className="h-4 w-4"/></Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader><DialogTitle>Crear Rival</DialogTitle></DialogHeader>
+                        <Input value={newOpponentName} onChange={e => setNewOpponentName(e.target.value)} placeholder="Nombre del club..." />
+                        <Button type="button" onClick={addNewOpponent}>Guardar</Button>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -166,16 +262,34 @@ export default function PartidosPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="location">Ubicación / Cancha</Label>
-                  <div className="relative">
-                    <Input id="location" name="location" placeholder="Ej: Cancha Central Nro 1" required className="pl-10" />
-                    <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Label>Cancha / Sede</Label>
+                  <div className="flex gap-2">
+                    <Select name="fieldId" required>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Busca una cancha..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {fields.map(f => (
+                          <SelectItem key={f.id} value={f.id}>{f.name} ({f.location})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button type="button" variant="outline" size="icon"><PlusCircle className="h-4 w-4"/></Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader><DialogTitle>Crear Cancha</DialogTitle></DialogHeader>
+                        <Input value={newFieldName} onChange={e => setNewFieldName(e.target.value)} placeholder="Nombre de la sede..." />
+                        <Button type="button" onClick={addNewField}>Guardar</Button>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </div>
 
                 <DialogFooter className="pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-                  <Button type="submit">Agendar Partido</Button>
+                  <Button type="submit">Agendar Encuentro</Button>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -198,21 +312,24 @@ export default function PartidosPage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Badge variant="secondary" className="font-normal">{team?.name}</Badge>
-                        <Badge variant="outline" className="font-normal">{match.type}</Badge>
+                        <Badge variant="outline" className="font-normal">{match.leagueName}</Badge>
                       </div>
                       <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20">Programado</Badge>
                     </div>
-                    <CardTitle className="text-xl mt-2">vs. {match.rival}</CardTitle>
+                    <CardTitle className="text-xl mt-2 flex items-center gap-3">
+                      vs. {match.rivalName}
+                      <Sword className="h-4 w-4 text-muted-foreground" />
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                       <div className="flex items-center text-muted-foreground">
                         <CalendarDays className="mr-2 h-4 w-4 text-primary" />
                         {format(new Date(match.date), "PPP 'a las' HH:mm'hs'", { locale: es })}
                       </div>
                       <div className="flex items-center text-muted-foreground">
                         <MapPin className="mr-2 h-4 w-4 text-primary" />
-                        {match.location}
+                        {match.fieldName}
                       </div>
                     </div>
                     <div className="mt-4 flex gap-2">
@@ -246,9 +363,9 @@ export default function PartidosPage() {
                       {mockTeams.find(t => t.id === match.teamId)?.name}
                      </Badge>
                   </div>
-                  <p className="font-bold text-lg">{match.rival}</p>
+                  <p className="font-bold text-lg">{match.rivalName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {format(new Date(match.date), "dd MMM, yyyy", { locale: es })} • {match.type}
+                    {format(new Date(match.date), "dd MMM, yyyy", { locale: es })} • {match.leagueName}
                   </p>
                 </div>
                 <div className="flex items-center gap-6">
