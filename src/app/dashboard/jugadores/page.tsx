@@ -2,11 +2,10 @@
 "use client"
 
 import { useState, useMemo } from 'react'
-import { Plus, Search, Filter, Users, Shield } from 'lucide-react'
+import { Plus, Search, Filter, Users } from 'lucide-react'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -31,66 +30,34 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
-// Mock de equipos del club
 const mockTeams = [
   { id: 't1', name: 'Real Amigos A', color: 'bg-red-500' },
   { id: 't2', name: 'Real Amigos B', color: 'bg-blue-500' },
   { id: 't3', name: 'Real Amigas', color: 'bg-pink-500' },
 ];
 
-// Mock de jugadores con relación a equipos
-const mockPlayers = [
-  {
-    id: '1',
-    name: 'Carlos Ruiz',
-    email: 'carlos.ruiz@ejemplo.com',
-    position: 'Defensa',
-    number: '4',
-    teamIds: ['t1'],
-    status: 'Activo',
-    photo: 'https://picsum.photos/seed/p1/40/40'
-  },
-  {
-    id: '2',
-    name: 'Juan Pérez',
-    email: 'juan.p@ejemplo.com',
-    position: 'Mediocentro',
-    number: '10',
-    teamIds: ['t1', 't2'], // Jugador en dos equipos
-    status: 'Activo',
-    photo: 'https://picsum.photos/seed/p2/40/40'
-  },
-  {
-    id: '3',
-    name: 'Ana Martínez',
-    email: 'ana.m@ejemplo.com',
-    position: 'Delantera',
-    number: '9',
-    teamIds: ['t3'],
-    status: 'Activo',
-    photo: 'https://picsum.photos/seed/p3/40/40'
-  },
-  {
-    id: '4',
-    name: 'Luis García',
-    email: 'luis.g@ejemplo.com',
-    position: 'Portero',
-    number: '1',
-    teamIds: ['t2'],
-    status: 'Lesionado',
-    photo: 'https://picsum.photos/seed/p4/40/40'
-  },
-  {
-    id: '5',
-    name: 'Roberto Gómez',
-    email: 'roberto.g@ejemplo.com',
-    position: 'Delantero',
-    number: '7',
-    teamIds: ['t1'],
-    status: 'Activo',
-    photo: 'https://picsum.photos/seed/p5/40/40'
-  }
-];
+const positions = ['Portero', 'Defensa', 'Mediocentro', 'Delantero'] as const;
+
+// Generador de 30 jugadores
+const mockPlayers = Array.from({ length: 30 }, (_, i) => {
+  const id = (i + 1).toString();
+  const names = ['Carlos', 'Juan', 'Luis', 'Roberto', 'Andrés', 'Mateo', 'Diego', 'Santi', 'Marcos', 'Felipe', 'Ana', 'Lucía', 'María', 'Elena', 'Sofía'];
+  const lastNames = ['Ruiz', 'Pérez', 'García', 'Gómez', 'Martínez', 'López', 'Rodríguez', 'Sánchez', 'Torres', 'Ramírez'];
+  
+  const name = `${names[i % names.length]} ${lastNames[i % lastNames.length]}`;
+  const teamIds = i < 10 ? ['t1'] : i < 20 ? ['t2'] : i < 25 ? ['t3'] : ['t1', 't2']; // Algunos en dos equipos
+  
+  return {
+    id,
+    name,
+    email: `${name.toLowerCase().replace(' ', '.')}@ejemplo.com`,
+    position: positions[i % positions.length],
+    number: (i + 1).toString(),
+    teamIds,
+    status: i % 7 === 0 ? 'Lesionado' : 'Activo',
+    photo: `https://picsum.photos/seed/p${id}/40/40`
+  };
+});
 
 export default function JugadoresPage() {
   const [searchTerm, setSearchTerm] = useState('')
@@ -104,9 +71,6 @@ export default function JugadoresPage() {
       return matchesSearch && matchesTeam;
     });
   }, [searchTerm, selectedTeam]);
-
-  // Si solo hay un equipo, simplificamos la UI no mostrando el filtro de equipo
-  const showTeamFilter = mockTeams.length > 1;
 
   const getTeamBadge = (teamId: string) => {
     const team = mockTeams.find(t => t.id === teamId);
@@ -128,7 +92,7 @@ export default function JugadoresPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold font-headline">Plantilla del Club</h2>
-          <p className="text-muted-foreground">Administra la información de todos los jugadores de tus equipos.</p>
+          <p className="text-muted-foreground">Administra la información de los {mockPlayers.length} jugadores.</p>
         </div>
         <Button className="bg-primary text-primary-foreground">
           <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
@@ -148,22 +112,20 @@ export default function JugadoresPage() {
               />
             </div>
             
-            {showTeamFilter && (
-              <div className="w-full md:w-64">
-                <Select value={selectedTeam} onValueChange={setSelectedTeam}>
-                  <SelectTrigger className="bg-white">
-                    <Filter className="mr-2 h-4 w-4 text-muted-foreground" />
-                    <SelectValue placeholder="Filtrar por equipo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos los equipos</SelectItem>
-                    {mockTeams.map(team => (
-                      <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div className="w-full md:w-64">
+              <Select value={selectedTeam} onValueChange={setSelectedTeam}>
+                <SelectTrigger className="bg-white">
+                  <Filter className="mr-2 h-4 w-4 text-muted-foreground" />
+                  <SelectValue placeholder="Filtrar por equipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los equipos</SelectItem>
+                  {mockTeams.map(team => (
+                    <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -222,14 +184,13 @@ export default function JugadoresPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                      No se encontraron jugadores con los filtros aplicados.
+                      No se encontraron jugadores.
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </div>
-          
           <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
             <span>Mostrando {filteredPlayers.length} de {mockPlayers.length} jugadores</span>
             <div className="flex items-center gap-2">
