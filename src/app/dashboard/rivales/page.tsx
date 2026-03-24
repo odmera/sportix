@@ -1,8 +1,8 @@
 
 "use client"
 
-import { useState } from 'react'
-import { Plus, Sword, Search, Edit2, Trash2 } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { Plus, Sword, Search, Edit2, Trash2, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,6 +17,10 @@ const initialOpponents: Opponent[] = [
   { id: 'o2', name: 'Ciudad Modelo' },
   { id: 'o3', name: 'Talen F.C.' },
   { id: 'o4', name: 'Los Galácticos' },
+  { id: 'o5', name: 'Dep. Cali Amateur' },
+  { id: 'o6', name: 'America Libre' },
+  { id: 'o7', name: 'Barrio Unido' },
+  { id: 'o8', name: 'Inter de Pance' },
 ];
 
 export default function RivalesPage() {
@@ -37,9 +41,11 @@ export default function RivalesPage() {
     toast({ title: "Rival Registrado", description: `"${newOpponent.name}" ha sido añadido.` });
   };
 
-  const filteredOpponents = opponents.filter(o => 
-    o.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredOpponents = useMemo(() => {
+    return opponents.filter(o => 
+      o.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [opponents, searchTerm]);
 
   return (
     <div className="space-y-6">
@@ -74,34 +80,42 @@ export default function RivalesPage() {
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por nombre..."
-              className="pl-8"
+              className="pl-8 bg-white"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          <div className="hidden md:flex items-center text-xs text-muted-foreground gap-2">
+            <Info className="h-3 w-3" />
+            Mostrando {filteredOpponents.length} de {opponents.length} rivales
+          </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border bg-white overflow-hidden">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead>Club Rival</TableHead>
+                  <TableHead>ID de Registro</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredOpponents.length > 0 ? (
                   filteredOpponents.map((opponent) => (
-                    <TableRow key={opponent.id}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        <Sword className="h-4 w-4 text-primary" />
+                    <TableRow key={opponent.id} className="hover:bg-muted/30">
+                      <TableCell className="font-medium flex items-center gap-3 py-4">
+                        <div className="h-8 w-8 rounded bg-primary/10 flex items-center justify-center text-primary">
+                          <Sword className="h-4 w-4" />
+                        </div>
                         {opponent.name}
                       </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">#{opponent.id}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button variant="ghost" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
@@ -112,8 +126,8 @@ export default function RivalesPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
-                      No se encontraron rivales.
+                    <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                      No se encontraron rivales con ese nombre.
                     </TableCell>
                   </TableRow>
                 )}

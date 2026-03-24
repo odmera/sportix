@@ -1,8 +1,8 @@
 
 "use client"
 
-import { useState } from 'react'
-import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -28,12 +28,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import type { Field, League, Opponent, Match } from '@/lib/types'
 
 const mockTeams = [
@@ -60,6 +66,11 @@ const initialOpponents: Opponent[] = [
   { id: 'o1', name: 'Galaty F.C.' },
   { id: 'o2', name: 'Ciudad Modelo' },
   { id: 'o3', name: 'Talen F.C.' },
+  { id: 'o4', name: 'Los Galácticos' },
+  { id: 'o5', name: 'Dep. Cali Amateur' },
+  { id: 'o6', name: 'America Libre' },
+  { id: 'o7', name: 'Barrio Unido' },
+  { id: 'o8', name: 'Inter de Pance' },
 ];
 
 const initialMockMatches: Match[] = [
@@ -80,22 +91,37 @@ export default function PartidosPage() {
   const [newLeagueName, setNewLeagueName] = useState('');
   const [newOpponentName, setNewOpponentName] = useState('');
 
+  // Estados para el buscador de rivales
+  const [rivalSearch, setRivalSearch] = useState('');
+  const [selectedRivalId, setSelectedRivalId] = useState<string>('');
+  const [isRivalPopoverOpen, setIsRivalPopoverOpen] = useState(false);
+
+  const filteredOpponents = useMemo(() => {
+    return opponents.filter(o => 
+      o.name.toLowerCase().includes(rivalSearch.toLowerCase())
+    );
+  }, [opponents, rivalSearch]);
+
   const handleCreateMatch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
-    const rivalId = formData.get('rivalId') as string;
+    if (!selectedRivalId) {
+      toast({ variant: "destructive", title: "Falta Rival", description: "Debes seleccionar un equipo contrincante." });
+      return;
+    }
+
     const fieldId = formData.get('fieldId') as string;
     const leagueId = formData.get('leagueId') as string;
 
-    const rival = opponents.find(o => o.id === rivalId)?.name || 'Rival Desconocido';
+    const rival = opponents.find(o => o.id === selectedRivalId)?.name || 'Rival Desconocido';
     const field = fields.find(f => f.id === fieldId)?.name || 'Campo Desconocido';
     const league = leagues.find(l => l.id === leagueId)?.name || 'Torneo Desconocido';
 
     const newMatch: Match = {
       id: Math.random().toString(36).substr(2, 9),
       teamId: formData.get('teamId') as string,
-      rivalId,
+      rivalId: selectedRivalId,
       rivalName: rival,
       date: `${formData.get('date')}T${formData.get('time')}:00`,
       fieldId,
@@ -108,6 +134,8 @@ export default function PartidosPage() {
 
     setMatches([newMatch, ...matches]);
     setIsDialogOpen(false);
+    setSelectedRivalId('');
+    setRivalSearch('');
     
     toast({
       title: "Partido Programado",
@@ -119,8 +147,9 @@ export default function PartidosPage() {
     if (!newOpponentName) return;
     const newItem = { id: `new-o-${Date.now()}`, name: newOpponentName };
     setOpponents([...opponents, newItem]);
+    setSelectedRivalId(newItem.id);
     setNewOpponentName('');
-    toast({ title: "Rival Creado", description: `"${newItem.name}" añadido a la lista.` });
+    toast({ title: "Rival Creado", description: `"${newItem.name}" añadido y seleccionado.` });
   };
 
   const addNewField = () => {
@@ -172,7 +201,7 @@ export default function PartidosPage() {
               <DialogHeader>
                 <DialogTitle className="text-2xl font-headline">Nuevo Encuentro</DialogTitle>
                 <DialogDescription>
-                  Agenda los detalles del próximo partido. Si el rival o cancha no existen, puedes crearlos aquí.
+                  Agenda los detalles del próximo partido. Busca al rival o créalo si es nuevo.
                 </DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateMatch} className="space-y-6 py-4">
@@ -211,7 +240,7 @@ export default function PartidosPage() {
                         <DialogContent>
                           <DialogHeader><DialogTitle>Crear Liga</DialogTitle></DialogHeader>
                           <Input value={newLeagueName} onChange={e => setNewLeagueName(e.target.value)} placeholder="Nombre de la liga..." />
-                          <Button type="button" onClick={addNewLeague}>Guardar</Button>
+                          <Button type="button" onClick={addNewLeague} className="mt-2">Guardar</Button>
                         </DialogContent>
                       </Dialog>
                     </div>
@@ -219,26 +248,71 @@ export default function PartidosPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Rival</Label>
+                  <Label>Rival (Buscador)</Label>
                   <div className="flex gap-2">
-                    <Select name="rivalId" required>
-                      <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Busca un club rival..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {opponents.map(o => (
-                          <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={isRivalPopoverOpen} onOpenChange={setIsRivalPopoverOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={isRivalPopoverOpen}
+                          className="flex-1 justify-between text-left font-normal"
+                        >
+                          {selectedRivalId
+                            ? opponents.find((o) => o.id === selectedRivalId)?.name
+                            : "Busca un club rival..."}
+                          <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0" align="start">
+                        <div className="flex items-center border-b px-3">
+                          <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                          <Input
+                            placeholder="Escribe para buscar..."
+                            value={rivalSearch}
+                            onChange={(e) => setRivalSearch(e.target.value)}
+                            className="flex h-10 w-full border-0 bg-transparent py-3 text-sm outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50"
+                          />
+                        </div>
+                        <ScrollArea className="h-[200px]">
+                          <div className="p-1">
+                            {filteredOpponents.length === 0 ? (
+                              <p className="p-4 text-center text-sm text-muted-foreground">No se encontró el rival.</p>
+                            ) : (
+                              filteredOpponents.map((o) => (
+                                <div
+                                  key={o.id}
+                                  className={cn(
+                                    "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
+                                    selectedRivalId === o.id && "bg-accent text-accent-foreground"
+                                  )}
+                                  onClick={() => {
+                                    setSelectedRivalId(o.id);
+                                    setIsRivalPopoverOpen(false);
+                                  }}
+                                >
+                                  <Sword className="mr-2 h-4 w-4 opacity-50" />
+                                  {o.name}
+                                  {selectedRivalId === o.id && <Check className="ml-auto h-4 w-4" />}
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </PopoverContent>
+                    </Popover>
+
                     <Dialog>
                       <DialogTrigger asChild>
-                        <Button type="button" variant="outline" size="icon"><PlusCircle className="h-4 w-4"/></Button>
+                        <Button type="button" variant="outline" size="icon" title="Crear nuevo rival"><PlusCircle className="h-4 w-4"/></Button>
                       </DialogTrigger>
                       <DialogContent>
-                        <DialogHeader><DialogTitle>Crear Rival</DialogTitle></DialogHeader>
-                        <Input value={newOpponentName} onChange={e => setNewOpponentName(e.target.value)} placeholder="Nombre del club..." />
-                        <Button type="button" onClick={addNewOpponent}>Guardar</Button>
+                        <DialogHeader><DialogTitle>Crear Nuevo Rival</DialogTitle></DialogHeader>
+                        <div className="space-y-4 py-2">
+                          <Label>Nombre del Club</Label>
+                          <Input value={newOpponentName} onChange={e => setNewOpponentName(e.target.value)} placeholder="Ej: Real Amigos F.C." />
+                          <Button type="button" onClick={addNewOpponent} className="w-full">Guardar y Seleccionar</Button>
+                        </div>
                       </DialogContent>
                     </Dialog>
                   </div>
@@ -281,7 +355,7 @@ export default function PartidosPage() {
                       <DialogContent>
                         <DialogHeader><DialogTitle>Crear Cancha</DialogTitle></DialogHeader>
                         <Input value={newFieldName} onChange={e => setNewFieldName(e.target.value)} placeholder="Nombre de la sede..." />
-                        <Button type="button" onClick={addNewField}>Guardar</Button>
+                        <Button type="button" onClick={addNewField} className="mt-2">Guardar</Button>
                       </DialogContent>
                     </Dialog>
                   </div>
