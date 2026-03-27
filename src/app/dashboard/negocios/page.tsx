@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useRef, useState } from 'react'
@@ -30,6 +29,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
 interface TeamEntry {
@@ -113,7 +113,6 @@ export default function ClubesPage() {
         fullName: formData.get('adminName'),
         idNumber: formData.get('adminDoc'),
         phone: formData.get('adminPhone'),
-        role: formData.get('adminRole'),
         email: formData.get('adminEmail'),
         password: formData.get('adminPass')
       },
@@ -205,14 +204,14 @@ export default function ClubesPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="foundation">Año de fundación</Label>
                 <Input id="foundation" name="foundation" type="number" placeholder="2020" />
               </div>
-              <div className="space-y-2">
+              <div className="md:col-span-3 space-y-2">
                 <Label htmlFor="description">Descripción breve del club</Label>
-                <Input id="description" name="description" placeholder="Historia o lema del club..." />
+                <Textarea id="description" name="description" placeholder="Historia o lema del club..." className="min-h-[100px]" />
               </div>
             </div>
 
@@ -275,25 +274,12 @@ export default function ClubesPage() {
                 <Input id="adminPhone" name="adminPhone" placeholder="Ej: +57 300 123 4567" required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="adminRole">Cargo / Rol</Label>
-                <Select defaultValue="Administrador" name="adminRole">
-                  <SelectTrigger id="adminRole">
-                    <SelectValue placeholder="Selecciona un rol" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Presidente">Presidente</SelectItem>
-                    <SelectItem value="Administrador">Administrador</SelectItem>
-                    <SelectItem value="Delegado">Delegado</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="adminEmail">Correo electrónico</Label>
+                <Input id="adminEmail" name="adminEmail" type="email" placeholder="admin@club.com" required />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="adminEmail">Correo electrónico</Label>
-                <Input id="adminEmail" name="adminEmail" type="email" placeholder="admin@club.com" required />
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="adminPass">Contraseña de acceso</Label>
                 <Input id="adminPass" name="adminPass" type="password" placeholder="••••••••" required minLength={6} />

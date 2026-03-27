@@ -1,8 +1,8 @@
 
 -- --- SUPABASE DDL SCRIPT PARA GESTIÓN DE CLUBES Y EQUIPOS ---
 
--- 1. Tabla de Clubes (antes establishments)
-CREATE TABLE IF NOT EXISTS public.establishments (
+-- 1. Tabla de Clubes (antes club)
+CREATE TABLE IF NOT EXISTS public.club (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     short_name TEXT,
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.teams (
     age_category TEXT, -- Libre, Sub-20, Sub-17, +30, etc.
     identity_color TEXT,
     logo_url TEXT,
-    establishment_id UUID NOT NULL REFERENCES public.establishments(id) ON DELETE CASCADE,
+    club_id UUID NOT NULL REFERENCES public.club(id) ON DELETE CASCADE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS public.teams (
 CREATE TABLE IF NOT EXISTS public.roles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
-    establishment_id UUID NOT NULL REFERENCES public.establishments(id) ON DELETE CASCADE,
+    club_id UUID NOT NULL REFERENCES public.club(id) ON DELETE CASCADE,
     enabled BOOLEAN DEFAULT true,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS public.permissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     path TEXT NOT NULL UNIQUE,
     label TEXT NOT NULL,
+     icon text,
+    order integer,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
@@ -65,7 +67,7 @@ CREATE TABLE IF NOT EXISTS public.role_permissions (
 -- 6. Tabla de Usuarios vinculados a Clubes (Perfil Público)
 CREATE TABLE IF NOT EXISTS public.team_users (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    establishment_id UUID NOT NULL REFERENCES public.establishments(id) ON DELETE CASCADE,
+    club_id UUID NOT NULL REFERENCES public.club(id) ON DELETE CASCADE,
     role_id UUID REFERENCES public.roles(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
@@ -78,7 +80,7 @@ CREATE TABLE IF NOT EXISTS public.team_members (
     email TEXT NOT NULL,
     phone TEXT,
     member_function TEXT NOT NULL, -- PROFESIONAL_SERVICIOS, PERSONAL_ADMINISTRATIVO
-    establishment_id UUID NOT NULL REFERENCES public.establishments(id) ON DELETE CASCADE,
+    club_id UUID NOT NULL REFERENCES public.club(id) ON DELETE CASCADE,
     user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
     enabled BOOLEAN DEFAULT true,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL

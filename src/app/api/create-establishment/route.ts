@@ -83,7 +83,7 @@ export async function POST(req: Request) {
 
         // --- Step 5: Link User to Club and Role ---
         console.log('Paso 5: Vinculando usuario...');
-        await supabaseAdmin.from('team_users').insert({
+        await supabaseAdmin.from('club_users').insert({
             id: newUserId,
             establishment_id: newEstablishmentId,
             role_id: newRoleId,
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
 
         // --- Step 6: Create Team Member (Owner) ---
         console.log('Paso 6: Registrando administrador como miembro...');
-        await supabaseAdmin.from('team_members').insert({
+        await supabaseAdmin.from('club_members').insert({
             first_name: admin.fullName.split(' ')[0],
             last_name: admin.fullName.split(' ').slice(1).join(' '),
             email: admin.email,
