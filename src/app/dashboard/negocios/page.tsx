@@ -20,7 +20,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -97,7 +96,6 @@ export default function ClubesPage() {
 
     const formData = new FormData(e.currentTarget)
     
-    // Preparación de objeto para base de datos
     const clubData = {
       club: {
         name: formData.get('clubName'),
@@ -122,15 +120,36 @@ export default function ClubesPage() {
       teams: teams.map(({ id, ...rest }) => rest)
     }
 
-    console.info("Payload listo para guardar:", clubData)
+    try {
+      const response = await fetch('/api/create-establishment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(clubData),
+      });
 
-    setTimeout(() => {
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'No se pudo crear el club.');
+      }
+
       toast({
-        title: "Registro de Club Iniciado",
-        description: "Los datos han sido validados y están listos para persistirse en la base de datos.",
+        title: "Registro Exitoso",
+        description: `El club "${clubData.club.name}" y sus ${teams.length} equipos han sido creados correctamente.`,
       })
+      
+      formRef.current?.reset();
+      setTeams([{ id: crypto.randomUUID(), name: '', category: 'Masculino', level: 'Amateur', ageCategory: 'Libre', identityColor: 'bg-red-500' }]);
+
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error en el registro",
+        description: error.message,
+      });
+    } finally {
       setLoading(false)
-    }, 1000)
+    }
   }
 
   return (
@@ -257,7 +276,7 @@ export default function ClubesPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="adminRole">Cargo / Rol</Label>
-                <Select defaultValue="Administrador">
+                <Select defaultValue="Administrador" name="adminRole">
                   <SelectTrigger id="adminRole">
                     <SelectValue placeholder="Selecciona un rol" />
                   </SelectTrigger>
