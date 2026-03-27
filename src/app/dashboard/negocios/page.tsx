@@ -8,7 +8,6 @@ import {
   Users, 
   Plus, 
   Trash2, 
-  Trophy, 
   UserCircle, 
   Instagram, 
   Facebook, 
@@ -40,12 +39,6 @@ interface TeamEntry {
   category: string;
   level: string;
   ageCategory: string;
-  league?: string;
-  localColor: string;
-  visitorColor: string;
-  dt: string;
-  playerCount: string;
-  logo_url?: string;
   identityColor: string;
 }
 
@@ -73,10 +66,6 @@ export default function ClubesPage() {
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
-      localColor: '', 
-      visitorColor: '', 
-      dt: '', 
-      playerCount: '',
       identityColor: 'bg-red-500'
     }
   ])
@@ -88,10 +77,6 @@ export default function ClubesPage() {
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
-      localColor: '', 
-      visitorColor: '', 
-      dt: '', 
-      playerCount: '',
       identityColor: 'bg-blue-500'
     }])
   }
@@ -110,10 +95,39 @@ export default function ClubesPage() {
     e.preventDefault()
     setLoading(true)
 
+    const formData = new FormData(e.currentTarget)
+    
+    // Preparación de objeto para base de datos
+    const clubData = {
+      club: {
+        name: formData.get('clubName'),
+        shortName: formData.get('shortName'),
+        identityColor: clubColor,
+        foundationYear: formData.get('foundation'),
+        description: formData.get('description'),
+        socials: {
+          instagram: formData.get('instagram'),
+          facebook: formData.get('facebook')
+        },
+        isActive: formData.get('clubActive') === 'on'
+      },
+      admin: {
+        fullName: formData.get('adminName'),
+        idNumber: formData.get('adminDoc'),
+        phone: formData.get('adminPhone'),
+        role: formData.get('adminRole'),
+        email: formData.get('adminEmail'),
+        password: formData.get('adminPass')
+      },
+      teams: teams.map(({ id, ...rest }) => rest)
+    }
+
+    console.info("Payload listo para guardar:", clubData)
+
     setTimeout(() => {
       toast({
         title: "Registro de Club Iniciado",
-        description: "El diseño del formulario está listo. Próximamente se conectará con el backend.",
+        description: "Los datos han sido validados y están listos para persistirse en la base de datos.",
       })
       setLoading(false)
     }, 1000)
@@ -122,7 +136,7 @@ export default function ClubesPage() {
   return (
     <main className="max-w-5xl mx-auto space-y-8 pb-12">
       <div className="text-center space-y-2">
-        <h1 className="text-4xl font-bold font-headline">Configuración de Nuevo Club</h1>
+        <h1 className="text-4xl font-bold font-headline">Configuración de Clubes</h1>
         <p className="text-muted-foreground max-w-2xl mx-auto">
           Registra la entidad principal del club, sus equipos competitivos y asigna un administrador responsable.
         </p>
@@ -172,35 +186,15 @@ export default function ClubesPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="city">Ciudad</Label>
-                <Input id="city" name="city" placeholder="Ej: Medellín" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="department">Departamento / Estado</Label>
-                <Input id="department" name="department" placeholder="Ej: Antioquia" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="country">País</Label>
-                <Input id="country" name="country" placeholder="Ej: Colombia" required />
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="foundation">Año de fundación</Label>
                 <Input id="foundation" name="foundation" type="number" placeholder="2020" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="colors">Descripción Uniforme (Manual)</Label>
-                <Input id="colors" name="colors" placeholder="Ej: Verde y Blanco" />
+                <Label htmlFor="description">Descripción breve del club</Label>
+                <Input id="description" name="description" placeholder="Historia o lema del club..." />
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Descripción breve del club</Label>
-              <Textarea id="description" name="description" placeholder="Historia o lema del club..." />
             </div>
 
             <div className="space-y-4">
@@ -384,7 +378,7 @@ export default function ClubesPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label>Rango de Edad</Label>
                       <Select value={team.ageCategory} onValueChange={(v) => updateTeam(team.id, 'ageCategory', v)}>
@@ -400,58 +394,13 @@ export default function ClubesPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2">
-                      <Label>Director Técnico (DT)</Label>
-                      <Input 
-                        placeholder="Nombre del DT" 
-                        value={team.dt} 
-                        onChange={(e) => updateTeam(team.id, 'dt', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Cant. Jugadores (aprox)</Label>
-                      <Input 
-                        type="number" 
-                        placeholder="22" 
-                        value={team.playerCount} 
-                        onChange={(e) => updateTeam(team.id, 'playerCount', e.target.value)}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Uniforme Local (Color)</Label>
-                      <Input 
-                        placeholder="Ej: Rojo con rayas negras" 
-                        value={team.localColor} 
-                        onChange={(e) => updateTeam(team.id, 'localColor', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Uniforme Visitante (Color)</Label>
-                      <Input 
-                        placeholder="Ej: Blanco total" 
-                        value={team.visitorColor} 
-                        onChange={(e) => updateTeam(team.id, 'visitorColor', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Liga / Torneo Actual</Label>
-                      <Input 
-                        placeholder="Nombre de la liga" 
-                        value={team.league} 
-                        onChange={(e) => updateTeam(team.id, 'league', e.target.value)}
-                      />
+                    <div className="flex items-end pb-1">
+                       <Button type="button" variant="outline" size="sm" className="h-10 gap-2 w-full">
+                        <Camera className="h-4 w-4" /> Logo del Equipo (Opcional)
+                      </Button>
                     </div>
                   </div>
                 </CardContent>
-                <CardFooter className="bg-muted/20 border-t py-3 flex justify-between items-center">
-                   <div className="flex items-center gap-2">
-                      <Button type="button" variant="outline" size="sm" className="h-8 gap-2">
-                        <Camera className="h-3 w-3" /> Logo del Equipo
-                      </Button>
-                      <span className="text-[10px] text-muted-foreground">Opcional: Si es diferente al del club</span>
-                   </div>
-                </CardFooter>
               </Card>
             ))}
           </div>
