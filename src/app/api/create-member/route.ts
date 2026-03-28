@@ -1,7 +1,5 @@
-
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-
 
 export async function POST(req: Request) {
     console.log('--- Petición recibida en /api/create-member ---');
@@ -15,10 +13,10 @@ export async function POST(req: Request) {
             shouldCreateUser, 
             password, 
             roleId, 
-            establishmentId 
+            clubId 
         } = await req.json();
         
-        if (!firstName || !lastName || !email || !member_function || !establishmentId) {
+        if (!firstName || !lastName || !email || !member_function || !clubId) {
             return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 });
         }
 
@@ -33,7 +31,7 @@ export async function POST(req: Request) {
             const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
                 email,
                 password,
-                email_confirm: true, // Auto-confirm user for simplicity
+                email_confirm: true,
             });
 
             if (authError) {
@@ -52,13 +50,12 @@ export async function POST(req: Request) {
                 .from('team_users')
                 .insert({
                     id: userId,
-                    establishment_id: establishmentId,
+                    club_id: clubId,
                     role_id: roleId,
                 });
             
             if (publicUserError) {
                 console.error('Error inserting into public.team_users:', publicUserError);
-                // Attempt to clean up the created auth user to avoid orphans
                 await supabaseAdmin.auth.admin.deleteUser(userId);
                 return NextResponse.json({ error: `Error al registrar los datos del usuario: ${publicUserError.message}` }, { status: 500 });
             }
@@ -73,18 +70,16 @@ export async function POST(req: Request) {
                 email,
                 phone: phone || null,
                 member_function: member_function,
-                establishment_id: establishmentId,
-                user_id: userId, // This will be the new user's ID or undefined
+                club_id: clubId,
+                user_id: userId,
             })
             .select()
             .single();
         
         if (teamMemberError) {
             console.error('Error inserting into team_members:', teamMemberError);
-            // If user creation was part of this, we should clean it up
             if (userId) {
                 await supabaseAdmin.auth.admin.deleteUser(userId);
-                // The insert into `team_users` will cascade delete, hopefully. If not, more cleanup is needed.
             }
             return NextResponse.json({ error: `Error al registrar el miembro del equipo: ${teamMemberError.message}` }, { status: 500 });
         }
@@ -92,14 +87,6 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: 'Miembro creado exitosamente', data: teamMemberData }, { status: 201 });
     } catch (error: any) {
         console.error('Error global en API /api/create-member:', error);
-        console.error('Error completo:', error);
-        
-        // Error común: JSON inválido
-        if (error.name === 'SyntaxError') {
-            return NextResponse.json({ error: 'El cuerpo de la solicitud (body) no es un JSON válido.' }, { status: 400 });
-        }
-        
-        // Cualquier otro error inesperado
         return NextResponse.json({ error: 'Error interno del servidor inesperado.', details: error.message }, { status: 500 });
     }
 }

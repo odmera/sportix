@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
@@ -6,7 +5,7 @@ import { Plus, Search, Filter, Users, Camera, Ruler, Weight, Activity, Phone, Sh
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -36,7 +35,7 @@ const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
 export default function JugadoresPage() {
   const supabase = createClient();
-  const { establishmentId } = useUserSession();
+  const { clubId } = useUserSession();
   
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTeam, setSelectedTeam] = useState('all')
@@ -84,30 +83,34 @@ export default function JugadoresPage() {
 
   const handleCreatePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!establishmentId) return;
+    if (!clubId) return;
     
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
     
     try {
       let photoUrl = '';
-      
-      // 1. Crear el registro en la DB primero para obtener el ID (simulado aquí por sencillez)
       const playerId = crypto.randomUUID();
 
-      // 2. Subir foto si existe
       if (photoFile) {
         const fileExt = photoFile.name.split('.').pop();
-        const path = `${establishmentId}/${playerId}.${fileExt}`;
+        const path = `${clubId}/${playerId}.${fileExt}`;
         photoUrl = await uploadFile('players', path, photoFile);
       }
 
-      // 3. Guardar todo en la tabla players
-      // const { error } = await supabase.from('players').insert({ ...datos, photo_url: photoUrl });
+      // Guardar datos vinculados al clubId
+      const { error } = await supabase.from('players').insert({
+        first_name: formData.get('firstName'),
+        last_name: formData.get('lastName'),
+        club_id: clubId,
+        photo_url: photoUrl,
+        // ... otros campos
+      });
       
-      console.log('Jugador registrado con foto:', photoUrl);
-      setIsDialogOpen(false);
-      setPhotoFile(null);
+      if (!error) {
+        setIsDialogOpen(false);
+        setPhotoFile(null);
+      }
     } catch (err) {
       console.error(err);
     } finally {

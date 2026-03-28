@@ -9,8 +9,8 @@ interface UserSessionContextType {
   setUserRole: Dispatch<SetStateAction<UserRole>>;
   primaryColor: string;
   setPrimaryColor: Dispatch<SetStateAction<string>>;
-  establishmentId: string | null;
-  setEstablishmentId: Dispatch<SetStateAction<string | null>>;
+  clubId: string | null;
+  setClubId: Dispatch<SetStateAction<string | null>>;
   isLoading: boolean;
   setIsLoading: Dispatch<SetStateAction<boolean>>;
 }
@@ -20,7 +20,7 @@ const UserSessionContext = createContext<UserSessionContextType | undefined>(und
 export function UserSessionProvider({ children }: { children: ReactNode }) {
   const [userRole, setUserRole] = useState<UserRole>(null);
   const [primaryColor, setPrimaryColor] = useState<string>('180 100% 25.1%'); // Default primary color
-  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+  const [clubId, setClubId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
 
@@ -28,7 +28,7 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
     <UserSessionContext.Provider value={{ 
       userRole, setUserRole, 
       primaryColor, setPrimaryColor,
-      establishmentId, setEstablishmentId,
+      clubId, setClubId,
       isLoading, setIsLoading
     }}>
       {children}

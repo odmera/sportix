@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from 'react'
@@ -82,15 +81,15 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [roleName, setRoleName] = React.useState<string | null>(null);
   const { 
     setUserRole, 
-    setEstablishmentId, 
+    setClubId, 
     primaryColor, 
     setPrimaryColor,
     isLoading,
     setIsLoading
   } = useUserSession();
   
-  const [establishmentName, setEstablishmentName] = React.useState('TeamControl');
-  const [establishmentLogo, setEstablishmentLogo] = React.useState<string | null>(null);
+  const [clubName, setClubName] = React.useState('TeamControl');
+  const [clubLogo, setClubLogo] = React.useState<string | null>(null);
 
    React.useEffect(() => {
     const fetchUserAndPermissions = async () => {
@@ -111,23 +110,25 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
          setUserRole('admin');
       }
       
-      const { data: teamData } = await supabase
-        .from('establishments')
-        .select('name, logo_url, primary_color')
+      // Fetch club data linking user or lookup
+      const { data: clubData } = await supabase
+        .from('clubs')
+        .select('id, name, logo_url, primary_color')
         .limit(1)
         .single();
       
-      if (teamData) {
-        setEstablishmentName(teamData.name);
-        setEstablishmentLogo(teamData.logo_url);
-        if (teamData.primary_color) setPrimaryColor(teamData.primary_color);
+      if (clubData) {
+        setClubId(clubData.id);
+        setClubName(clubData.name);
+        setClubLogo(clubData.logo_url);
+        if (clubData.primary_color) setPrimaryColor(clubData.primary_color);
       }
 
       setIsLoading(false);
     };
     
     fetchUserAndPermissions();
-  }, [router, supabase, setUserRole, setEstablishmentId, setPrimaryColor, setIsLoading]);
+  }, [router, supabase, setUserRole, setClubId, setPrimaryColor, setIsLoading]);
   
   React.useEffect(() => {
     if (primaryColor) {
@@ -160,12 +161,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
              <Avatar className="h-10 w-10 border">
-                <AvatarImage src={establishmentLogo || undefined} alt={establishmentName} />
+                <AvatarImage src={clubLogo || undefined} alt={clubName} />
                 <AvatarFallback>
-                    {establishmentName?.charAt(0) || <Logo className="h-8 w-8" />}
+                    {clubName?.charAt(0) || <Logo className="h-8 w-8" />}
                 </AvatarFallback>
             </Avatar>
-            <span className="text-lg font-semibold font-headline truncate">{establishmentName}</span>
+            <span className="text-lg font-semibold font-headline truncate">{clubName}</span>
           </div>
         </SidebarHeader>
 

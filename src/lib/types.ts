@@ -1,4 +1,3 @@
-
 export interface UserProfile {
   name: string;
   logoUrl?: string;
@@ -16,6 +15,7 @@ export interface TeamMember {
   member_function: 'PERSONAL_ADMINISTRATIVO' | 'PROFESIONAL_SERVICIOS';
   enabled: boolean;
   user_id?: string;
+  club_id: string;
 }
 
 // --- Entidades de Fútbol Amateur ---
@@ -30,6 +30,7 @@ export interface Player {
   phone?: string;
   photo_url?: string;
   enabled: boolean;
+  club_id: string;
 }
 
 export interface Field {
@@ -37,16 +38,19 @@ export interface Field {
   name: string;
   city: string;
   location: string;
+  club_id?: string;
 }
 
 export interface League {
   id: string;
   name: string;
+  club_id?: string;
 }
 
 export interface Opponent {
   id: string;
   name: string;
+  club_id?: string;
 }
 
 export interface Match {
@@ -63,6 +67,7 @@ export interface Match {
   result?: string;
   status: 'upcoming' | 'played' | 'cancelled';
   win?: boolean;
+  club_id: string;
 }
 
 export interface CallUp {
@@ -73,6 +78,7 @@ export interface CallUp {
   player_ids: string[];
   notes?: string;
   created_at: string;
+  club_id: string;
 }
 
 // Interfaces antiguas mantenidas para compatibilidad
@@ -85,6 +91,7 @@ export interface Appointment {
   professional_id: string;
   status: string;
   price: number;
+  club_id: string;
 }
 
 export interface Service {
@@ -93,6 +100,7 @@ export interface Service {
     price: number;
     duration: number;
     enabled?: boolean;
+    club_id: string;
 }
 
 export interface Sale {
@@ -102,11 +110,12 @@ export interface Sale {
     service_id: string;
     amount: number;
     payment_method: string;
+    club_id: string;
 }
 
 export interface Voucher {
   id: string;
-  establishment_id: string;
+  club_id: string;
   professional_id: string;
   amount: number;
   reason?: string;

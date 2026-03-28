@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
@@ -30,7 +29,7 @@ interface Role {
   name: string;
   permissions?: string[];
   enabled: boolean;
-  establishment_id: string;
+  club_id: string;
 }
 
 export default function ConfiguracionPage() {
@@ -38,7 +37,7 @@ export default function ConfiguracionPage() {
   const supabase = createClient();
   const formRef = useRef<HTMLFormElement>(null);
   
-  const { establishmentId, primaryColor, setPrimaryColor } = useUserSession();
+  const { clubId, primaryColor, setPrimaryColor } = useUserSession();
 
   const [isSavingBranding, setIsSavingBranding] = useState(false);
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
@@ -51,39 +50,37 @@ export default function ConfiguracionPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!establishmentId) {
+      if (!clubId) {
         setIsLoading(false);
         return;
       };
 
       setIsLoading(true);
       
-      // Fetch Roles
       const { data: rolesData, error: rolesError } = await supabase
         .from('roles')
         .select('*')
-        .eq('establishment_id', establishmentId);
+        .eq('club_id', clubId);
 
       if (!rolesError) {
         setRoles(rolesData as Role[]);
       }
 
-      // Fetch Establishment Logo
-      const { data: estData } = await supabase
-        .from('establishments')
+      const { data: clubData } = await supabase
+        .from('clubs')
         .select('logo_url')
-        .eq('id', establishmentId)
+        .eq('id', clubId)
         .single();
       
-      if (estData) {
-        setCurrentLogoUrl(estData.logo_url);
+      if (clubData) {
+        setCurrentLogoUrl(clubData.logo_url);
       }
 
       setIsLoading(false);
     };
 
     fetchData();
-  }, [supabase, toast, establishmentId]);
+  }, [supabase, toast, clubId]);
 
 
   const handleColorChange = (colorValue: string) => {
@@ -91,13 +88,13 @@ export default function ConfiguracionPage() {
   }
 
   const handleSaveBranding = async () => {
-    if (!establishmentId) return;
+    if (!clubId) return;
     setIsSavingBranding(true);
 
     const { error } = await supabase
-      .from('establishments')
+      .from('clubs')
       .update({ primary_color: primaryColor })
-      .eq('id', establishmentId);
+      .eq('id', clubId);
 
     if (error) {
       toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el color." });
@@ -109,20 +106,19 @@ export default function ConfiguracionPage() {
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !establishmentId) return;
+    if (!file || !clubId) return;
 
     setIsUploadingLogo(true);
     try {
-      // Path: logos/{establishmentId}/logo-{timestamp}.png (para evitar cache de navegador)
       const fileName = `logo-${Date.now()}.${file.name.split('.').pop()}`;
-      const path = `${establishmentId}/${fileName}`;
+      const path = `${clubId}/${fileName}`;
       
       const publicUrl = await uploadFile('logos', path, file);
 
       const { error: dbError } = await supabase
-        .from('establishments')
+        .from('clubs')
         .update({ logo_url: publicUrl })
-        .eq('id', establishmentId);
+        .eq('id', clubId);
 
       if (dbError) throw dbError;
 
@@ -136,11 +132,11 @@ export default function ConfiguracionPage() {
   };
 
   const handleRemoveLogo = async () => {
-    if (!establishmentId) return;
+    if (!clubId) return;
     const { error } = await supabase
-      .from('establishments')
+      .from('clubs')
       .update({ logo_url: null })
-      .eq('id', establishmentId);
+      .eq('id', clubId);
 
     if (!error) {
       setCurrentLogoUrl(null);
@@ -150,7 +146,7 @@ export default function ConfiguracionPage() {
 
   async function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!establishmentId) return;
+    if (!clubId) return;
 
     setIsSubmittingRole(true);
     const formData = new FormData(event.currentTarget);
@@ -159,7 +155,7 @@ export default function ConfiguracionPage() {
 
     const { data, error } = await supabase
       .from('roles')
-      .insert([{ name, establishment_id: establishmentId, enabled }])
+      .insert([{ name, club_id: clubId, enabled }])
       .select()
       .single();
 

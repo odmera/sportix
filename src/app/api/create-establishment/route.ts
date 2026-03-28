@@ -1,4 +1,3 @@
-
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -13,7 +12,7 @@ export async function POST(req: Request) {
         }
 
         let newUserId: string | null = null;
-        let newEstablishmentId: string | null = null;
+        let newClubId: string | null = null;
         let newRoleId: string | null = null;
 
         // 1. Create Auth User
@@ -26,9 +25,9 @@ export async function POST(req: Request) {
         if (authError) throw new Error(`Error Auth: ${authError.message}`);
         newUserId = authData.user!.id;
 
-        // 2. Create Establishment (Club)
-        const { data: estData, error: estError } = await supabaseAdmin
-            .from('establishments')
+        // 2. Create Club (Antiguo Establishment)
+        const { data: clubData, error: clubError } = await supabaseAdmin
+            .from('clubs')
             .insert({
                 name: club.name,
                 short_name: club.shortName || null,
@@ -47,15 +46,15 @@ export async function POST(req: Request) {
             .select('id')
             .single();
 
-        if (estError) throw new Error(`Error DB Establishment: ${estError.message}`);
-        newEstablishmentId = estData.id;
+        if (clubError) throw new Error(`Error DB Club: ${clubError.message}`);
+        newClubId = clubData.id;
 
         // 3. Create Default "Administrador" Role
         const { data: roleData, error: roleError } = await supabaseAdmin
             .from('roles')
             .insert({
                 name: 'Administrador',
-                establishment_id: newEstablishmentId,
+                club_id: newClubId,
                 enabled: true
             })
             .select('id')
@@ -74,10 +73,10 @@ export async function POST(req: Request) {
             await supabaseAdmin.from('role_permissions').insert(permsToAssign);
         }
 
-        // 5. Link User to Establishment and Role
+        // 5. Link User to Club and Role
         await supabaseAdmin.from('team_users').insert({
             id: newUserId,
-            establishment_id: newEstablishmentId,
+            club_id: newClubId,
             role_id: newRoleId,
         });
 
@@ -88,7 +87,7 @@ export async function POST(req: Request) {
             email: admin.email,
             phone: admin.phone || null,
             member_function: 'PERSONAL_ADMINISTRATIVO',
-            establishment_id: newEstablishmentId,
+            club_id: newClubId,
             user_id: newUserId,
             enabled: true,
         });
@@ -101,14 +100,14 @@ export async function POST(req: Request) {
                 level: t.level,
                 age_category: t.ageCategory,
                 identity_color: t.identityColor,
-                establishment_id: newEstablishmentId
+                club_id: newClubId
             }));
             await supabaseAdmin.from('teams').insert(teamsToInsert);
         }
 
         return NextResponse.json({ 
             message: 'Club y equipos creados exitosamente.',
-            data: { userId: newUserId, establishmentId: newEstablishmentId } 
+            data: { userId: newUserId, clubId: newClubId } 
         }, { status: 201 });
 
     } catch (error: any) {
