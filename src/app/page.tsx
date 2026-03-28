@@ -47,16 +47,16 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-4">
+            <div className="mx-auto mb-2">
                 <Image
-                    src="/logo.png"
-                    alt="Lixpres Logo"
-                    width={100}
+                    src="/logovb.png"
+                    alt="Sportix Logo"
+                    width={400}
                     height={100}
                     priority
                 />
             </div>
-            <CardTitle className="font-headline text-3xl font-bold">Lixpres</CardTitle>
+            <CardTitle className="font-headline text-3xl font-bold">Sportix</CardTitle>
             <CardDescription>Bienvenido de nuevo. Inicia sesión en tu cuenta.</CardDescription>
           </CardHeader>
           <CardContent>

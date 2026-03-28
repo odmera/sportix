@@ -12,8 +12,9 @@ import { PermissionsDialog } from '@/components/permissions-dialog';
 import { createClient } from '@/lib/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import { ComingSoonOverlay } from '@/components/coming-soon-overlay';
 import { useUserSession } from '@/contexts/user-role-context';
+import { uploadFile } from '@/lib/supabase/storage';
+import Image from 'next/image';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -40,36 +41,48 @@ export default function ConfiguracionPage() {
   const { establishmentId, primaryColor, setPrimaryColor } = useUserSession();
 
   const [isSavingBranding, setIsSavingBranding] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isPermissionsDialogOpen, setIsPermissionsDialogOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
-  
+  const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchRoles = async () => {
+    const fetchData = async () => {
       if (!establishmentId) {
         setIsLoading(false);
         return;
       };
 
       setIsLoading(true);
+      
+      // Fetch Roles
       const { data: rolesData, error: rolesError } = await supabase
         .from('roles')
         .select('*')
         .eq('establishment_id', establishmentId);
 
-      if (rolesError) {
-        console.error('Error fetching roles:', rolesError);
-        toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los roles." });
-      } else {
+      if (!rolesError) {
         setRoles(rolesData as Role[]);
       }
+
+      // Fetch Establishment Logo
+      const { data: estData } = await supabase
+        .from('establishments')
+        .select('logo_url')
+        .eq('id', establishmentId)
+        .single();
+      
+      if (estData) {
+        setCurrentLogoUrl(estData.logo_url);
+      }
+
       setIsLoading(false);
     };
 
-    fetchRoles();
+    fetchData();
   }, [supabase, toast, establishmentId]);
 
 
@@ -78,10 +91,7 @@ export default function ConfiguracionPage() {
   }
 
   const handleSaveBranding = async () => {
-    if (!establishmentId) {
-      toast({ variant: "destructive", title: "Error", description: "ID de establecimiento no encontrado." });
-      return;
-    }
+    if (!establishmentId) return;
     setIsSavingBranding(true);
 
     const { error } = await supabase
@@ -90,26 +100,57 @@ export default function ConfiguracionPage() {
       .eq('id', establishmentId);
 
     if (error) {
-      toast({
-        variant: "destructive",
-        title: "Error al guardar",
-        description: "No se pudo guardar el color principal."
-      });
+      toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el color." });
     } else {
-      toast({
-        title: "Configuración Guardada",
-        description: "El color de tu marca ha sido guardado.",
-      });
+      toast({ title: "Configuración Guardada", description: "Color de marca actualizado." });
     }
     setIsSavingBranding(false);
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !establishmentId) return;
+
+    setIsUploadingLogo(true);
+    try {
+      // Path: logos/{establishmentId}/logo-{timestamp}.png (para evitar cache de navegador)
+      const fileName = `logo-${Date.now()}.${file.name.split('.').pop()}`;
+      const path = `${establishmentId}/${fileName}`;
+      
+      const publicUrl = await uploadFile('logos', path, file);
+
+      const { error: dbError } = await supabase
+        .from('establishments')
+        .update({ logo_url: publicUrl })
+        .eq('id', establishmentId);
+
+      if (dbError) throw dbError;
+
+      setCurrentLogoUrl(publicUrl);
+      toast({ title: "Logo Actualizado", description: "El logo de tu club ha sido guardado exitosamente." });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error al subir logo", description: error.message });
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
+  const handleRemoveLogo = async () => {
+    if (!establishmentId) return;
+    const { error } = await supabase
+      .from('establishments')
+      .update({ logo_url: null })
+      .eq('id', establishmentId);
+
+    if (!error) {
+      setCurrentLogoUrl(null);
+      toast({ title: "Logo Eliminado", description: "Se ha quitado el logo del club." });
+    }
+  };
+
   async function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!establishmentId) {
-      toast({ variant: "destructive", title: "Error", description: "No se ha seleccionado un establecimiento." });
-      return;
-    }
+    if (!establishmentId) return;
 
     setIsSubmittingRole(true);
     const formData = new FormData(event.currentTarget);
@@ -122,46 +163,18 @@ export default function ConfiguracionPage() {
       .select()
       .single();
 
-    if (error) {
-      toast({
-        variant: "destructive",
-        title: "Error al crear rol",
-        description: error.message,
-      });
-    } else {
-      toast({
-        title: "Rol Creado",
-        description: `El rol "${name}" ha sido creado.`,
-      });
+    if (!error) {
+      toast({ title: "Rol Creado", description: `El rol "${name}" ha sido creado.` });
       setRoles(prevRoles => [...prevRoles, data as Role]);
       formRef.current?.reset();
     }
     setIsSubmittingRole(false);
   }
 
-  const openPermissionsDialog = (role: Role) => {
-    setSelectedRole(role);
-    setIsPermissionsDialogOpen(true);
-  }
-
   const handleEnabledChange = async (role: Role, enabled: boolean) => {
     setRoles(roles.map(r => r.id === role.id ? { ...r, enabled } : r));
-
-    const { error } = await supabase
-      .from('roles')
-      .update({ enabled })
-      .eq('id', role.id);
-
-    if (error) {
-      setRoles(roles.map(r => r.id === role.id ? { ...r, enabled: !enabled } : r));
-      toast({
-        variant: "destructive",
-        title: "Error al actualizar",
-        description: `No se pudo cambiar el estado del rol: ${error.message}`,
-      });
-    }
+    await supabase.from('roles').update({ enabled }).eq('id', role.id);
   }
-
 
   return (
     <>
@@ -169,9 +182,7 @@ export default function ConfiguracionPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Roles y Permisos</CardTitle>
-            <CardDescription>
-              Crea roles para tu equipo y asigna permisos a cada uno.
-            </CardDescription>
+            <CardDescription>Crea roles para tu equipo y asigna permisos a cada uno.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2">
             <div>
@@ -179,20 +190,12 @@ export default function ConfiguracionPage() {
                 <form ref={formRef} onSubmit={onRoleSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nombre del Rol</Label>
-                    <Input 
-                      id="name"
-                      name="name"
-                      placeholder="Ej: Cajero, Gerente"
-                      required
-                      disabled={isSubmittingRole}
-                    />
+                    <Input id="name" name="name" placeholder="Ej: Entrenador, Delegado" required disabled={isSubmittingRole} />
                   </div>
                    <div className="flex items-center justify-between rounded-lg border p-4">
                       <div className="space-y-0.5">
                         <Label htmlFor="enabled" className="text-base">Habilitado</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Indica si el rol está activo.
-                        </p>
+                        <p className="text-sm text-muted-foreground">Indica si el rol está activo.</p>
                       </div>
                       <Switch id="enabled" name="enabled" defaultChecked disabled={isSubmittingRole} />
                   </div>
@@ -203,13 +206,7 @@ export default function ConfiguracionPage() {
             </div>
             <div>
                 <h3 className="font-medium mb-4">Roles Existentes</h3>
-                {isLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                  </div>
-                ) : roles && roles.length > 0 ? (
+                {isLoading ? <Skeleton className="h-20 w-full" /> : roles.length > 0 ? (
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -220,25 +217,19 @@ export default function ConfiguracionPage() {
                     </TableHeader>
                     <TableBody>
                       {roles.map((role) => (
-                        <TableRow key={role.id} className={!role.enabled ? 'text-muted-foreground' : ''}>
+                        <TableRow key={role.id}>
                           <TableCell>{role.name}</TableCell>
                            <TableCell>
-                           <Switch
-                              checked={role.enabled}
-                              onCheckedChange={(checked) => handleEnabledChange(role, checked)}
-                              aria-label="Habilitar rol"
-                            />
+                           <Switch checked={role.enabled} onCheckedChange={(checked) => handleEnabledChange(role, checked)} />
                         </TableCell>
                           <TableCell className="text-right">
-                            <Button variant="outline" size="sm" onClick={() => openPermissionsDialog(role)}>Editar Permisos</Button>
+                            <Button variant="outline" size="sm" onClick={() => { setSelectedRole(role); setIsPermissionsDialogOpen(true); }}>Permisos</Button>
                           </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                ) : (
-                  <p className="text-sm text-muted-foreground text-center p-4 border-2 border-dashed rounded-lg">No hay roles creados.</p>
-                )}
+                ) : <p className="text-center p-4 border rounded-lg border-dashed">No hay roles.</p>}
             </div>
           </CardContent>
         </Card>
@@ -246,9 +237,7 @@ export default function ConfiguracionPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-headline">Personalización de Marca</CardTitle>
-            <CardDescription>
-              Elige el color principal que represente a tu marca en la interfaz.
-            </CardDescription>
+            <CardDescription>Elige el color principal que represente a tu club en la interfaz.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
@@ -264,39 +253,44 @@ export default function ConfiguracionPage() {
                   ))}
               </div>
                <div className="flex justify-end pt-4">
-                  <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading}>
-                    {isSavingBranding ? "Guardando..." : "Guardar Personalización"}
-                  </Button>
+                  <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading}>Guardar Color</Button>
                </div>
           </CardContent>
         </Card>
         
-        <Card className="relative">
-          <ComingSoonOverlay />
-          <div>
-            <CardHeader>
-              <CardTitle className="font-headline">Logo del Negocio</CardTitle>
-              <CardDescription>
-                Sube el logo de tu negocio. Se mostrará en la página de inicio.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Logo Actual</Label>
-                <div className="flex items-center gap-4">
-                    <Skeleton className="h-16 w-16 rounded-md" />
-                    <Button variant="outline" size="sm">
-                        Quitar logo
-                    </Button>
-                </div>
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-headline">Logo del Club</CardTitle>
+            <CardDescription>Sube el escudo oficial de tu club para la interfaz.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Logo Actual</Label>
+              <div className="flex items-center gap-4">
+                  <div className="h-20 w-20 rounded-md border flex items-center justify-center bg-muted overflow-hidden relative">
+                    {currentLogoUrl ? (
+                      <Image src={currentLogoUrl} alt="Logo Club" fill className="object-contain" />
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground">Sin logo</span>
+                    )}
+                  </div>
+                  {currentLogoUrl && (
+                    <Button variant="outline" size="sm" onClick={handleRemoveLogo}>Quitar logo</Button>
+                  )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="logo-upload">Subir nuevo logo</Label>
-                <Input id="logo-upload" type="file" accept="image/*" />
-                <p className="text-xs text-muted-foreground">Recomendado: 256x256px, formato PNG o JPG.</p>
-              </div>
-            </CardContent>
-          </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="logo-upload">Subir nuevo escudo</Label>
+              <Input 
+                id="logo-upload" 
+                type="file" 
+                accept="image/*" 
+                onChange={handleLogoUpload}
+                disabled={isUploadingLogo || isLoading} 
+              />
+              <p className="text-xs text-muted-foreground">Formato sugerido: PNG transparente, 512x512px.</p>
+            </div>
+          </CardContent>
         </Card>
       </div>
       <PermissionsDialog 

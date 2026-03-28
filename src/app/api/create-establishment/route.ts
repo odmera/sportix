@@ -8,17 +8,15 @@ export async function POST(req: Request) {
         const body = await req.json();
         const { club, admin, teams } = body;
 
-        // Validaciones básicas
         if (!admin?.email || !admin?.password || !club?.name || !admin?.fullName) {
-            return NextResponse.json({ error: 'Faltan datos obligatorios (Email, Password, Nombre del Club).' }, { status: 400 });
+            return NextResponse.json({ error: 'Faltan datos obligatorios.' }, { status: 400 });
         }
 
         let newUserId: string | null = null;
         let newEstablishmentId: string | null = null;
         let newRoleId: string | null = null;
 
-        // --- Step 1: Create Auth User ---
-        console.log('Paso 1: Creando usuario administrador...');
+        // 1. Create Auth User
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
             email: admin.email,
             password: admin.password,
@@ -28,9 +26,8 @@ export async function POST(req: Request) {
         if (authError) throw new Error(`Error Auth: ${authError.message}`);
         newUserId = authData.user!.id;
 
-        // --- Step 2: Create Establishment (Club) ---
-        console.log('Paso 2: Creando registro del Club...');
-        const { data: establishmentData, error: establishmentError } = await supabaseAdmin
+        // 2. Create Establishment (Club)
+        const { data: estData, error: estError } = await supabaseAdmin
             .from('establishments')
             .insert({
                 name: club.name,
@@ -50,11 +47,10 @@ export async function POST(req: Request) {
             .select('id')
             .single();
 
-        if (establishmentError) throw new Error(`Error DB Club: ${establishmentError.message}`);
-        newEstablishmentId = establishmentData.id;
+        if (estError) throw new Error(`Error DB Establishment: ${estError.message}`);
+        newEstablishmentId = estData.id;
 
-        // --- Step 3: Create Default "Administrador" Role ---
-        console.log('Paso 3: Creando rol Administrador...');
+        // 3. Create Default "Administrador" Role
         const { data: roleData, error: roleError } = await supabaseAdmin
             .from('roles')
             .insert({
@@ -68,30 +64,25 @@ export async function POST(req: Request) {
         if (roleError) throw new Error(`Error DB Role: ${roleError.message}`);
         newRoleId = roleData.id;
 
-        // --- Step 4: Assign Permissions ---
-        console.log('Paso 4: Asignando permisos...');
-        const { data: allPermissions } = await supabaseAdmin.from('permissions').select('id, path');
+        // 4. Assign Permissions
+        const { data: allPermissions } = await supabaseAdmin.from('permissions').select('id');
         if (allPermissions) {
-            const permsToAssign = allPermissions
-                .filter(p => p.path !== '/dashboard/negocios') // Evitar acceso a gestión global de clubes
-                .map(p => ({
-                    role_id: newRoleId,
-                    permission_id: p.id,
-                }));
+            const permsToAssign = allPermissions.map(p => ({
+                role_id: newRoleId,
+                permission_id: p.id,
+            }));
             await supabaseAdmin.from('role_permissions').insert(permsToAssign);
         }
 
-        // --- Step 5: Link User to Club and Role ---
-        console.log('Paso 5: Vinculando usuario...');
-        await supabaseAdmin.from('club_users').insert({
+        // 5. Link User to Establishment and Role
+        await supabaseAdmin.from('team_users').insert({
             id: newUserId,
             establishment_id: newEstablishmentId,
             role_id: newRoleId,
         });
 
-        // --- Step 6: Create Team Member (Owner) ---
-        console.log('Paso 6: Registrando administrador como miembro...');
-        await supabaseAdmin.from('club_members').insert({
+        // 6. Create Team Member (Owner)
+        await supabaseAdmin.from('team_members').insert({
             first_name: admin.fullName.split(' ')[0],
             last_name: admin.fullName.split(' ').slice(1).join(' '),
             email: admin.email,
@@ -102,9 +93,8 @@ export async function POST(req: Request) {
             enabled: true,
         });
 
-        // --- Step 7: Create Club Teams ---
+        // 7. Create Club Teams
         if (teams && Array.isArray(teams) && teams.length > 0) {
-            console.log(`Paso 7: Creando ${teams.length} equipos...`);
             const teamsToInsert = teams.map(t => ({
                 name: t.name,
                 category: t.category,
@@ -113,17 +103,15 @@ export async function POST(req: Request) {
                 identity_color: t.identityColor,
                 establishment_id: newEstablishmentId
             }));
-            const { error: teamsError } = await supabaseAdmin.from('teams').insert(teamsToInsert);
-            if (teamsError) console.error('Error al insertar equipos:', teamsError.message);
+            await supabaseAdmin.from('teams').insert(teamsToInsert);
         }
 
         return NextResponse.json({ 
-            message: 'Club, administrador y equipos creados exitosamente.',
-            data: { userId: newUserId, clubId: newEstablishmentId } 
+            message: 'Club y equipos creados exitosamente.',
+            data: { userId: newUserId, establishmentId: newEstablishmentId } 
         }, { status: 201 });
 
     } catch (error: any) {
-        console.error('Error en API create-establishment:', error.message);
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
