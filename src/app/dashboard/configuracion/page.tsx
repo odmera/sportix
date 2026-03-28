@@ -50,6 +50,8 @@ export default function ConfiguracionPage() {
 
   useEffect(() => {
     const fetchData = async () => {
+     
+      console.log('clubId', clubId);  
       if (!clubId) {
         setIsLoading(false);
         return;

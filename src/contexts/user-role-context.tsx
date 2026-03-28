@@ -38,6 +38,8 @@ export function UserSessionProvider({ children }: { children: ReactNode }) {
 
 export function useUserSession() {
   const context = useContext(UserSessionContext);
+  console.log('context', context);  
+  console.log('UserSessionContext', UserSessionContext);  
   if (context === undefined) {
     throw new Error('useUserSession must be used within a UserSessionProvider');
   }
