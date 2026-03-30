@@ -166,7 +166,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         let fetchedMenuItems: MenuItem[] = [];
         if (authUser.email === SUPER_ADMIN_EMAIL) {
             const { data: allPerms } = await supabase.from('permissions').select('*').order('id', { ascending: true });
-            if (allPerms) fetchedMenuItems = allPerms;
+            if (allPerms) {
+              fetchedMenuItems = allPerms.map((p: any) => ({
+                ...p,
+                href: p.path || p.href || '/dashboard'
+              }));
+            }
         } else if (rId) {
             const { data: permissionData } = await supabase
                 .from('role_permissions')
@@ -174,7 +179,10 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 .eq('role_id', rId);
 
             if (permissionData) {
-                fetchedMenuItems = permissionData.map((p: any) => p.permissions);
+                fetchedMenuItems = permissionData.map((p: any) => ({
+                  ...p.permissions,
+                  href: p.permissions.path || p.permissions.href || '/dashboard'
+                }));
             }
         }
 
@@ -182,12 +190,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         const groups: Record<string, MenuItem[]> = {};
         fetchedMenuItems.forEach(item => {
           let category = item.category || 'General';
+          const href = item.href || '';
           
           // Heuristic grouping if category is missing in DB
           if (!item.category) {
-            if (item.href.includes('jugadores') || item.href.includes('partidos') || item.href.includes('convocatorias') || item.href === '/dashboard') {
+            if (href.includes('jugadores') || href.includes('partidos') || href.includes('convocatorias') || href === '/dashboard') {
               category = 'Gestión Deportiva';
-            } else if (item.href.includes('rivales') || item.href.includes('ligas') || item.href.includes('canchas')) {
+            } else if (href.includes('rivales') || href.includes('ligas') || href.includes('canchas')) {
               category = 'Parametrización';
             } else {
               category = 'Administración';
