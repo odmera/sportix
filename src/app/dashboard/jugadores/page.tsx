@@ -17,7 +17,9 @@ import {
   History,
   CheckCircle2,
   XCircle,
-  Trophy
+  Trophy,
+  Target,
+  Shield
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -70,13 +72,17 @@ const initialPlayers: Player[] = [
     doc_num: '87654321',
     position: 'Portero',
     team_id: 't1',
-    status: 'Lesionado',
+    status: 'Activo',
     enabled: true,
     club_id: 'c1',
     attendance_rate: 80,
     yellow_cards: 0,
     red_cards: 0,
-    matches_played: 8
+    matches_played: 8,
+    clean_sheets: 4,
+    penalties_saved: 2,
+    penalties_conceded: 1,
+    photo_url: 'https://picsum.photos/seed/p2/200/200'
   },
   {
     id: '3',
@@ -116,23 +122,13 @@ export default function JugadoresPage() {
   const [players, setPlayers] = useState<Player[]>(initialPlayers)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTeam, setSelectedTeam] = useState('all')
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   const [activeTab, setActiveTab] = useState('enabled')
   const [isSubmitting, setIsSubmitting] = useState(false)
   
   const [birthDate, setBirthDate] = useState<string>('')
-  const [age, setAge] = useState<number | null>(null)
-
-  useEffect(() => {
-    if (birthDate) {
-      const calculatedAge = differenceInYears(new Date(), new Date(birthDate))
-      setAge(calculatedAge)
-    } else {
-      setAge(null)
-    }
-  }, [birthDate])
 
   const filteredPlayers = useMemo(() => {
     return players.filter(p => {
@@ -151,6 +147,7 @@ export default function JugadoresPage() {
     
     // Simulación de guardado
     setTimeout(() => {
+      const position = formData.get('position') as PlayerPosition;
       const newPlayer: Player = {
         id: crypto.randomUUID(),
         first_name: formData.get('firstName') as string,
@@ -158,7 +155,7 @@ export default function JugadoresPage() {
         doc_type: formData.get('docType') as string,
         doc_num: formData.get('docNum') as string,
         birth_date: formData.get('birthDate') as string,
-        position: formData.get('position') as PlayerPosition,
+        position: position,
         team_id: formData.get('teamId') as string,
         status: formData.get('status') as any || 'Activo',
         enabled: formData.get('isEnabled') === 'on',
@@ -166,12 +163,14 @@ export default function JugadoresPage() {
         attendance_rate: 100,
         yellow_cards: 0,
         red_cards: 0,
-        matches_played: 0
+        matches_played: 0,
+        // Inicializar campos de portero si aplica
+        ...(position === 'Portero' ? { clean_sheets: 0, penalties_saved: 0, penalties_conceded: 0 } : {})
       };
 
       setPlayers([newPlayer, ...players]);
       toast({ title: "Jugador Registrado", description: `${newPlayer.first_name} ha sido añadido a la plantilla.` });
-      setIsDialogOpen(false);
+      setIsCreateDialogOpen(false);
       setIsSubmitting(false);
       setBirthDate('');
     }, 800);
@@ -190,7 +189,7 @@ export default function JugadoresPage() {
     setIsProfileOpen(true);
   };
 
-  const PlayerTable = ({ playersList, isInactiveView = false }: { playersList: Player[], isInactiveView?: boolean }) => (
+  const PlayerTable = ({ playersList }: { playersList: Player[] }) => (
     <div className="rounded-md border overflow-hidden bg-white">
       <Table>
         <TableHeader className="bg-muted/50">
@@ -262,7 +261,7 @@ export default function JugadoresPage() {
           <p className="text-muted-foreground">Administra la información, asistencia y disciplina de los jugadores.</p>
         </div>
         
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
             <Button className="bg-primary text-primary-foreground font-headline">
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
@@ -282,11 +281,11 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">Nombres *</Label>
-                    <Input id="firstName" name="firstName" required />
+                    <Input id="firstName" name="firstName" required placeholder="Ej: Juan" />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="lastName">Apellidos *</Label>
-                    <Input id="lastName" name="lastName" required />
+                    <Input id="lastName" name="lastName" required placeholder="Ej: Rodríguez" />
                   </div>
                   <div className="space-y-2">
                     <Label>Tipo Documento *</Label>
@@ -299,7 +298,7 @@ export default function JugadoresPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="docNum">Número Documento *</Label>
-                    <Input id="docNum" name="docNum" required />
+                    <Input id="docNum" name="docNum" required placeholder="12345678" />
                   </div>
                 </div>
               </div>
@@ -337,9 +336,7 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label>Fecha de Nacimiento</Label>
-                    <div className="flex items-center gap-2">
-                      <Input type="date" name="birthDate" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
-                    </div>
+                    <Input type="date" name="birthDate" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
                   </div>
                   <div className="space-y-2">
                     <Label>Condición Actual</Label>
@@ -360,7 +357,7 @@ export default function JugadoresPage() {
               </div>
 
               <DialogFooter className="pt-6 border-t">
-                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? 'Guardando...' : 'Registrar Jugador'}
                 </Button>
@@ -406,7 +403,7 @@ export default function JugadoresPage() {
               <PlayerTable playersList={filteredPlayers} />
             </TabsContent>
             <TabsContent value="disabled" className="mt-0">
-              <PlayerTable playersList={filteredPlayers} isInactiveView />
+              <PlayerTable playersList={filteredPlayers} />
             </TabsContent>
           </Tabs>
         </CardContent>
@@ -451,7 +448,7 @@ export default function JugadoresPage() {
                 <Tabs defaultValue="general" className="w-full">
                   <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6">
                     <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Información</TabsTrigger>
-                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Asistencia</TabsTrigger>
+                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Estadísticas</TabsTrigger>
                     <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Disciplina</TabsTrigger>
                   </TabsList>
 
@@ -473,9 +470,9 @@ export default function JugadoresPage() {
                             </span>
                           </div>
                           <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Teléfono</span>
-                            <span className="font-medium flex items-center gap-1">
-                              <Smartphone className="h-3 w-3" /> {viewingPlayer.phone || 'N/A'}
+                            <span className="text-muted-foreground">Edad</span>
+                            <span className="font-medium">
+                              {viewingPlayer.birth_date ? differenceInYears(new Date(), new Date(viewingPlayer.birth_date)) : 'N/A'} años
                             </span>
                           </div>
                         </div>
@@ -496,7 +493,7 @@ export default function JugadoresPage() {
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Partidos Jugados</span>
-                            <Badge variant="secondary" className="text-[10px]">{viewingPlayer.matches_played || 0}</Badge>
+                            <Badge variant="secondary" className="text-[10px] font-bold">{viewingPlayer.matches_played || 0}</Badge>
                           </div>
                         </div>
                       </div>
@@ -504,6 +501,33 @@ export default function JugadoresPage() {
                   </TabsContent>
 
                   <TabsContent value="stats" className="space-y-6">
+                    {/* Sección Especial para Porteros */}
+                    {viewingPlayer.position === 'Portero' && (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <Card className="bg-blue-50 border-blue-100 shadow-none">
+                          <CardContent className="p-4 flex flex-col items-center">
+                            <Shield className="h-5 w-5 text-blue-600 mb-1" />
+                            <span className="text-2xl font-black text-blue-700">{viewingPlayer.clean_sheets || 0}</span>
+                            <span className="text-[10px] font-bold uppercase text-blue-600">Vallas Invictas</span>
+                          </CardContent>
+                        </Card>
+                        <Card className="bg-green-50 border-green-100 shadow-none">
+                          <CardContent className="p-4 flex flex-col items-center">
+                            <Target className="h-5 w-5 text-green-600 mb-1" />
+                            <span className="text-2xl font-black text-green-700">{viewingPlayer.penalties_saved || 0}</span>
+                            <span className="text-[10px] font-bold uppercase text-green-600">Penales Atajados</span>
+                          </CardContent>
+                        </Card>
+                        <Card className="bg-gray-50 border-gray-100 shadow-none">
+                          <CardContent className="p-4 flex flex-col items-center">
+                            <XCircle className="h-5 w-5 text-gray-600 mb-1" />
+                            <span className="text-2xl font-black text-gray-700">{viewingPlayer.penalties_conceded || 0}</span>
+                            <span className="text-[10px] font-bold uppercase text-gray-600">Penales Recibidos</span>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    )}
+
                     <div className="p-4 rounded-xl border bg-muted/30">
                       <div className="flex justify-between items-center mb-2">
                         <span className="text-sm font-medium">Tasa de Asistencia Global</span>
