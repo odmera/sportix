@@ -8,14 +8,18 @@ import {
   Camera, 
   Activity, 
   ShieldCheck, 
-  UserCircle,
   CalendarDays,
   FileText,
   Smartphone,
   ChevronRight,
-  ArrowLeft
+  Filter,
+  AlertTriangle,
+  History,
+  CheckCircle2,
+  XCircle,
+  Trophy
 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -26,15 +30,71 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Separator } from '@/components/ui/separator'
+import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { differenceInYears, format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { createClient } from '@/lib/supabase/client'
-import { useUserSession } from '@/contexts/user-role-context'
-import { uploadFile } from '@/lib/supabase/storage'
 import { useToast } from '@/hooks/use-toast'
 import type { Player, PlayerPosition } from '@/lib/types'
+
+// --- DATOS MOCK ---
+const mockTeams = [
+  { id: 't1', name: 'Real Amigos A', category: 'Juvenil' },
+  { id: 't2', name: 'Real Amigos B', category: 'Libre' },
+  { id: 't3', name: 'Real Amigas', category: 'Femenino' },
+];
+
+const initialPlayers: Player[] = [
+  {
+    id: '1',
+    first_name: 'Juan',
+    last_name: 'Rodríguez',
+    doc_type: 'Cédula',
+    doc_num: '12345678',
+    position: 'Mediocentro',
+    team_id: 't1',
+    status: 'Activo',
+    enabled: true,
+    club_id: 'c1',
+    attendance_rate: 95,
+    yellow_cards: 2,
+    red_cards: 0,
+    matches_played: 12,
+    photo_url: 'https://picsum.photos/seed/p1/200/200'
+  },
+  {
+    id: '2',
+    first_name: 'Mateo',
+    last_name: 'Casas',
+    doc_type: 'Tarjeta Identidad',
+    doc_num: '87654321',
+    position: 'Portero',
+    team_id: 't1',
+    status: 'Lesionado',
+    enabled: true,
+    club_id: 'c1',
+    attendance_rate: 80,
+    yellow_cards: 0,
+    red_cards: 0,
+    matches_played: 8
+  },
+  {
+    id: '3',
+    first_name: 'Luis',
+    last_name: 'Pérez',
+    doc_type: 'Cédula',
+    doc_num: '11223344',
+    position: 'Extremo',
+    team_id: 't2',
+    status: 'Activo',
+    enabled: true,
+    club_id: 'c1',
+    attendance_rate: 60,
+    yellow_cards: 4,
+    red_cards: 1,
+    matches_played: 15
+  }
+];
 
 const positions: PlayerPosition[] = [
   'Portero', 
@@ -52,10 +112,10 @@ const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'] as const;
 
 export default function JugadoresPage() {
   const { toast } = useToast();
-  const supabase = createClient();
-  const { clubId } = useUserSession();
   
+  const [players, setPlayers] = useState<Player[]>(initialPlayers)
   const [searchTerm, setSearchTerm] = useState('')
+  const [selectedTeam, setSelectedTeam] = useState('all')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
@@ -64,9 +124,6 @@ export default function JugadoresPage() {
   
   const [birthDate, setBirthDate] = useState<string>('')
   const [age, setAge] = useState<number | null>(null)
-  const [photoFile, setPhotoFile] = useState<File | null>(null)
-  const [players, setPlayers] = useState<Player[]>([])
-  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     if (birthDate) {
@@ -77,97 +134,55 @@ export default function JugadoresPage() {
     }
   }, [birthDate])
 
-  useEffect(() => {
-    const fetchPlayers = async () => {
-      if (!clubId) return;
-      setIsLoading(true);
-      const { data, error } = await supabase
-        .from('players')
-        .select('*')
-        .eq('club_id', clubId);
-      
-      if (error) {
-        console.error('Error fetching players:', error);
-      } else {
-        setPlayers(data as Player[]);
-      }
-      setIsLoading(false);
-    };
-
-    fetchPlayers();
-  }, [clubId, supabase]);
-
   const filteredPlayers = useMemo(() => {
     return players.filter(p => {
       const fullName = `${p.first_name} ${p.last_name}`.toLowerCase();
-      const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || 
-                           p.doc_num?.includes(searchTerm);
+      const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || p.doc_num.includes(searchTerm);
+      const matchesTeam = selectedTeam === 'all' || p.team_id === selectedTeam;
       const matchesStatus = activeTab === 'enabled' ? p.enabled : !p.enabled;
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesTeam && matchesStatus;
     });
-  }, [players, searchTerm, activeTab]);
+  }, [players, searchTerm, selectedTeam, activeTab]);
 
   const handleCreatePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!clubId) {
-      toast({ variant: "destructive", title: "Error", description: "No se identificó el club." });
-      return;
-    }
-    
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
-    const playerId = crypto.randomUUID();
     
-    try {
-      let photoUrl = '';
-      if (photoFile) {
-        const fileExt = photoFile.name.split('.').pop();
-        const path = `${clubId}/${playerId}.${fileExt}`;
-        photoUrl = await uploadFile('players', path, photoFile);
-      }
-
-      const newPlayerData = {
-        id: playerId,
-        first_name: formData.get('firstName'),
-        last_name: formData.get('lastName'),
-        doc_type: formData.get('docType'),
-        doc_num: formData.get('docNum'),
-        birth_date: formData.get('birthDate') || null,
-        position: formData.get('position'),
-        position_secondary: formData.get('positionSecondary') || null,
-        height: formData.get('height') ? parseFloat(formData.get('height') as string) : null,
-        weight: formData.get('weight') ? parseFloat(formData.get('weight') as string) : null,
-        status: formData.get('status') || 'Activo',
+    // Simulación de guardado
+    setTimeout(() => {
+      const newPlayer: Player = {
+        id: crypto.randomUUID(),
+        first_name: formData.get('firstName') as string,
+        last_name: formData.get('lastName') as string,
+        doc_type: formData.get('docType') as string,
+        doc_num: formData.get('docNum') as string,
+        birth_date: formData.get('birthDate') as string,
+        position: formData.get('position') as PlayerPosition,
+        team_id: formData.get('teamId') as string,
+        status: formData.get('status') as any || 'Activo',
         enabled: formData.get('isEnabled') === 'on',
-        photo_url: photoUrl,
-        club_id: clubId,
+        club_id: 'mock-club',
+        attendance_rate: 100,
+        yellow_cards: 0,
+        red_cards: 0,
+        matches_played: 0
       };
 
-      const { data, error } = await supabase.from('players').insert([newPlayerData]).select().single();
-      
-      if (error) throw error;
-
-      setPlayers(prev => [...prev, data as Player]);
-      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido a la plantilla.` });
+      setPlayers([newPlayer, ...players]);
+      toast({ title: "Jugador Registrado", description: `${newPlayer.first_name} ha sido añadido a la plantilla.` });
       setIsDialogOpen(false);
-      setPhotoFile(null);
-      setBirthDate('');
-    } catch (err: any) {
-      console.error(err);
-      toast({ variant: "destructive", title: "Error", description: err.message || "No se pudo registrar al jugador." });
-    } finally {
       setIsSubmitting(false);
-    }
+      setBirthDate('');
+    }, 800);
   };
 
-  const togglePlayerStatus = async (player: Player) => {
-    const newEnabled = !player.enabled;
-    const { error } = await supabase.from('players').update({ enabled: newEnabled }).eq('id', player.id);
-    
-    if (!error) {
-      setPlayers(prev => prev.map(p => p.id === player.id ? { ...p, enabled: newEnabled } : p));
-      toast({ title: "Estado Actualizado", description: `${player.first_name} ha sido ${newEnabled ? 'habilitado' : 'deshabilitado'}.` });
-    }
+  const togglePlayerStatus = (player: Player) => {
+    setPlayers(players.map(p => p.id === player.id ? { ...p, enabled: !p.enabled } : p));
+    toast({ 
+      title: "Estado Actualizado", 
+      description: `${player.first_name} ha sido ${!player.enabled ? 'habilitado' : 'deshabilitado'}.` 
+    });
   };
 
   const handleViewProfile = (player: Player) => {
@@ -181,17 +196,15 @@ export default function JugadoresPage() {
         <TableHeader className="bg-muted/50">
           <TableRow>
             <TableHead className="w-[250px]">Jugador</TableHead>
-            <TableHead>Documento</TableHead>
+            <TableHead>Equipo</TableHead>
             <TableHead>Posición</TableHead>
             <TableHead>Condición</TableHead>
-            <TableHead className="text-center">{isInactiveView ? 'Habilitar' : 'Estado'}</TableHead>
+            <TableHead className="text-center">Estado</TableHead>
             <TableHead className="text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {isLoading ? (
-            <TableRow><TableCell colSpan={6} className="text-center py-10">Cargando plantilla...</TableCell></TableRow>
-          ) : playersList.length === 0 ? (
+          {playersList.length === 0 ? (
             <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No se encontraron jugadores.</TableCell></TableRow>
           ) : (
             playersList.map(player => (
@@ -210,12 +223,12 @@ export default function JugadoresPage() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="text-xs font-mono">
-                  <span className="text-muted-foreground">{player.doc_type}:</span> {player.doc_num}
-                </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="font-normal text-[10px] uppercase">{player.position}</Badge>
+                  <Badge variant="secondary" className="font-normal text-[10px]">
+                    {mockTeams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}
+                  </Badge>
                 </TableCell>
+                <TableCell className="text-xs uppercase font-medium">{player.position}</TableCell>
                 <TableCell>
                   <Badge className={cn(
                     "text-[10px] font-bold uppercase px-2 py-0",
@@ -246,7 +259,7 @@ export default function JugadoresPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold font-headline">Gestión de Plantilla</h2>
-          <p className="text-muted-foreground">Administra la información de los jugadores del club.</p>
+          <p className="text-muted-foreground">Administra la información, asistencia y disciplina de los jugadores.</p>
         </div>
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -258,13 +271,13 @@ export default function JugadoresPage() {
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-2xl font-headline">Registro de Jugador</DialogTitle>
-              <DialogDescription>Ingresa los datos obligatorios (*) y sube su foto oficial.</DialogDescription>
+              <DialogDescription>Ingresa los datos del nuevo miembro del club.</DialogDescription>
             </DialogHeader>
             
             <form onSubmit={handleCreatePlayer} className="space-y-8 py-4">
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <Users className="h-4 w-4" /> 1. Información Personal (Obligatoria)
+                  <Users className="h-4 w-4" /> 1. Información de Identidad
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -293,36 +306,18 @@ export default function JugadoresPage() {
 
               <div className="space-y-4 pt-4 border-t">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <Camera className="h-4 w-4" /> 2. Foto y Perfil Físico
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="photo">Foto del Jugador</Label>
-                    <Input id="photo" type="file" accept="image/*" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Fecha de Nacimiento</Label>
-                    <div className="flex items-center gap-2">
-                      <Input type="date" name="birthDate" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
-                      {age !== null && <Badge variant="secondary" className="h-10 px-3">{age} años</Badge>}
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Estatura (cm)</Label>
-                    <Input type="number" name="height" placeholder="175" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Peso (kg)</Label>
-                    <Input type="number" name="weight" placeholder="70" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4 pt-4 border-t">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <Activity className="h-4 w-4" /> 3. Perfil Deportivo
+                  <Trophy className="h-4 w-4" /> 2. Asignación Deportiva
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Equipo / Categoría *</Label>
+                    <Select name="teamId" required>
+                      <SelectTrigger><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
+                      <SelectContent>
+                        {mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div className="space-y-2">
                     <Label>Posición Natural *</Label>
                     <Select name="position" defaultValue="Mediocentro" required>
@@ -332,37 +327,34 @@ export default function JugadoresPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Posición Secundaria</Label>
-                    <Select name="positionSecondary">
-                      <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
-                      <SelectContent>
-                        {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
                 </div>
               </div>
 
               <div className="space-y-4 pt-4 border-t">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <ShieldCheck className="h-4 w-4" /> 4. Gestión Administrativa
+                  <Camera className="h-4 w-4" /> 3. Otros Datos
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label>Condición Física Actual</Label>
+                    <Label>Fecha de Nacimiento</Label>
+                    <div className="flex items-center gap-2">
+                      <Input type="date" name="birthDate" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Condición Actual</Label>
                     <Select name="status" defaultValue="Activo">
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {playerStatuses.map(status => (
-                          <SelectItem key={status} value={status}>{status}</SelectItem>
-                        ))}
+                        {playerStatuses.map(status => <SelectItem key={status} value={status}>{status}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border">
-                    <Label>Habilitado en Sistema</Label>
-                    <Switch name="isEnabled" defaultChecked />
+                  <div className="flex items-end pb-1">
+                    <div className="flex items-center justify-between p-2 bg-muted/30 rounded-lg border w-full h-10">
+                      <Label className="text-xs">Habilitado</Label>
+                      <Switch name="isEnabled" defaultChecked />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -370,7 +362,7 @@ export default function JugadoresPage() {
               <DialogFooter className="pt-6 border-t">
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Guardando...' : 'Guardar Jugador'}
+                  {isSubmitting ? 'Guardando...' : 'Registrar Jugador'}
                 </Button>
               </DialogFooter>
             </form>
@@ -390,13 +382,25 @@ export default function JugadoresPage() {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
+            <div className="w-full md:w-64">
+              <Select value={selectedTeam} onValueChange={setSelectedTeam}>
+                <SelectTrigger className="bg-white">
+                  <Filter className="mr-2 h-4 w-4 text-muted-foreground" />
+                  <SelectValue placeholder="Todos los equipos" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los equipos</SelectItem>
+                  {mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="mb-4">
-              <TabsTrigger value="enabled">Habilitados</TabsTrigger>
-              <TabsTrigger value="disabled">Inactivos / Salidas</TabsTrigger>
+              <TabsTrigger value="enabled">Plantilla Activa</TabsTrigger>
+              <TabsTrigger value="disabled">Jugadores Inactivos</TabsTrigger>
             </TabsList>
             <TabsContent value="enabled" className="mt-0">
               <PlayerTable playersList={filteredPlayers} />
@@ -410,7 +414,7 @@ export default function JugadoresPage() {
 
       {/* --- FICHA TÉCNICA DEL JUGADOR --- */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden">
+        <DialogContent className="max-w-3xl p-0 overflow-hidden">
           {viewingPlayer && (
             <div className="flex flex-col">
               {/* Header Visual */}
@@ -433,69 +437,125 @@ export default function JugadoresPage() {
                 </div>
               </div>
 
-              <div className="pt-16 px-8 pb-8 space-y-6">
-                <div className="flex justify-between items-start">
+              <div className="pt-16 px-8 pb-8">
+                <div className="flex justify-between items-start mb-6">
                   <div>
                     <h2 className="text-3xl font-bold font-headline">{viewingPlayer.first_name} {viewingPlayer.last_name}</h2>
-                    <p className="text-primary font-bold uppercase tracking-widest text-sm">{viewingPlayer.position}</p>
+                    <p className="text-primary font-bold uppercase tracking-widest text-sm">
+                      {viewingPlayer.position} • {mockTeams.find(t => t.id === viewingPlayer.team_id)?.name}
+                    </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground uppercase font-bold">Estado Sistema</p>
-                    <Badge variant={viewingPlayer.enabled ? "outline" : "secondary"} className={cn(viewingPlayer.enabled ? "text-green-600 border-green-200" : "")}>
-                      {viewingPlayer.enabled ? 'Habilitado' : 'Deshabilitado'}
-                    </Badge>
-                  </div>
+                  <Button variant="outline" size="sm">Editar Perfil</Button>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                    <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                      <FileText className="h-4 w-4 text-primary" /> Información Personal
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Documento</span>
-                        <span className="font-medium">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>
+                <Tabs defaultValue="general" className="w-full">
+                  <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6">
+                    <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Información</TabsTrigger>
+                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Asistencia</TabsTrigger>
+                    <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Disciplina</TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="general">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                          <FileText className="h-4 w-4 text-primary" /> Datos Personales
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Documento</span>
+                            <span className="font-medium">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Fecha Nacimiento</span>
+                            <span className="font-medium">
+                              {viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), "dd/MM/yyyy", { locale: es }) : 'N/A'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Teléfono</span>
+                            <span className="font-medium flex items-center gap-1">
+                              <Smartphone className="h-3 w-3" /> {viewingPlayer.phone || 'N/A'}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Fecha Nacimiento</span>
-                        <span className="font-medium">
-                          {viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), "dd/MM/yyyy", { locale: es }) : 'N/A'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Teléfono</span>
-                        <span className="font-medium flex items-center gap-1">
-                          <Smartphone className="h-3 w-3" /> {viewingPlayer.phone || 'N/A'}
-                        </span>
+
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                          <Activity className="h-4 w-4 text-primary" /> Perfil Físico
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Estatura</span>
+                            <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height} cm` : 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Peso</span>
+                            <span className="font-medium">{viewingPlayer.weight ? `${viewingPlayer.weight} kg` : 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Partidos Jugados</span>
+                            <Badge variant="secondary" className="text-[10px]">{viewingPlayer.matches_played || 0}</Badge>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </TabsContent>
 
-                  <div className="space-y-4">
-                    <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                      <Activity className="h-4 w-4 text-primary" /> Perfil Físico
-                    </h3>
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Estatura</span>
-                        <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height} cm` : 'N/A'}</span>
+                  <TabsContent value="stats" className="space-y-6">
+                    <div className="p-4 rounded-xl border bg-muted/30">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-medium">Tasa de Asistencia Global</span>
+                        <span className="text-2xl font-bold text-primary">{viewingPlayer.attendance_rate}%</span>
                       </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Peso</span>
-                        <span className="font-medium">{viewingPlayer.weight ? `${viewingPlayer.weight} kg` : 'N/A'}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Posición Secundaria</span>
-                        <Badge variant="secondary" className="text-[10px]">{viewingPlayer.position_secondary || 'Ninguna'}</Badge>
+                      <Progress value={viewingPlayer.attendance_rate} className="h-2" />
+                    </div>
+
+                    <div className="space-y-4">
+                      <h3 className="text-sm font-bold flex items-center gap-2">
+                        <History className="h-4 w-4 text-primary" /> Últimos 5 Encuentros
+                      </h3>
+                      <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map((i) => (
+                          <div key={i} className="flex flex-col items-center gap-2 p-3 rounded-lg border bg-white shadow-sm">
+                            <span className="text-[10px] text-muted-foreground font-bold">FECHA {i}</span>
+                            {i < 4 ? <CheckCircle2 className="h-6 w-6 text-green-500" /> : <XCircle className="h-6 w-6 text-destructive" />}
+                            <span className="text-[9px] font-bold uppercase">{i < 4 ? 'Presente' : 'Faltó'}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </div>
-                </div>
+                  </TabsContent>
 
-                <div className="pt-4 flex gap-3">
+                  <TabsContent value="discipline" className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-6 rounded-xl border bg-yellow-50 border-yellow-100 flex flex-col items-center">
+                        <div className="h-12 w-8 bg-yellow-400 rounded-sm mb-2 shadow-md"></div>
+                        <span className="text-2xl font-black text-yellow-700">{viewingPlayer.yellow_cards}</span>
+                        <span className="text-[10px] font-bold uppercase text-yellow-600">Tarjetas Amarillas</span>
+                      </div>
+                      <div className="p-6 rounded-xl border bg-red-50 border-red-100 flex flex-col items-center">
+                        <div className="h-12 w-8 bg-red-500 rounded-sm mb-2 shadow-md"></div>
+                        <span className="text-2xl font-black text-red-700">{viewingPlayer.red_cards}</span>
+                        <span className="text-[10px] font-bold uppercase text-red-600">Tarjetas Rojas</span>
+                      </div>
+                    </div>
+
+                    {viewingPlayer.status === 'Suspendido' && (
+                      <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-3">
+                        <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+                        <div>
+                          <p className="text-sm font-bold text-destructive">Jugador en Sanción</p>
+                          <p className="text-xs text-destructive/80">El jugador tiene una sanción vigente y no puede ser convocado para el próximo encuentro oficial.</p>
+                        </div>
+                      </div>
+                    )}
+                  </TabsContent>
+                </Tabs>
+
+                <div className="pt-8 flex gap-3">
                   <Button className="flex-1 font-headline" variant="outline" onClick={() => setIsProfileOpen(false)}>Cerrar Ficha</Button>
-                  <Button className="flex-1 font-headline">Editar Información</Button>
                 </div>
               </div>
             </div>

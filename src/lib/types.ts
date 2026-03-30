@@ -46,7 +46,13 @@ export interface Player {
   photo_url?: string;
   enabled: boolean;
   club_id: string;
+  team_id: string; // Nuevo: ID del equipo asignado
   status: 'Activo' | 'Lesionado' | 'Suspendido';
+  // Campos de rendimiento (Mock)
+  attendance_rate?: number;
+  yellow_cards?: number;
+  red_cards?: number;
+  matches_played?: number;
 }
 
 export interface Field {
