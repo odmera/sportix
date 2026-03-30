@@ -1,7 +1,20 @@
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Search, Filter, Users, Camera, Ruler, Weight, Activity, Phone, ShieldCheck, AlertCircle, CheckCircle2, UserMinus } from 'lucide-react'
+import { 
+  Plus, 
+  Search, 
+  Users, 
+  Camera, 
+  Activity, 
+  ShieldCheck, 
+  UserCircle,
+  CalendarDays,
+  FileText,
+  Smartphone,
+  ChevronRight,
+  ArrowLeft
+} from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -13,19 +26,15 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
-import { differenceInYears } from 'date-fns'
+import { differenceInYears, format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { uploadFile } from '@/lib/supabase/storage'
 import { useToast } from '@/hooks/use-toast'
 import type { Player, PlayerPosition } from '@/lib/types'
-
-const mockTeams = [
-  { id: 't1', name: 'Real Amigos A', color: 'bg-red-500' },
-  { id: 't2', name: 'Real Amigos B', color: 'bg-blue-500' },
-  { id: 't3', name: 'Real Amigas', color: 'bg-pink-500' },
-];
 
 const positions: PlayerPosition[] = [
   'Portero', 
@@ -47,8 +56,9 @@ export default function JugadoresPage() {
   const { clubId } = useUserSession();
   
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedTeam, setSelectedTeam] = useState('all')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   const [activeTab, setActiveTab] = useState('enabled')
   const [isSubmitting, setIsSubmitting] = useState(false)
   
@@ -89,7 +99,8 @@ export default function JugadoresPage() {
 
   const filteredPlayers = useMemo(() => {
     return players.filter(p => {
-      const matchesSearch = `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      const fullName = `${p.first_name} ${p.last_name}`.toLowerCase();
+      const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || 
                            p.doc_num?.includes(searchTerm);
       const matchesStatus = activeTab === 'enabled' ? p.enabled : !p.enabled;
       return matchesSearch && matchesStatus;
@@ -159,6 +170,11 @@ export default function JugadoresPage() {
     }
   };
 
+  const handleViewProfile = (player: Player) => {
+    setViewingPlayer(player);
+    setIsProfileOpen(true);
+  };
+
   const PlayerTable = ({ playersList, isInactiveView = false }: { playersList: Player[], isInactiveView?: boolean }) => (
     <div className="rounded-md border overflow-hidden bg-white">
       <Table>
@@ -182,13 +198,15 @@ export default function JugadoresPage() {
               <TableRow key={player.id} className={cn(!player.enabled && "opacity-60")}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10 border">
+                    <Avatar className="h-10 w-10 border shadow-sm">
                       <AvatarImage src={player.photo_url} alt={player.first_name} />
-                      <AvatarFallback className="bg-primary/10 text-primary">{player.first_name[0]}{player.last_name[0]}</AvatarFallback>
+                      <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                        {player.first_name[0]}{player.last_name[0]}
+                      </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
-                      <span className="font-bold">{player.first_name} {player.last_name}</span>
-                      <span className="text-xs text-muted-foreground">{player.position}</span>
+                      <span className="font-bold text-sm">{player.first_name} {player.last_name}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{player.position}</span>
                     </div>
                   </div>
                 </TableCell>
@@ -196,10 +214,11 @@ export default function JugadoresPage() {
                   <span className="text-muted-foreground">{player.doc_type}:</span> {player.doc_num}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="font-normal">{player.position}</Badge>
+                  <Badge variant="outline" className="font-normal text-[10px] uppercase">{player.position}</Badge>
                 </TableCell>
                 <TableCell>
                   <Badge className={cn(
+                    "text-[10px] font-bold uppercase px-2 py-0",
                     player.status === 'Activo' ? 'bg-green-600' : 
                     player.status === 'Lesionado' ? 'bg-amber-500' : 'bg-destructive'
                   )}>
@@ -210,7 +229,9 @@ export default function JugadoresPage() {
                   <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button variant="ghost" size="sm">Ver Ficha</Button>
+                  <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={() => handleViewProfile(player)}>
+                    Ver Ficha <ChevronRight className="h-3 w-3" />
+                  </Button>
                 </TableCell>
               </TableRow>
             ))
@@ -230,7 +251,7 @@ export default function JugadoresPage() {
         
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary text-primary-foreground">
+            <Button className="bg-primary text-primary-foreground font-headline">
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
             </Button>
           </DialogTrigger>
@@ -386,6 +407,101 @@ export default function JugadoresPage() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* --- FICHA TÉCNICA DEL JUGADOR --- */}
+      <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+        <DialogContent className="max-w-2xl p-0 overflow-hidden">
+          {viewingPlayer && (
+            <div className="flex flex-col">
+              {/* Header Visual */}
+              <div className="h-32 bg-primary relative">
+                <div className="absolute -bottom-12 left-8 border-4 border-white rounded-full overflow-hidden shadow-xl bg-white">
+                  <Avatar className="h-24 w-24">
+                    <AvatarImage src={viewingPlayer.photo_url} alt={viewingPlayer.first_name} className="object-cover" />
+                    <AvatarFallback className="bg-muted text-primary text-2xl font-bold">
+                      {viewingPlayer.first_name[0]}{viewingPlayer.last_name[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                </div>
+                <div className="absolute top-4 right-4">
+                  <Badge className={cn(
+                    "text-xs px-3",
+                    viewingPlayer.status === 'Activo' ? 'bg-green-500' : 'bg-destructive'
+                  )}>
+                    {viewingPlayer.status}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="pt-16 px-8 pb-8 space-y-6">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h2 className="text-3xl font-bold font-headline">{viewingPlayer.first_name} {viewingPlayer.last_name}</h2>
+                    <p className="text-primary font-bold uppercase tracking-widest text-sm">{viewingPlayer.position}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground uppercase font-bold">Estado Sistema</p>
+                    <Badge variant={viewingPlayer.enabled ? "outline" : "secondary"} className={cn(viewingPlayer.enabled ? "text-green-600 border-green-200" : "")}>
+                      {viewingPlayer.enabled ? 'Habilitado' : 'Deshabilitado'}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                      <FileText className="h-4 w-4 text-primary" /> Información Personal
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Documento</span>
+                        <span className="font-medium">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Fecha Nacimiento</span>
+                        <span className="font-medium">
+                          {viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), "dd/MM/yyyy", { locale: es }) : 'N/A'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Teléfono</span>
+                        <span className="font-medium flex items-center gap-1">
+                          <Smartphone className="h-3 w-3" /> {viewingPlayer.phone || 'N/A'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                      <Activity className="h-4 w-4 text-primary" /> Perfil Físico
+                    </h3>
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Estatura</span>
+                        <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height} cm` : 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Peso</span>
+                        <span className="font-medium">{viewingPlayer.weight ? `${viewingPlayer.weight} kg` : 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Posición Secundaria</span>
+                        <Badge variant="secondary" className="text-[10px]">{viewingPlayer.position_secondary || 'Ninguna'}</Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 flex gap-3">
+                  <Button className="flex-1 font-headline" variant="outline" onClick={() => setIsProfileOpen(false)}>Cerrar Ficha</Button>
+                  <Button className="flex-1 font-headline">Editar Información</Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
