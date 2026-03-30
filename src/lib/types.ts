@@ -42,7 +42,10 @@ export interface Player {
   birth_date?: string;
   height?: number;
   weight?: number;
+  email?: string;
   phone?: string;
+  health_provider?: string; // EPS
+  blood_type?: string; // RH
   photo_url?: string;
   enabled: boolean;
   club_id: string;

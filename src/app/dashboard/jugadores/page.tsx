@@ -18,7 +18,11 @@ import {
   Trophy,
   Target,
   Shield,
-  Dumbbell
+  Dumbbell,
+  Phone,
+  Mail,
+  HeartPulse,
+  Droplets
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -64,6 +68,10 @@ const initialPlayers: Player[] = [
     matches_played: 12,
     height: 175,
     weight: 70,
+    email: 'juan.rodriguez@email.com',
+    phone: '3001234567',
+    health_provider: 'Sura',
+    blood_type: 'O+',
     photo_url: 'https://picsum.photos/seed/p1/200/200'
   },
   {
@@ -145,8 +153,12 @@ export default function JugadoresPage() {
         birth_date: (formData.get('birthDate') as string) || undefined,
         height: formData.get('height') ? Number(formData.get('height')) : undefined,
         weight: formData.get('weight') ? Number(formData.get('weight')) : undefined,
+        email: (formData.get('email') as string) || undefined,
+        phone: (formData.get('phone') as string) || undefined,
+        health_provider: (formData.get('health_provider') as string) || undefined,
+        blood_type: (formData.get('blood_type') as string) || undefined,
         position: pos,
-        position_secondary: posSec || undefined,
+        position_secondary: (posSec && posSec !== 'none') ? (posSec as PlayerPosition) : undefined,
         team_id: formData.get('teamId') as string,
         status: (formData.get('status') as any) || 'Activo',
         enabled: formData.get('isEnabled') === 'on',
@@ -358,8 +370,40 @@ export default function JugadoresPage() {
                     </Select>
                   </div>
                 </div>
-                
+              </div>
+
+              {/* 4. CONTACTO Y SALUD (NUEVO) */}
+              <div className="space-y-4 pt-4 border-t">
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
+                  <HeartPulse className="h-4 w-4" /> 4. Contacto y Salud
+                </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Correo Electrónico</Label>
+                    <Input id="email" name="email" type="email" placeholder="ejemplo@correo.com" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Teléfono de Contacto</Label>
+                    <Input id="phone" name="phone" placeholder="300 123 4567" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="health_provider">EPS / Aseguradora</Label>
+                    <Input id="health_provider" name="health_provider" placeholder="Ej: Sura, Sanitas" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="blood_type">Tipo de Sangre (RH)</Label>
+                    <Select name="blood_type">
+                      <SelectTrigger><SelectValue placeholder="Seleccionar RH" /></SelectTrigger>
+                      <SelectContent>
+                        {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(rh => (
+                          <SelectItem key={rh} value={rh}>{rh}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                   <div className="space-y-2">
                     <Label className="flex items-center gap-2"><Camera className="h-4 w-4" /> Foto del Jugador</Label>
                     <Input type="file" accept="image/*" className="bg-muted/20" />
@@ -457,7 +501,7 @@ export default function JugadoresPage() {
                     <h2 className="text-3xl font-bold font-headline">{viewingPlayer.first_name} {viewingPlayer.last_name}</h2>
                     <p className="text-primary font-bold uppercase tracking-widest text-sm flex items-center gap-2">
                       {viewingPlayer.position} 
-                      {viewingPlayer.position_secondary && viewingPlayer.position_secondary !== 'none' && (
+                      {viewingPlayer.position_secondary && (
                         <span className="text-muted-foreground">/ {viewingPlayer.position_secondary}</span>
                       )}
                       • {mockTeams.find(t => t.id === viewingPlayer.team_id)?.name}
@@ -473,8 +517,9 @@ export default function JugadoresPage() {
                     <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Disciplina</TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="general">
+                  <TabsContent value="general" className="space-y-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {/* Datos de Identidad */}
                       <div className="space-y-4">
                         <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
                           <FileText className="h-4 w-4 text-primary" /> Datos Personales
@@ -499,6 +544,7 @@ export default function JugadoresPage() {
                         </div>
                       </div>
 
+                      {/* Perfil Físico */}
                       <div className="space-y-4">
                         <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
                           <Activity className="h-4 w-4 text-primary" /> Perfil Físico
@@ -511,6 +557,46 @@ export default function JugadoresPage() {
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Peso</span>
                             <span className="font-medium">{viewingPlayer.weight ? `${viewingPlayer.weight} kg` : 'No registrado'}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Tipo de Sangre</span>
+                            <Badge variant="outline" className="text-destructive border-destructive/20 bg-destructive/5 font-bold">
+                              {viewingPlayer.blood_type || 'No reg.'}
+                            </Badge>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      {/* Contacto */}
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                          <Phone className="h-4 w-4 text-primary" /> Contacto
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-sm">
+                            <Mail className="h-3 w-3 text-muted-foreground" />
+                            <span className="text-muted-foreground w-20">Email:</span>
+                            <span className="font-medium truncate">{viewingPlayer.email || 'No registrado'}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-sm">
+                            <Phone className="h-3 w-3 text-muted-foreground" />
+                            <span className="text-muted-foreground w-20">Teléfono:</span>
+                            <span className="font-medium">{viewingPlayer.phone || 'No registrado'}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Salud */}
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                          <HeartPulse className="h-4 w-4 text-primary" /> Salud y Seguridad
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">EPS / Aseguradora</span>
+                            <span className="font-medium">{viewingPlayer.health_provider || 'No registrado'}</span>
                           </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Partidos Jugados</span>
