@@ -49,7 +49,8 @@ import { useToast } from '@/hooks/use-toast'
 interface MenuItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: string;
+  category?: string;
 }
 
 const iconMap: Record<string, LucideIcon> = {
@@ -75,7 +76,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const { toast } = useToast()
   
   const [user, setUser] = React.useState<any>(null)
-  const [menuItems, setMenuItems] = React.useState<MenuItem[]>([])
+  const [groupedMenu, setGroupedMenu] = React.useState<Record<string, MenuItem[]>>({})
   const [roleName, setRoleName] = React.useState<string | null>(null);
   
   const { 
@@ -109,17 +110,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
          setRoleName('Super Admin');
          finalRole = 'admin';
 
-         const { data: firstClub, error: clubError } = await supabase
+         const { data: firstClub } = await supabase
             .from('clubs')
             .select('id')
             .limit(1)
             .single();
         
-        if (firstClub) {
-            finalClubId = firstClub.id;
-        } else {
-            console.error("Super Admin has no club to associate with:", clubError);
-        }
+        if (firstClub) finalClubId = firstClub.id;
 
       } else {
         const { data: teamUserData, error: teamUserError } = await supabase
@@ -129,8 +126,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             .single();
         
         if (teamUserError || !teamUserData) {
-          console.error("Error fetching user's role/club data:", teamUserError);
-          toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu rol. Contacta al administrador.' });
+          toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu rol.' });
           finalRole = null;
         } else {
           finalClubId = teamUserData.club_id;
@@ -139,21 +135,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           const { data: roleInfo } = await supabase.from('roles').select('name').eq('id', finalRoleId).single();
           if(roleInfo) setRoleName(roleInfo.name);
 
-          const { data: memberData, error: memberError } = await supabase
+          const { data: memberData } = await supabase
             .from('team_members')
             .select('member_function')
             .eq('user_id', authUser.id)
             .single();
 
-          if (memberError || !memberData) {
-            console.error("Error fetching user's member function:", memberError);
-            finalRole = 'admin'; // Fallback to admin if not specified
-          } else {
-            if (memberData.member_function === 'PERSONAL_ADMINISTRATIVO') {
-              finalRole = 'admin';
-            } else if (memberData.member_function === 'PROFESIONAL_SERVICIOS') {
-              finalRole = 'professional';
-            }
+          if (memberData) {
+            finalRole = memberData.member_function === 'PROFESIONAL_SERVICIOS' ? 'professional' : 'admin';
           }
         }
       }
@@ -161,7 +150,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       setClubId(finalClubId);
       setUserRole(finalRole);
 
-      const fetchPermissionsAndDetails = async (cId: string, roleId: string | null) => {
+      const fetchPermissionsAndDetails = async (cId: string, rId: string | null) => {
         const { data: clubData } = await supabase
           .from('clubs')
           .select('name, logo_url, primary_color')
@@ -171,48 +160,48 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         if (clubData) {
           setClubName(clubData.name);
           setClubLogo(clubData.logo_url);
-          if (clubData.primary_color) {
-            setPrimaryColor(clubData.primary_color);
-          }
+          if (clubData.primary_color) setPrimaryColor(clubData.primary_color);
         }
 
         let fetchedMenuItems: MenuItem[] = [];
         if (authUser.email === SUPER_ADMIN_EMAIL) {
-            const { data: allPerms } = await supabase
-              .from('permissions')
-              .select('*')
-              .order('id', { ascending: true });
-            
-            if (allPerms) {
-                fetchedMenuItems = allPerms.map((p: any) => ({
-                  href: p.path,
-                  label: p.label,
-                  icon: iconMap[p.icon] || LayoutDashboard,
-                }));
-            }
-        } else if (roleId) {
-            const { data: permissionData, error: permissionError } = await supabase
+            const { data: allPerms } = await supabase.from('permissions').select('*').order('id', { ascending: true });
+            if (allPerms) fetchedMenuItems = allPerms;
+        } else if (rId) {
+            const { data: permissionData } = await supabase
                 .from('role_permissions')
                 .select('permissions(*)')
-                .eq('role_id', roleId);
+                .eq('role_id', rId);
 
-             if (permissionError) {
-                console.error("Error fetching permissions for role:", permissionError);
-            } else if (permissionData) {
-                fetchedMenuItems = permissionData.map((p: any) => ({
-                    href: p.permissions.path,
-                    label: p.permissions.label,
-                    icon: iconMap[p.permissions.icon] || LayoutDashboard,
-                }));
+            if (permissionData) {
+                fetchedMenuItems = permissionData.map((p: any) => p.permissions);
             }
         }
-        setMenuItems(fetchedMenuItems);
+
+        // Grouping logic: default categories based on path if not present in DB
+        const groups: Record<string, MenuItem[]> = {};
+        fetchedMenuItems.forEach(item => {
+          let category = item.category || 'General';
+          
+          // Heuristic grouping if category is missing in DB
+          if (!item.category) {
+            if (item.href.includes('jugadores') || item.href.includes('partidos') || item.href.includes('convocatorias') || item.href === '/dashboard') {
+              category = 'Gestión Deportiva';
+            } else if (item.href.includes('rivales') || item.href.includes('ligas') || item.href.includes('canchas')) {
+              category = 'Parametrización';
+            } else {
+              category = 'Administración';
+            }
+          }
+
+          if (!groups[category]) groups[category] = [];
+          groups[category].push(item);
+        });
+
+        setGroupedMenu(groups);
       };
       
-      if(finalClubId) {
-        await fetchPermissionsAndDetails(finalClubId, finalRoleId);
-      }
-
+      if(finalClubId) await fetchPermissionsAndDetails(finalClubId, finalRoleId);
       setIsLoading(false);
     };
     
@@ -245,11 +234,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <Sidebar
-        variant="sidebar"
-        collapsible="icon"
-        className="border-r border-border/50 shadow-sm"
-      >
+      <Sidebar variant="sidebar" collapsible="icon" className="border-r border-border/50 shadow-sm">
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
              <Avatar className="h-10 w-10 border shadow-sm">
@@ -263,25 +248,30 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Menú Principal</SidebarGroupLabel>
-            <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    tooltip={item.label}
-                  >
-                    <Link href={item.href}>
-                      <item.icon className={cn(pathname === item.href ? "text-primary" : "text-muted-foreground")} />
-                      <span className={cn(pathname === item.href && "font-bold")}>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
+          {Object.entries(groupedMenu).map(([category, items]) => (
+            <SidebarGroup key={category}>
+              <SidebarGroupLabel>{category}</SidebarGroupLabel>
+              <SidebarMenu>
+                {items.map((item) => {
+                  const Icon = iconMap[item.icon] || CircleHelp;
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={pathname === item.href}
+                        tooltip={item.label}
+                      >
+                        <Link href={item.href}>
+                          <Icon className={cn(pathname === item.href ? "text-primary" : "text-muted-foreground")} />
+                          <span className={cn(pathname === item.href && "font-bold")}>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
         </SidebarContent>
 
         <SidebarFooter className="p-4 border-t bg-muted/20">
@@ -315,7 +305,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
           <h1 className="text-xl font-bold font-headline tracking-tight">
-            {menuItems.find(i => i.href === pathname)?.label || 'Panel de Gestión'}
+            Panel de Gestión
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6 overflow-y-auto">{children}</main>
