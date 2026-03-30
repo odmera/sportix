@@ -12,13 +12,14 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { differenceInYears } from 'date-fns'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { uploadFile } from '@/lib/supabase/storage'
+import { useToast } from '@/hooks/use-toast'
+import type { Player, PlayerPosition } from '@/lib/types'
 
 const mockTeams = [
   { id: 't1', name: 'Real Amigos A', color: 'bg-red-500' },
@@ -26,14 +27,22 @@ const mockTeams = [
   { id: 't3', name: 'Real Amigas', color: 'bg-pink-500' },
 ];
 
-const positions = ['Portero', 'Defensa', 'Mediocentro', 'Delantero'] as const;
+const positions: PlayerPosition[] = [
+  'Portero', 
+  'Defensa', 
+  'Lateral', 
+  'Mediocentro', 
+  'Volante Mixto', 
+  'Volante Creación', 
+  'Extremo', 
+  'Delantero'
+];
+
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'] as const;
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'] as const;
-const sizes = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
-const lateralities = ['Derecho', 'Izquierdo', 'Ambidiestro'] as const;
-const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
 export default function JugadoresPage() {
+  const { toast } = useToast();
   const supabase = createClient();
   const { clubId } = useUserSession();
   
@@ -46,6 +55,8 @@ export default function JugadoresPage() {
   const [birthDate, setBirthDate] = useState<string>('')
   const [age, setAge] = useState<number | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [players, setPlayers] = useState<Player[]>([])
+  const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
     if (birthDate) {
@@ -56,67 +67,158 @@ export default function JugadoresPage() {
     }
   }, [birthDate])
 
-  const PlayerTable = ({ players, isInactiveView = false }: { players: any[], isInactiveView?: boolean }) => (
-    <div className="rounded-md border overflow-hidden">
-      <Table>
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="w-[250px]">Jugador</TableHead>
-            <TableHead>Posición</TableHead>
-            <TableHead>Dorsal</TableHead>
-            <TableHead>Equipo(s)</TableHead>
-            <TableHead>Condición Física</TableHead>
-            <TableHead className="text-center">{isInactiveView ? 'Habilitar' : 'Estado'}</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow>
-            <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-              Mostrando datos de demostración... Conecta a Supabase para ver datos reales.
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </div>
-  );
+  useEffect(() => {
+    const fetchPlayers = async () => {
+      if (!clubId) return;
+      setIsLoading(true);
+      const { data, error } = await supabase
+        .from('players')
+        .select('*')
+        .eq('club_id', clubId);
+      
+      if (error) {
+        console.error('Error fetching players:', error);
+      } else {
+        setPlayers(data as Player[]);
+      }
+      setIsLoading(false);
+    };
+
+    fetchPlayers();
+  }, [clubId, supabase]);
+
+  const filteredPlayers = useMemo(() => {
+    return players.filter(p => {
+      const matchesSearch = `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                           p.doc_num?.includes(searchTerm);
+      const matchesStatus = activeTab === 'enabled' ? p.enabled : !p.enabled;
+      return matchesSearch && matchesStatus;
+    });
+  }, [players, searchTerm, activeTab]);
 
   const handleCreatePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!clubId) return;
+    if (!clubId) {
+      toast({ variant: "destructive", title: "Error", description: "No se identificó el club." });
+      return;
+    }
     
     setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
+    const playerId = crypto.randomUUID();
     
     try {
       let photoUrl = '';
-      const playerId = crypto.randomUUID();
-
       if (photoFile) {
         const fileExt = photoFile.name.split('.').pop();
         const path = `${clubId}/${playerId}.${fileExt}`;
         photoUrl = await uploadFile('players', path, photoFile);
       }
 
-      // Guardar datos vinculados al clubId
-      const { error } = await supabase.from('players').insert({
+      const newPlayerData = {
+        id: playerId,
         first_name: formData.get('firstName'),
         last_name: formData.get('lastName'),
-        club_id: clubId,
+        doc_type: formData.get('docType'),
+        doc_num: formData.get('docNum'),
+        birth_date: formData.get('birthDate') || null,
+        position: formData.get('position'),
+        position_secondary: formData.get('positionSecondary') || null,
+        height: formData.get('height') ? parseFloat(formData.get('height') as string) : null,
+        weight: formData.get('weight') ? parseFloat(formData.get('weight') as string) : null,
+        status: formData.get('status') || 'Activo',
+        enabled: formData.get('isEnabled') === 'on',
         photo_url: photoUrl,
-        // ... otros campos
-      });
+        club_id: clubId,
+      };
+
+      const { data, error } = await supabase.from('players').insert([newPlayerData]).select().single();
       
-      if (!error) {
-        setIsDialogOpen(false);
-        setPhotoFile(null);
-      }
-    } catch (err) {
+      if (error) throw error;
+
+      setPlayers(prev => [...prev, data as Player]);
+      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido a la plantilla.` });
+      setIsDialogOpen(false);
+      setPhotoFile(null);
+      setBirthDate('');
+    } catch (err: any) {
       console.error(err);
+      toast({ variant: "destructive", title: "Error", description: err.message || "No se pudo registrar al jugador." });
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const togglePlayerStatus = async (player: Player) => {
+    const newEnabled = !player.enabled;
+    const { error } = await supabase.from('players').update({ enabled: newEnabled }).eq('id', player.id);
+    
+    if (!error) {
+      setPlayers(prev => prev.map(p => p.id === player.id ? { ...p, enabled: newEnabled } : p));
+      toast({ title: "Estado Actualizado", description: `${player.first_name} ha sido ${newEnabled ? 'habilitado' : 'deshabilitado'}.` });
+    }
+  };
+
+  const PlayerTable = ({ playersList, isInactiveView = false }: { playersList: Player[], isInactiveView?: boolean }) => (
+    <div className="rounded-md border overflow-hidden bg-white">
+      <Table>
+        <TableHeader className="bg-muted/50">
+          <TableRow>
+            <TableHead className="w-[250px]">Jugador</TableHead>
+            <TableHead>Documento</TableHead>
+            <TableHead>Posición</TableHead>
+            <TableHead>Condición</TableHead>
+            <TableHead className="text-center">{isInactiveView ? 'Habilitar' : 'Estado'}</TableHead>
+            <TableHead className="text-right">Acciones</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading ? (
+            <TableRow><TableCell colSpan={6} className="text-center py-10">Cargando plantilla...</TableCell></TableRow>
+          ) : playersList.length === 0 ? (
+            <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No se encontraron jugadores.</TableCell></TableRow>
+          ) : (
+            playersList.map(player => (
+              <TableRow key={player.id} className={cn(!player.enabled && "opacity-60")}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10 border">
+                      <AvatarImage src={player.photo_url} alt={player.first_name} />
+                      <AvatarFallback className="bg-primary/10 text-primary">{player.first_name[0]}{player.last_name[0]}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                      <span className="font-bold">{player.first_name} {player.last_name}</span>
+                      <span className="text-xs text-muted-foreground">{player.position}</span>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="text-xs font-mono">
+                  <span className="text-muted-foreground">{player.doc_type}:</span> {player.doc_num}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="font-normal">{player.position}</Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge className={cn(
+                    player.status === 'Activo' ? 'bg-green-600' : 
+                    player.status === 'Lesionado' ? 'bg-amber-500' : 'bg-destructive'
+                  )}>
+                    {player.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-center">
+                  <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button variant="ghost" size="sm">Ver Ficha</Button>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -135,38 +237,26 @@ export default function JugadoresPage() {
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-2xl font-headline">Registro de Jugador</DialogTitle>
-              <DialogDescription>Ingresa los datos para su ficha oficial y sube su foto.</DialogDescription>
+              <DialogDescription>Ingresa los datos obligatorios (*) y sube su foto oficial.</DialogDescription>
             </DialogHeader>
             
             <form onSubmit={handleCreatePlayer} className="space-y-8 py-4">
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <Users className="h-4 w-4" /> 1. Información Personal
+                  <Users className="h-4 w-4" /> 1. Información Personal (Obligatoria)
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName">Nombres</Label>
+                    <Label htmlFor="firstName">Nombres *</Label>
                     <Input id="firstName" name="firstName" required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName">Apellidos</Label>
+                    <Label htmlFor="lastName">Apellidos *</Label>
                     <Input id="lastName" name="lastName" required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="photo">Foto del Jugador</Label>
-                    <div className="flex gap-2">
-                      <Input 
-                        id="photo" 
-                        type="file" 
-                        accept="image/*" 
-                        onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
-                      />
-                      <Button type="button" variant="outline" size="icon"><Camera className="h-4 w-4" /></Button>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tipo Documento</Label>
-                    <Select name="docType">
+                    <Label>Tipo Documento *</Label>
+                    <Select name="docType" required>
                       <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
                       <SelectContent>
                         {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
@@ -174,24 +264,28 @@ export default function JugadoresPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="docNum">Número Documento</Label>
+                    <Label htmlFor="docNum">Número Documento *</Label>
                     <Input id="docNum" name="docNum" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Fecha de Nacimiento</Label>
-                    <div className="flex items-center gap-2">
-                      <Input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required />
-                      {age !== null && <Badge variant="secondary" className="h-10 px-3">{age} años</Badge>}
-                    </div>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-4 pt-4 border-t">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
-                  <Ruler className="h-4 w-4" /> 2. Perfil Físico e Indumentaria
+                  <Camera className="h-4 w-4" /> 2. Foto y Perfil Físico
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="photo">Foto del Jugador</Label>
+                    <Input id="photo" type="file" accept="image/*" onChange={(e) => setPhotoFile(e.target.files?.[0] || null)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Fecha de Nacimiento</Label>
+                    <div className="flex items-center gap-2">
+                      <Input type="date" name="birthDate" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+                      {age !== null && <Badge variant="secondary" className="h-10 px-3">{age} años</Badge>}
+                    </div>
+                  </div>
                   <div className="space-y-2">
                     <Label>Estatura (cm)</Label>
                     <Input type="number" name="height" placeholder="175" />
@@ -200,19 +294,6 @@ export default function JugadoresPage() {
                     <Label>Peso (kg)</Label>
                     <Input type="number" name="weight" placeholder="70" />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Talla Uniforme</Label>
-                    <Select name="size">
-                      <SelectTrigger><SelectValue placeholder="Talla" /></SelectTrigger>
-                      <SelectContent>
-                        {sizes.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Talla Calzado</Label>
-                    <Input type="number" name="shoeSize" placeholder="40" />
-                  </div>
                 </div>
               </div>
 
@@ -220,22 +301,22 @@ export default function JugadoresPage() {
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary">
                   <Activity className="h-4 w-4" /> 3. Perfil Deportivo
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Posición Natural</Label>
-                    <Select name="position">
-                      <SelectTrigger><SelectValue placeholder="Principal" /></SelectTrigger>
+                    <Label>Posición Natural *</Label>
+                    <Select name="position" defaultValue="Mediocentro" required>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Lateralidad</Label>
-                    <Select name="laterality">
-                      <SelectTrigger><SelectValue placeholder="Pie hábil" /></SelectTrigger>
+                    <Label>Posición Secundaria</Label>
+                    <Select name="positionSecondary">
+                      <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
                       <SelectContent>
-                        {lateralities.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+                        {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -248,7 +329,7 @@ export default function JugadoresPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Estado Deportivo Actual</Label>
+                    <Label>Condición Física Actual</Label>
                     <Select name="status" defaultValue="Activo">
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -282,37 +363,25 @@ export default function JugadoresPage() {
             <div className="relative flex-1 w-full">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por nombre o dorsal..."
+                placeholder="Buscar por nombre o documento..."
                 className="pl-8 bg-white"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
-            </div>
-            <div className="w-full md:w-64">
-              <Select value={selectedTeam} onValueChange={setSelectedTeam}>
-                <SelectTrigger className="bg-white">
-                  <Filter className="mr-2 h-4 w-4 text-muted-foreground" />
-                  <SelectValue placeholder="Filtrar por equipo" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los equipos</SelectItem>
-                  {mockTeams.map(team => <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="mb-4">
-              <TabsTrigger value="enabled">Activos</TabsTrigger>
-              <TabsTrigger value="disabled">Inactivos</TabsTrigger>
+              <TabsTrigger value="enabled">Habilitados</TabsTrigger>
+              <TabsTrigger value="disabled">Inactivos / Salidas</TabsTrigger>
             </TabsList>
             <TabsContent value="enabled" className="mt-0">
-              <PlayerTable players={[]} />
+              <PlayerTable playersList={filteredPlayers} />
             </TabsContent>
             <TabsContent value="disabled" className="mt-0">
-              <PlayerTable players={[]} isInactiveView />
+              <PlayerTable playersList={filteredPlayers} isInactiveView />
             </TabsContent>
           </Tabs>
         </CardContent>

@@ -20,17 +20,33 @@ export interface TeamMember {
 
 // --- Entidades de Fútbol Amateur ---
 
+export type PlayerPosition = 
+  | 'Portero' 
+  | 'Defensa' 
+  | 'Lateral' 
+  | 'Mediocentro' 
+  | 'Volante Mixto' 
+  | 'Volante Creación' 
+  | 'Extremo' 
+  | 'Delantero';
+
 export interface Player {
   id: string;
   first_name: string;
   last_name: string;
-  number: number;
-  position: 'Portero' | 'Defensa' | 'Mediocentro' | 'Delantero';
+  number?: number;
+  position: PlayerPosition;
+  position_secondary?: PlayerPosition;
+  doc_type: string;
+  doc_num: string;
   birth_date?: string;
+  height?: number;
+  weight?: number;
   phone?: string;
   photo_url?: string;
   enabled: boolean;
   club_id: string;
+  status: 'Activo' | 'Lesionado' | 'Suspendido';
 }
 
 export interface Field {
