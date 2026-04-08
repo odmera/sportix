@@ -97,75 +97,73 @@ export default function PagosPage() {
                 <Plus className="h-4 w-4" /> Registrar Pago
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] overflow-hidden">
+              <ComingSoonOverlay />
               <DialogHeader>
                 <DialogTitle>Registrar Nuevo Pago / Deuda</DialogTitle>
                 <DialogDescription>Ingresa los detalles financieros del jugador.</DialogDescription>
               </DialogHeader>
-              <div className="relative">
-                <form onSubmit={handleRegisterPayment} className="space-y-4 py-4 blur-xs opacity-50 pointer-events-none">
+              <form onSubmit={handleRegisterPayment} className="space-y-4 py-4 blur-xs opacity-50 pointer-events-none">
+                <div className="space-y-2">
+                  <Label>Jugador</Label>
+                  <Select name="playerId" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccionar jugador" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {mockPlayers.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Jugador</Label>
-                    <Select name="playerId" required>
+                    <Label>Monto ($)</Label>
+                    <Input type="number" name="amount" placeholder="0" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Tipo</Label>
+                    <Select name="type" defaultValue="Mensualidad">
                       <SelectTrigger>
-                        <SelectValue placeholder="Seleccionar jugador" />
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {mockPlayers.map(p => (
-                          <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>
-                        ))}
+                        <SelectItem value="Inscripción">Inscripción</SelectItem>
+                        <SelectItem value="Mensualidad">Mensualidad</SelectItem>
+                        <SelectItem value="Uniforme">Uniforme</SelectItem>
+                        <SelectItem value="Otro">Otro</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Monto ($)</Label>
-                      <Input type="number" name="amount" placeholder="0" required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Tipo</Label>
-                      <Select name="type" defaultValue="Mensualidad">
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Inscripción">Inscripción</SelectItem>
-                          <SelectItem value="Mensualidad">Mensualidad</SelectItem>
-                          <SelectItem value="Uniforme">Uniforme</SelectItem>
-                          <SelectItem value="Otro">Otro</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Fecha</Label>
-                      <Input type="date" name="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Estado</Label>
-                      <Select name="status" defaultValue="Pagado">
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Pagado">Pagado</SelectItem>
-                          <SelectItem value="Pendiente">Pendiente</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Fecha</Label>
+                    <Input type="date" name="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} required />
                   </div>
                   <div className="space-y-2">
-                    <Label>Concepto / Notas</Label>
-                    <Input name="concept" placeholder="Ej: Pago mes de Junio" required />
+                    <Label>Estado</Label>
+                    <Select name="status" defaultValue="Pagado">
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Pagado">Pagado</SelectItem>
+                        <SelectItem value="Pendiente">Pendiente</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <DialogFooter className="pt-4 border-t">
-                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-                    <Button type="submit">Guardar Registro</Button>
-                  </DialogFooter>
-                </form>
-                <ComingSoonOverlay />
-              </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Concepto / Notas</Label>
+                  <Input name="concept" placeholder="Ej: Pago mes de Junio" required />
+                </div>
+                <DialogFooter className="pt-4 border-t">
+                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
+                  <Button type="submit">Guardar Registro</Button>
+                </DialogFooter>
+              </form>
             </DialogContent>
           </Dialog>
         </div>

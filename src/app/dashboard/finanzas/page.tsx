@@ -73,6 +73,7 @@ export default function FinanzasPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="relative overflow-hidden">
+          <ComingSoonOverlay />
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <DollarSign className="h-12 w-12" />
           </div>
@@ -88,6 +89,7 @@ export default function FinanzasPage() {
         </Card>
 
         <Card className="relative overflow-hidden">
+          <ComingSoonOverlay />
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <Users className="h-12 w-12" />
           </div>
@@ -102,6 +104,7 @@ export default function FinanzasPage() {
         </Card>
 
         <Card className="relative overflow-hidden">
+          <ComingSoonOverlay />
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <Ticket className="h-12 w-12" />
           </div>
@@ -118,6 +121,7 @@ export default function FinanzasPage() {
         </Card>
 
         <Card className="relative overflow-hidden border-destructive/20 bg-destructive/5">
+          <ComingSoonOverlay />
           <div className="absolute top-0 right-0 p-3 opacity-10">
             <AlertCircle className="h-12 w-12" />
           </div>
@@ -134,7 +138,8 @@ export default function FinanzasPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader>
             <CardTitle className="text-lg font-headline">Flujo de Caja (6 meses)</CardTitle>
             <CardDescription>Comparativa entre ingresos y egresos mensuales.</CardDescription>
@@ -156,7 +161,8 @@ export default function FinanzasPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader>
             <CardTitle className="text-lg font-headline">Distribución de Ingresos</CardTitle>
             <CardDescription>Por categorías este mes.</CardDescription>
@@ -210,7 +216,8 @@ export default function FinanzasPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card className="relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" /> Top Vendedores (Rifas)
@@ -244,6 +251,7 @@ export default function FinanzasPage() {
         </Card>
 
         <Card className="relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
               <Calendar className="h-5 w-5 text-primary" /> Próximos Pagos / Gastos
@@ -267,7 +275,6 @@ export default function FinanzasPage() {
                 <Button size="sm" className="w-full mt-2">Registrar Como Pagado</Button>
               </div>
             </div>
-            <ComingSoonOverlay />
           </CardContent>
         </Card>
       </div>
