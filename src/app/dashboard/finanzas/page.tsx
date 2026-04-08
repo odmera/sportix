@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemo } from 'react'
@@ -21,6 +22,7 @@ import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTo
 import { formatNumber } from '@/lib/utils'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { ComingSoonOverlay } from '@/components/coming-soon-overlay'
 
 // --- DATOS MOCK ---
 const monthlyData = [
@@ -241,7 +243,7 @@ export default function FinanzasPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="relative overflow-hidden">
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
               <Calendar className="h-5 w-5 text-primary" /> Próximos Pagos / Gastos
@@ -249,7 +251,7 @@ export default function FinanzasPage() {
             <CardDescription>Compromisos financieros programados para el club.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <div className="space-y-4 blur-xs opacity-50 pointer-events-none">
               <div className="p-4 rounded-lg border bg-muted/10 space-y-3">
                 <div className="flex justify-between items-start">
                   <div>
@@ -265,6 +267,7 @@ export default function FinanzasPage() {
                 <Button size="sm" className="w-full mt-2">Registrar Como Pagado</Button>
               </div>
             </div>
+            <ComingSoonOverlay />
           </CardContent>
         </Card>
       </div>
