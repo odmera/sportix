@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo } from 'react'
@@ -17,13 +16,17 @@ import {
   Filter,
   Users,
   ArrowLeft,
-  ChevronLeft
+  ChevronLeft,
+  Trophy,
+  Activity,
+  AlertCircle
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Progress } from '@/components/ui/progress'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from '@/hooks/use-toast'
@@ -45,7 +48,7 @@ const mockRaffles: Raffle[] = [
     draw_date: '2024-06-30', 
     price_per_number: 10000, 
     total_numbers: 100, 
-    prize: 'Bicicleta de Montaña', 
+    prize: 'Bicicleta de Montaña Specialized', 
     status: 'active',
     club_id: 'c1' 
   },
@@ -55,7 +58,7 @@ const mockRaffles: Raffle[] = [
     draw_date: '2024-06-15', 
     price_per_number: 5000, 
     total_numbers: 100, 
-    prize: 'Asado para 10 personas', 
+    prize: 'Asado Premium para 10 personas', 
     status: 'active',
     club_id: 'c1' 
   },
@@ -137,11 +140,11 @@ export default function RifasPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold font-headline">Gestión de Rifas</h2>
-            <p className="text-muted-foreground text-sm">Selecciona una rifa activa para gestionar sus números y ventas.</p>
+            <p className="text-muted-foreground text-sm">Administra los sorteos para la recaudación de fondos del club.</p>
           </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2">
+              <Button className="gap-2 shadow-sm">
                 <Plus className="h-4 w-4" /> Nueva Rifa
               </Button>
             </DialogTrigger>
@@ -180,35 +183,46 @@ export default function RifasPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {mockRaffles.map((raffle) => (
-            <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary">
+            <Card key={raffle.id} className="hover:shadow-lg transition-all border-t-4 border-t-primary group overflow-hidden">
               <CardHeader className="pb-2">
-                <div className="flex justify-between items-start">
-                  <Badge variant="secondary" className="font-normal">Activa</Badge>
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">
-                    <CalendarIcon className="h-3 w-3" /> {format(new Date(raffle.draw_date), 'dd MMM', { locale: es })}
-                  </p>
+                <div className="flex justify-between items-start mb-2">
+                  <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20">ACTIVA</Badge>
+                  <div className="text-right">
+                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-tighter">FECHA SORTEO</p>
+                    <p className="text-xs font-bold text-primary flex items-center gap-1">
+                      <CalendarIcon className="h-3 w-3" /> {format(new Date(raffle.draw_date), 'dd MMM', { locale: es })}
+                    </p>
+                  </div>
                 </div>
-                <CardTitle className="text-xl mt-2 font-headline">{raffle.name}</CardTitle>
-                <CardDescription className="flex items-center gap-1">
-                  <Ticket className="h-3 w-3" /> Premio: {raffle.prize}
+                <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{raffle.name}</CardTitle>
+                <CardDescription className="flex items-center gap-1.5 mt-1 font-medium">
+                  <Trophy className="h-3.5 w-3.5 text-amber-500" /> {raffle.prize}
                 </CardDescription>
               </CardHeader>
               <CardContent className="pb-4">
-                <div className="space-y-2 mt-4">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground font-medium">Precio Boleta:</span>
-                    <span className="font-bold text-primary">${formatNumber(raffle.price_per_number)}</span>
-                  </div>
-                  <div className="pt-2">
-                    <p className="text-[10px] text-muted-foreground font-bold uppercase mb-1">Recaudación estimada</p>
-                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-primary" style={{ width: '45%' }} />
+                <div className="mt-6 space-y-4">
+                  <div className="flex justify-between items-end">
+                    <div>
+                      <p className="text-[10px] text-muted-foreground font-black uppercase mb-0.5">COSTO POR NÚMERO</p>
+                      <p className="text-lg font-black text-primary leading-none">${formatNumber(raffle.price_per_number)}</p>
                     </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-muted-foreground font-black uppercase mb-0.5">RECAUDACIÓN</p>
+                      <p className="text-sm font-bold text-green-600 leading-none">45%</p>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground">
+                      <span>Progreso de Ventas</span>
+                      <span>45 / {raffle.total_numbers} pagados</span>
+                    </div>
+                    <Progress value={45} className="h-2" />
                   </div>
                 </div>
               </CardContent>
-              <CardFooter>
-                <Button className="w-full gap-2" onClick={() => handleSelectRaffle(raffle.id)}>
+              <CardFooter className="bg-muted/30 pt-4 border-t">
+                <Button className="w-full gap-2 font-headline" onClick={() => handleSelectRaffle(raffle.id)}>
                   Gestionar Números <ChevronRight className="h-4 w-4" />
                 </Button>
               </CardFooter>
@@ -230,60 +244,60 @@ export default function RifasPage() {
           <div>
             <h2 className="text-2xl font-bold font-headline">{activeRaffle.name}</h2>
             <p className="text-muted-foreground text-sm flex items-center gap-2">
-              Premio: {activeRaffle.prize} • Sorteo: {format(new Date(activeRaffle.draw_date), 'dd MMM, yyyy', { locale: es })}
+              <Trophy className="h-3.5 w-3.5 text-amber-500" /> {activeRaffle.prize} • Sorteo: {format(new Date(activeRaffle.draw_date), 'dd MMM, yyyy', { locale: es })}
             </p>
           </div>
         </div>
         
         <div className="flex gap-2">
           <Button variant="outline" onClick={shareOnWhatsApp} className="gap-2">
-            <Share2 className="h-4 w-4" /> Compartir WhatsApp
+            <Share2 className="h-4 w-4" /> Compartir en WhatsApp
           </Button>
         </div>
       </div>
 
       {stats && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card className="bg-primary/5">
+          <Card className="bg-primary/5 border-primary/10">
             <CardContent className="p-4 flex items-center gap-4">
               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Pagados</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Pagados</p>
                 <p className="text-2xl font-black">{stats.paid} / {activeRaffle.total_numbers}</p>
               </div>
             </CardContent>
           </Card>
-          <Card className="bg-amber-50">
+          <Card className="bg-amber-50 border-amber-100">
             <CardContent className="p-4 flex items-center gap-4">
               <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
                 <Clock className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Reservados</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Reservados</p>
                 <p className="text-2xl font-black">{stats.reserved}</p>
               </div>
             </CardContent>
           </Card>
-          <Card className="bg-green-50">
+          <Card className="bg-green-50 border-green-100">
             <CardContent className="p-4 flex items-center gap-4">
               <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
                 <DollarSign className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Recaudado</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Recaudado</p>
                 <p className="text-2xl font-black text-green-700">${formatNumber(stats.totalRevenue)}</p>
               </div>
             </CardContent>
           </Card>
-          <Card className="bg-blue-50">
+          <Card className="bg-blue-50 border-blue-100">
             <CardContent className="p-4 flex items-center gap-4">
               <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
                 <Ticket className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Meta</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Meta Total</p>
                 <p className="text-2xl font-black text-blue-700">${formatNumber(stats.potentialRevenue)}</p>
               </div>
             </CardContent>
@@ -293,8 +307,11 @@ export default function RifasPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
-          <CardHeader className="border-b pb-4">
+          <CardHeader className="border-b pb-4 flex flex-row items-center justify-between">
             <CardTitle className="font-headline text-lg">Panel de Números</CardTitle>
+            <div className="flex gap-2">
+               <Badge variant="outline" className="bg-white">Total: {activeRaffle.total_numbers}</Badge>
+            </div>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
@@ -303,7 +320,7 @@ export default function RifasPage() {
                   key={num.id}
                   onClick={() => setEditingNumber(num)}
                   className={cn(
-                    "h-10 flex items-center justify-center rounded-md border text-xs font-bold transition-all hover:scale-110",
+                    "h-10 flex items-center justify-center rounded-md border text-xs font-black transition-all hover:scale-110",
                     num.status === 'available' ? "bg-white border-muted-foreground/20 text-muted-foreground" :
                     num.status === 'reserved' ? "bg-amber-100 border-amber-300 text-amber-700 shadow-sm" :
                     "bg-primary text-primary-foreground border-primary shadow-md"
@@ -314,7 +331,7 @@ export default function RifasPage() {
               ))}
             </div>
           </CardContent>
-          <CardFooter className="bg-muted/30 border-t p-4 justify-center gap-6 text-[10px] font-bold uppercase">
+          <CardFooter className="bg-muted/30 border-t p-4 justify-center gap-6 text-[10px] font-black uppercase tracking-tight">
             <div className="flex items-center gap-2 text-muted-foreground">
               <div className="h-3 w-3 bg-white border rounded" /> Disponible
             </div>
@@ -329,8 +346,8 @@ export default function RifasPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2 font-headline">
                 <Search className="h-4 w-4 text-primary" /> Buscar Comprador
               </CardTitle>
             </CardHeader>
@@ -339,22 +356,45 @@ export default function RifasPage() {
                 placeholder="Nombre o número..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="bg-white"
               />
               <div className="space-y-2">
                 {numbers
                   .filter(n => n.buyer_name?.toLowerCase().includes(searchTerm.toLowerCase()) || n.number.includes(searchTerm))
+                  .filter(n => n.status !== 'available')
                   .slice(0, 5)
                   .map(n => (
-                    <div key={n.id} className="flex items-center justify-between p-2 rounded border bg-muted/20 text-sm">
-                      <span className="font-black text-primary">#{n.number}</span>
-                      <span className="flex-1 ml-3 truncate font-medium">{n.buyer_name || 'Sin asignar'}</span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setEditingNumber(n)}>
+                    <div key={n.id} className="flex items-center justify-between p-2.5 rounded-lg border bg-white shadow-sm text-sm">
+                      <div className="flex items-center gap-3">
+                        <span className="font-black text-primary text-base">#{n.number}</span>
+                        <div className="flex flex-col">
+                          <span className="font-bold truncate max-w-[120px]">{n.buyer_name || 'Sin asignar'}</span>
+                          <span className="text-[10px] text-muted-foreground uppercase">{n.status === 'paid' ? 'Pagado' : 'Reservado'}</span>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingNumber(n)}>
                         <ChevronRight className="h-4 w-4" />
                       </Button>
                     </div>
                   ))
                 }
+                {searchTerm && numbers.filter(n => (n.buyer_name?.toLowerCase().includes(searchTerm.toLowerCase()) || n.number.includes(searchTerm)) && n.status !== 'available').length === 0 && (
+                  <p className="text-center text-xs text-muted-foreground py-4">No se encontraron resultados.</p>
+                )}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-primary text-primary-foreground border-none shadow-lg">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-black flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" /> RECUERDA
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs leading-relaxed opacity-90">
+                Al marcar un número como <b>Pagado</b>, el monto se sumará automáticamente al reporte financiero del club.
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -363,17 +403,17 @@ export default function RifasPage() {
       <Dialog open={!!editingNumber} onOpenChange={(open) => !open && setEditingNumber(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 font-headline">
               <Ticket className="h-5 w-5 text-primary" /> Número {editingNumber?.number}
             </DialogTitle>
-            <DialogDescription>Actualiza la información de venta.</DialogDescription>
+            <DialogDescription>Actualiza la información de venta y asignación.</DialogDescription>
           </DialogHeader>
           {editingNumber && (
             <form onSubmit={handleUpdateNumber} className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label>Estado del Número</Label>
                 <Select name="status" defaultValue={editingNumber.status}>
-                  <SelectTrigger>
+                  <SelectTrigger className="bg-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -386,17 +426,17 @@ export default function RifasPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Comprador</Label>
-                  <Input name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Nombre completo" />
+                  <Input name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Nombre completo" className="bg-white" />
                 </div>
                 <div className="space-y-2">
                   <Label>Teléfono</Label>
-                  <Input name="buyerPhone" defaultValue={editingNumber.buyer_phone} placeholder="Ej: 300..." />
+                  <Input name="buyerPhone" defaultValue={editingNumber.buyer_phone} placeholder="Ej: 300..." className="bg-white" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>Vendedor (Jugador)</Label>
                 <Select name="sellerId" defaultValue={editingNumber.seller_id}>
-                  <SelectTrigger>
+                  <SelectTrigger className="bg-white">
                     <SelectValue placeholder="Selecciona el jugador" />
                   </SelectTrigger>
                   <SelectContent>

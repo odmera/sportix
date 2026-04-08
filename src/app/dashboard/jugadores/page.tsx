@@ -54,6 +54,7 @@ const initialPlayers: Player[] = [
     id: '1',
     first_name: 'Juan',
     last_name: 'Rodríguez',
+    nickname: 'El Toro',
     doc_type: 'Cédula',
     doc_num: '12345678',
     position: 'Mediocentro',
@@ -78,6 +79,7 @@ const initialPlayers: Player[] = [
     id: '2',
     first_name: 'Mateo',
     last_name: 'Casas',
+    nickname: 'Cerrojo',
     doc_type: 'Tarjeta Identidad',
     doc_num: '87654321',
     position: 'Portero',
@@ -126,7 +128,7 @@ export default function JugadoresPage() {
 
   const filteredPlayers = useMemo(() => {
     return players.filter(p => {
-      const fullName = `${p.first_name} ${p.last_name}`.toLowerCase();
+      const fullName = `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase();
       const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || p.doc_num.includes(searchTerm);
       const matchesTeam = selectedTeam === 'all' || p.team_id === selectedTeam;
       const matchesStatus = activeTab === 'enabled' ? p.enabled : !p.enabled;
@@ -148,6 +150,7 @@ export default function JugadoresPage() {
         id: crypto.randomUUID(),
         first_name: formData.get('firstName') as string,
         last_name: formData.get('lastName') as string,
+        nickname: formData.get('nickname') as string || undefined,
         doc_type: formData.get('docType') as string,
         doc_num: formData.get('docNum') as string,
         birth_date: (formData.get('birthDate') as string) || undefined,
@@ -218,7 +221,10 @@ export default function JugadoresPage() {
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
-                      <span className="font-bold text-sm">{player.first_name} {player.last_name}</span>
+                      <span className="font-bold text-sm">
+                        {player.first_name} {player.last_name}
+                        {player.nickname && <span className="ml-1 text-primary italic text-[10px]">[{player.nickname}]</span>}
+                      </span>
                       <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{player.position}</span>
                     </div>
                   </div>
@@ -280,7 +286,7 @@ export default function JugadoresPage() {
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
                   <Users className="h-4 w-4" /> 1. Información de Identidad
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">Nombres *</Label>
                     <Input id="firstName" name="firstName" required placeholder="Ej: Juan" />
@@ -289,6 +295,12 @@ export default function JugadoresPage() {
                     <Label htmlFor="lastName">Apellidos *</Label>
                     <Input id="lastName" name="lastName" required placeholder="Ej: Rodríguez" />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="nickname">Apodo / Seudónimo</Label>
+                    <Input id="nickname" name="nickname" placeholder="Ej: El Toro" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Tipo Documento *</Label>
                     <Select name="docType" required>
@@ -372,7 +384,7 @@ export default function JugadoresPage() {
                 </div>
               </div>
 
-              {/* 4. CONTACTO Y SALUD (NUEVO) */}
+              {/* 4. CONTACTO Y SALUD */}
               <div className="space-y-4 pt-4 border-t">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
                   <HeartPulse className="h-4 w-4" /> 4. Contacto y Salud
@@ -434,7 +446,7 @@ export default function JugadoresPage() {
             <div className="relative flex-1 w-full">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por nombre o documento..."
+                placeholder="Buscar por nombre, apodo o documento..."
                 className="pl-8 bg-white"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -498,8 +510,15 @@ export default function JugadoresPage() {
               <div className="pt-16 px-8 pb-8">
                 <div className="flex justify-between items-start mb-6">
                   <div>
-                    <h2 className="text-3xl font-bold font-headline">{viewingPlayer.first_name} {viewingPlayer.last_name}</h2>
-                    <p className="text-primary font-bold uppercase tracking-widest text-sm flex items-center gap-2">
+                    <h2 className="text-3xl font-bold font-headline">
+                      {viewingPlayer.first_name} {viewingPlayer.last_name}
+                    </h2>
+                    {viewingPlayer.nickname && (
+                      <p className="text-primary font-bold italic text-lg -mt-1">
+                        "{viewingPlayer.nickname}"
+                      </p>
+                    )}
+                    <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs flex items-center gap-2 mt-1">
                       {viewingPlayer.position} 
                       {viewingPlayer.position_secondary && (
                         <span className="text-muted-foreground">/ {viewingPlayer.position_secondary}</span>
@@ -525,6 +544,10 @@ export default function JugadoresPage() {
                           <FileText className="h-4 w-4 text-primary" /> Datos Personales
                         </h3>
                         <div className="space-y-3">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Nombre Real</span>
+                            <span className="font-medium">{viewingPlayer.first_name} {viewingPlayer.last_name}</span>
+                          </div>
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Documento</span>
                             <span className="font-medium">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>

@@ -34,6 +34,7 @@ export interface Player {
   id: string;
   first_name: string;
   last_name: string;
+  nickname?: string; // Nuevo campo: Apodo
   number?: number;
   position: PlayerPosition;
   position_secondary?: PlayerPosition;
@@ -110,7 +111,7 @@ export interface CallUp {
   club_id: string;
 }
 
-// --- Entidades Financieras (Nuevas) ---
+// --- Entidades Financieras ---
 
 export interface Raffle {
   id: string;
