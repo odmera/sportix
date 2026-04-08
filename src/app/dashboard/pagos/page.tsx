@@ -3,18 +3,11 @@
 
 import { useState, useMemo } from 'react'
 import { 
-  DollarSign, 
   Plus, 
   Search, 
   Filter, 
-  Calendar as CalendarIcon,
-  CreditCard,
-  History,
-  CheckCircle2,
-  Clock,
-  ArrowUpRight,
-  MoreVertical,
-  Download
+  Download,
+  MoreVertical
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -26,7 +19,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { cn, formatNumber } from '@/lib/utils'
 import type { Payment, Player } from '@/lib/types'
 
@@ -66,7 +58,6 @@ export default function PagosPage() {
   const handleRegisterPayment = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    
     const playerId = formData.get('playerId') as string;
     const player = mockPlayers.find(p => p.id === playerId);
 
@@ -87,23 +78,6 @@ export default function PagosPage() {
     toast({ title: "Pago Registrado", description: `Se ha registrado el pago de ${newPayment.player_name}.` });
   };
 
-  const exportToCSV = () => {
-    const headers = "ID,Jugador,Monto,Fecha,Tipo,Estado,Concepto\n";
-    const csvContent = filteredPayments.map(p => 
-      `${p.id},${p.player_name},${p.amount},${p.date},${p.type},${p.status},${p.concept}`
-    ).join("\n");
-    
-    const blob = new Blob([headers + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `reporte_pagos_${format(new Date(), 'yyyy-MM-dd')}.csv`);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -113,7 +87,7 @@ export default function PagosPage() {
         </div>
         
         <div className="flex gap-2">
-          <Button variant="outline" onClick={exportToCSV} className="gap-2">
+          <Button variant="outline" className="gap-2">
             <Download className="h-4 w-4" /> Exportar CSV
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -214,9 +188,8 @@ export default function PagosPage() {
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-bold uppercase text-primary tracking-wider">Último Mes</CardTitle>
           </CardHeader>
-          <CardContent className="p-4 pt-0 flex items-center justify-between">
+          <CardContent className="p-4 pt-0">
             <div className="text-3xl font-black text-primary">${formatNumber(stats.totalPaid * 0.4)}</div>
-            <Badge className="bg-primary/20 text-primary hover:bg-primary/20">+12%</Badge>
           </CardContent>
         </Card>
       </div>
@@ -287,7 +260,7 @@ export default function PagosPage() {
                     <TableCell className="text-center">
                       <Badge className={cn(
                         "text-[10px] font-bold uppercase",
-                        p.status === 'Pagado' ? "bg-green-600" : "bg-destructive animate-pulse"
+                        p.status === 'Pagado' ? "bg-green-600" : "bg-destructive"
                       )}>
                         {p.status}
                       </Badge>

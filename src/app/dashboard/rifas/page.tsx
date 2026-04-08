@@ -13,10 +13,11 @@ import {
   Phone,
   CheckCircle2,
   Clock,
-  ExternalLink,
   ChevronRight,
   Filter,
-  Users
+  Users,
+  ArrowLeft,
+  ChevronLeft
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -24,7 +25,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
@@ -49,9 +49,18 @@ const mockRaffles: Raffle[] = [
     status: 'active',
     club_id: 'c1' 
   },
+  { 
+    id: 'r2', 
+    name: 'Sorteo Día del Padre', 
+    draw_date: '2024-06-15', 
+    price_per_number: 5000, 
+    total_numbers: 100, 
+    prize: 'Asado para 10 personas', 
+    status: 'active',
+    club_id: 'c1' 
+  },
 ];
 
-// Generador de números para la rifa mock
 const generateMockNumbers = (raffleId: string): RaffleNumber[] => {
   return Array.from({ length: 100 }, (_, i) => ({
     id: `num-${raffleId}-${i}`,
@@ -65,16 +74,21 @@ const generateMockNumbers = (raffleId: string): RaffleNumber[] => {
 
 export default function RifasPage() {
   const { toast } = useToast();
-  const [raffles, setRaffles] = useState<Raffle[]>(mockRaffles);
   const [selectedRaffleId, setSelectedRaffleId] = useState<string | null>(null);
-  const [numbers, setNumbers] = useState<RaffleNumber[]>(generateMockNumbers(mockRaffles[0].id));
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingNumber, setEditingNumber] = useState<RaffleNumber | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [numbers, setNumbers] = useState<RaffleNumber[]>([]);
 
-  const activeRaffle = useMemo(() => raffles.find(r => r.id === selectedRaffleId) || raffles[0], [raffles, selectedRaffleId]);
+  const activeRaffle = useMemo(() => mockRaffles.find(r => r.id === selectedRaffleId), [selectedRaffleId]);
+
+  const handleSelectRaffle = (id: string) => {
+    setSelectedRaffleId(id);
+    setNumbers(generateMockNumbers(id));
+  };
 
   const stats = useMemo(() => {
+    if (!activeRaffle) return null;
     const paid = numbers.filter(n => n.status === 'paid').length;
     const reserved = numbers.filter(n => n.status === 'reserved').length;
     const available = numbers.filter(n => n.status === 'available').length;
@@ -87,7 +101,6 @@ export default function RifasPage() {
   const handleUpdateNumber = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    
     if (!editingNumber) return;
 
     const updatedNumbers = numbers.map(n => {
@@ -110,25 +123,22 @@ export default function RifasPage() {
   };
 
   const shareOnWhatsApp = () => {
+    if (!activeRaffle) return;
     const availableNumbers = numbers.filter(n => n.status === 'available').map(n => n.number).join(', ');
     const text = `*${activeRaffle.name}* ⚽\n\n🎁 *Premio:* ${activeRaffle.prize}\n📅 *Sorteo:* ${format(new Date(activeRaffle.draw_date), 'dd/MM/yyyy')}\n💰 *Precio:* $${formatNumber(activeRaffle.price_per_number)}\n\n🎟️ *Números Disponibles:* \n${availableNumbers}\n\n¡Apoya al equipo y participa!`;
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   };
 
-  return (
-    <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Gestión de Rifas</h2>
-          <p className="text-muted-foreground text-sm">Organiza sorteos para recaudar fondos para el club.</p>
-        </div>
-        
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={shareOnWhatsApp} className="gap-2">
-            <Share2 className="h-4 w-4" /> Compartir Disponibles
-          </Button>
+  // --- VISTA DE LISTADO ---
+  if (!selectedRaffleId) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold font-headline">Gestión de Rifas</h2>
+            <p className="text-muted-foreground text-sm">Selecciona una rifa activa para gestionar sus números y ventas.</p>
+          </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2">
@@ -138,95 +148,153 @@ export default function RifasPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Configurar Nueva Rifa</DialogTitle>
-                <DialogDescription>Define los parámetros para el sorteo automático.</DialogDescription>
+                <DialogDescription>Define los parámetros para el sorteo.</DialogDescription>
               </DialogHeader>
-              <form className="space-y-4 py-4">
+              <div className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label>Nombre de la Rifa</Label>
-                  <Input placeholder="Ej: Rifa Pro-Sede Deportiva" required />
+                  <Input placeholder="Ej: Rifa Pro-Uniformes" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Fecha Sorteo</Label>
-                    <Input type="date" required />
+                    <Input type="date" />
                   </div>
                   <div className="space-y-2">
                     <Label>Precio por Número</Label>
-                    <Input type="number" placeholder="5000" required />
+                    <Input type="number" placeholder="10000" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label>Premio Principal</Label>
-                  <Input placeholder="Ej: PlayStation 5" required />
+                  <Input placeholder="Ej: Bicicleta de Montaña" />
                 </div>
-                <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
-                  <Button type="submit">Generar Rifa</Button>
-                </DialogFooter>
-              </form>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
+                <Button onClick={() => setIsCreateDialogOpen(false)}>Crear Rifa</Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {mockRaffles.map((raffle) => (
+            <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary">
+              <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                  <Badge variant="secondary" className="font-normal">Activa</Badge>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <CalendarIcon className="h-3 w-3" /> {format(new Date(raffle.draw_date), 'dd MMM', { locale: es })}
+                  </p>
+                </div>
+                <CardTitle className="text-xl mt-2 font-headline">{raffle.name}</CardTitle>
+                <CardDescription className="flex items-center gap-1">
+                  <Ticket className="h-3 w-3" /> Premio: {raffle.prize}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pb-4">
+                <div className="space-y-2 mt-4">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground font-medium">Precio Boleta:</span>
+                    <span className="font-bold text-primary">${formatNumber(raffle.price_per_number)}</span>
+                  </div>
+                  <div className="pt-2">
+                    <p className="text-[10px] text-muted-foreground font-bold uppercase mb-1">Recaudación estimada</p>
+                    <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-primary" style={{ width: '45%' }} />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button className="w-full gap-2" onClick={() => handleSelectRaffle(raffle.id)}>
+                  Gestionar Números <ChevronRight className="h-4 w-4" />
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // --- VISTA DE DETALLE ---
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" onClick={() => setSelectedRaffleId(null)} className="rounded-full h-8 w-8">
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h2 className="text-2xl font-bold font-headline">{activeRaffle.name}</h2>
+            <p className="text-muted-foreground text-sm flex items-center gap-2">
+              Premio: {activeRaffle.prize} • Sorteo: {format(new Date(activeRaffle.draw_date), 'dd MMM, yyyy', { locale: es })}
+            </p>
+          </div>
+        </div>
+        
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={shareOnWhatsApp} className="gap-2">
+            <Share2 className="h-4 w-4" /> Compartir WhatsApp
+          </Button>
+        </div>
       </div>
 
-      {/* STATS CARDS */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="bg-primary/5">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Pagados</p>
-              <p className="text-2xl font-black">{stats.paid} / {activeRaffle.total_numbers}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-amber-50">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
-              <Clock className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Reservados</p>
-              <p className="text-2xl font-black">{stats.reserved}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-green-50">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
-              <DollarSign className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Recaudado</p>
-              <p className="text-2xl font-black text-green-700">${formatNumber(stats.totalRevenue)}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="bg-blue-50">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-              <Ticket className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Meta</p>
-              <p className="text-2xl font-black text-blue-700">${formatNumber(stats.potentialRevenue)}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {stats && (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <Card className="bg-primary/5">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <CheckCircle2 className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Pagados</p>
+                <p className="text-2xl font-black">{stats.paid} / {activeRaffle.total_numbers}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-amber-50">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                <Clock className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Reservados</p>
+                <p className="text-2xl font-black">{stats.reserved}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-green-50">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                <DollarSign className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Recaudado</p>
+                <p className="text-2xl font-black text-green-700">${formatNumber(stats.totalRevenue)}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-blue-50">
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                <Ticket className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Meta</p>
+                <p className="text-2xl font-black text-blue-700">${formatNumber(stats.potentialRevenue)}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* GRID DE NÚMEROS */}
         <Card className="lg:col-span-2">
           <CardHeader className="border-b pb-4">
-            <div className="flex items-center justify-between">
-              <CardTitle className="font-headline text-lg">Panel de Números: {activeRaffle.name}</CardTitle>
-              <div className="flex gap-2">
-                <Badge variant="outline" className="font-normal">Disponibles: {stats.available}</Badge>
-              </div>
-            </div>
+            <CardTitle className="font-headline text-lg">Panel de Números</CardTitle>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
@@ -259,7 +327,6 @@ export default function RifasPage() {
           </CardFooter>
         </Card>
 
-        {/* DETALLE Y BÚSQUEDA */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
@@ -290,52 +357,16 @@ export default function RifasPage() {
               </div>
             </CardContent>
           </Card>
-
-          <Card className="border-t-4 border-t-primary">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Información del Sorteo</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Premio:</span>
-                <span className="font-bold">{activeRaffle.prize}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Precio Boleta:</span>
-                <span className="font-bold text-primary">${formatNumber(activeRaffle.price_per_number)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Fecha Sorteo:</span>
-                <span className="font-medium flex items-center gap-1">
-                  <CalendarIcon className="h-3 w-3" /> {format(new Date(activeRaffle.draw_date), 'dd MMM, yyyy', { locale: es })}
-                </span>
-              </div>
-              <div className="pt-2">
-                <p className="text-xs text-muted-foreground mb-2">Progreso de Venta:</p>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-primary" 
-                    style={{ width: `${(stats.paid / activeRaffle.total_numbers) * 100}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[10px] mt-1 font-bold">
-                  <span>{Math.round((stats.paid / activeRaffle.total_numbers) * 100)}% PAGADO</span>
-                  <span>META: ${formatNumber(activeRaffle.total_numbers * activeRaffle.price_per_number)}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
 
-      {/* DIALOGO DE EDICIÓN DE NÚMERO */}
       <Dialog open={!!editingNumber} onOpenChange={(open) => !open && setEditingNumber(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Ticket className="h-5 w-5 text-primary" /> Número {editingNumber?.number}
             </DialogTitle>
-            <DialogDescription>Actualiza el estado y la información del comprador.</DialogDescription>
+            <DialogDescription>Actualiza la información de venta.</DialogDescription>
           </DialogHeader>
           {editingNumber && (
             <form onSubmit={handleUpdateNumber} className="space-y-4 py-4">
@@ -352,23 +383,21 @@ export default function RifasPage() {
                   </SelectContent>
                 </Select>
               </div>
-              
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2"><User className="h-3 w-3" /> Comprador</Label>
+                  <Label>Comprador</Label>
                   <Input name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Nombre completo" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-2"><Phone className="h-3 w-3" /> Teléfono</Label>
+                  <Label>Teléfono</Label>
                   <Input name="buyerPhone" defaultValue={editingNumber.buyer_phone} placeholder="Ej: 300..." />
                 </div>
               </div>
-
               <div className="space-y-2">
-                <Label className="flex items-center gap-2"><Users className="h-3 w-3" /> Vendedor (Jugador)</Label>
+                <Label>Vendedor (Jugador)</Label>
                 <Select name="sellerId" defaultValue={editingNumber.seller_id}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecciona el jugador que vendió" />
+                    <SelectValue placeholder="Selecciona el jugador" />
                   </SelectTrigger>
                   <SelectContent>
                     {mockPlayers.map(p => (
@@ -377,10 +406,9 @@ export default function RifasPage() {
                   </SelectContent>
                 </Select>
               </div>
-
               <DialogFooter className="pt-4 border-t">
                 <Button type="button" variant="outline" onClick={() => setEditingNumber(null)}>Cerrar</Button>
-                <Button type="submit">Actualizar Número</Button>
+                <Button type="submit">Guardar Cambios</Button>
               </DialogFooter>
             </form>
           )}

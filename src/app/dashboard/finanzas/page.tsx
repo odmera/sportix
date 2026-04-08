@@ -11,17 +11,17 @@ import {
   CreditCard,
   ArrowUpRight,
   ArrowDownRight,
-  PieChart,
-  BarChart3,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  Clock
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid, Cell } from "recharts"
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts"
 import { formatNumber } from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 // --- DATOS MOCK ---
 const monthlyData = [
@@ -43,7 +43,7 @@ const playerSales = [
 
 const categoryData = [
   { name: "Rifas", value: 450000, color: "#1F6E6E" },
-  { name: "Mensualidades", value: 380000, color: "#4580.5" },
+  { name: "Mensualidades", value: 380000, color: "#45805" },
   { name: "Inscripciones", value: 250000, color: "#22C55E" },
   { name: "Otros", value: 120000, color: "#EAB308" },
 ];
@@ -52,6 +52,10 @@ export default function FinanzasPage() {
   
   const totalBalance = useMemo(() => {
     return monthlyData.reduce((acc, curr) => acc + (curr.revenue - curr.expenses), 0);
+  }, []);
+
+  const sortedPlayers = useMemo(() => {
+    return [...playerSales].sort((a, b) => b.total - a.total);
   }, []);
 
   return (
@@ -66,7 +70,6 @@ export default function FinanzasPage() {
         </div>
       </div>
 
-      {/* TOP CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="relative overflow-hidden">
           <div className="absolute top-0 right-0 p-3 opacity-10">
@@ -130,7 +133,6 @@ export default function FinanzasPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* GRÁFICO DE BARRAS */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-lg font-headline">Flujo de Caja (6 meses)</CardTitle>
@@ -153,7 +155,6 @@ export default function FinanzasPage() {
           </CardContent>
         </Card>
 
-        {/* DISTRIBUCIÓN DE INGRESOS */}
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-headline">Distribución de Ingresos</CardTitle>
@@ -170,15 +171,10 @@ export default function FinanzasPage() {
                     </span>
                     <span>${formatNumber(cat.value)}</span>
                   </div>
-                  <Progress 
-                    value={(cat.value / 1200000) * 100} 
-                    className="h-1.5" 
-                    style={{ "--progress-background": cat.color } as any}
-                  />
+                  <Progress value={(cat.value / 1200000) * 100} className="h-1.5" />
                 </div>
               ))}
             </div>
-            
             <div className="pt-4 border-t">
               <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3 tracking-widest">Últimos Movimientos</h4>
               <div className="space-y-3">
@@ -213,7 +209,6 @@ export default function FinanzasPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* TOP VENDEDORES DE RIFAS */}
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
@@ -223,7 +218,7 @@ export default function FinanzasPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {playerSales.sort((a, b) => b.total - a.total).map((player, index) => (
+              {sortedPlayers.map((player, index) => (
                 <div key={player.name} className="flex items-center justify-between group">
                   <div className="flex items-center gap-3">
                     <div className={cn(
@@ -247,7 +242,6 @@ export default function FinanzasPage() {
           </CardContent>
         </Card>
 
-        {/* PRÓXIMAS OBLIGACIONES */}
         <Card>
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
@@ -270,19 +264,6 @@ export default function FinanzasPage() {
                   <span className="flex items-center gap-1"><CreditCard className="h-3 w-3" /> Pago en Efectivo/Transf</span>
                 </div>
                 <Button size="sm" className="w-full mt-2">Registrar Como Pagado</Button>
-              </div>
-
-              <div className="p-4 rounded-lg border bg-white space-y-3 opacity-60">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <Badge variant="secondary" className="mb-1">PRESUPUESTADO</Badge>
-                    <h4 className="font-bold text-sm text-foreground">Hidratación y Logística</h4>
-                  </div>
-                  <span className="font-black text-lg">$80.000</span>
-                </div>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> 22 Jun, 2024</span>
-                </div>
               </div>
             </div>
           </CardContent>
