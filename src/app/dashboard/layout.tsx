@@ -19,6 +19,9 @@ import {
   CircleHelp,
   WalletCards,
   UserCircle,
+  Ticket,
+  TrendingUp,
+  CreditCard,
   LucideIcon
 } from 'lucide-react'
 
@@ -66,7 +69,10 @@ const iconMap: Record<string, LucideIcon> = {
   'BarChart3': BarChart3,
   'CircleHelp': CircleHelp,
   'WalletCards': WalletCards,
-  'UserCircle': UserCircle
+  'UserCircle': UserCircle,
+  'Ticket': Ticket,
+  'TrendingUp': TrendingUp,
+  'CreditCard': CreditCard
 };
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -196,6 +202,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           if (!item.category) {
             if (href.includes('jugadores') || href.includes('partidos') || href.includes('convocatorias') || href === '/dashboard') {
               category = 'Gestión Deportiva';
+            } else if (href.includes('rifas') || href.includes('pagos') || href.includes('finanzas')) {
+              category = 'Finanzas y Recaudación';
             } else if (href.includes('rivales') || href.includes('ligas') || href.includes('canchas')) {
               category = 'Parametrización';
             } else {
