@@ -19,7 +19,8 @@ import {
   ChevronLeft,
   Trophy,
   Activity,
-  AlertCircle
+  AlertCircle,
+  Shield
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -36,6 +37,12 @@ import { cn, formatNumber } from '@/lib/utils'
 import type { Raffle, RaffleNumber, Player } from '@/lib/types'
 
 // --- DATOS MOCK ---
+const mockTeams = [
+  { id: 't1', name: 'Real Amigos A' },
+  { id: 't2', name: 'Real Amigos B' },
+  { id: 't3', name: 'Real Amigas' },
+];
+
 const mockPlayers: Player[] = [
   { id: 'p1', first_name: 'Juan', last_name: 'Rodríguez', position: 'Delantero', enabled: true, club_id: 'c1', team_id: 't1', status: 'Activo', doc_num: '1', doc_type: 'C' },
   { id: 'p2', first_name: 'Mateo', last_name: 'Casas', position: 'Portero', enabled: true, club_id: 'c1', team_id: 't1', status: 'Activo', doc_num: '2', doc_type: 'C' }
@@ -50,7 +57,8 @@ const mockRaffles: Raffle[] = [
     total_numbers: 100, 
     prize: 'Bicicleta de Montaña Specialized', 
     status: 'active',
-    club_id: 'c1' 
+    club_id: 'c1',
+    team_id: 't1'
   },
   { 
     id: 'r2', 
@@ -148,7 +156,7 @@ export default function RifasPage() {
                 <Plus className="h-4 w-4" /> Nueva Rifa
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Configurar Nueva Rifa</DialogTitle>
                 <DialogDescription>Define los parámetros para el sorteo.</DialogDescription>
@@ -157,6 +165,20 @@ export default function RifasPage() {
                 <div className="space-y-2">
                   <Label>Nombre de la Rifa</Label>
                   <Input placeholder="Ej: Rifa Pro-Uniformes" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Equipo Responsable (Opcional)</Label>
+                  <Select defaultValue="all">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona un equipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos los equipos del club</SelectItem>
+                      {mockTeams.map(t => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -198,6 +220,12 @@ export default function RifasPage() {
                 <CardDescription className="flex items-center gap-1.5 mt-1 font-medium">
                   <Trophy className="h-3.5 w-3.5 text-amber-500" /> {raffle.prize}
                 </CardDescription>
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="font-normal text-[10px] bg-muted/50">
+                    <Shield className="h-2.5 w-2.5 mr-1" />
+                    {raffle.team_id ? mockTeams.find(t => t.id === raffle.team_id)?.name : "Rifa del Club"}
+                  </Badge>
+                </div>
               </CardHeader>
               <CardContent className="pb-4">
                 <div className="mt-6 space-y-4">
@@ -243,9 +271,14 @@ export default function RifasPage() {
           </Button>
           <div>
             <h2 className="text-2xl font-bold font-headline">{activeRaffle.name}</h2>
-            <p className="text-muted-foreground text-sm flex items-center gap-2">
-              <Trophy className="h-3.5 w-3.5 text-amber-500" /> {activeRaffle.prize} • Sorteo: {format(new Date(activeRaffle.draw_date), 'dd MMM, yyyy', { locale: es })}
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-muted-foreground text-sm flex items-center gap-2">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" /> {activeRaffle.prize} • Sorteo: {format(new Date(activeRaffle.draw_date), 'dd MMM, yyyy', { locale: es })}
+              </p>
+              <Badge variant="outline" className="text-[10px] font-bold">
+                {activeRaffle.team_id ? mockTeams.find(t => t.id === activeRaffle.team_id)?.name : "General del Club"}
+              </Badge>
+            </div>
           </div>
         </div>
         

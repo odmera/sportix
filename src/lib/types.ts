@@ -122,6 +122,7 @@ export interface Raffle {
   prize: string;
   status: 'active' | 'finished';
   club_id: string;
+  team_id?: string; // ID del equipo responsable (opcional)
 }
 
 export interface RaffleNumber {

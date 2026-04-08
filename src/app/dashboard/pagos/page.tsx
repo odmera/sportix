@@ -182,7 +182,7 @@ export default function PagosPage() {
           <CardContent className="p-4 pt-0">
             <div className="text-3xl font-black text-destructive">${formatNumber(stats.totalPending)}</div>
           </CardContent>
-          </Card>
+        </Card>
         <Card className="bg-primary/5 border-primary/10">
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-bold uppercase text-primary tracking-wider">Último Mes</CardTitle>
