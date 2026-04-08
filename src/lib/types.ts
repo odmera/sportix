@@ -110,6 +110,42 @@ export interface CallUp {
   club_id: string;
 }
 
+// --- Entidades Financieras (Nuevas) ---
+
+export interface Raffle {
+  id: string;
+  name: string;
+  draw_date: string;
+  price_per_number: number;
+  total_numbers: number;
+  prize: string;
+  status: 'active' | 'finished';
+  club_id: string;
+}
+
+export interface RaffleNumber {
+  id: string;
+  raffle_id: string;
+  number: string;
+  status: 'available' | 'reserved' | 'paid';
+  buyer_name?: string;
+  buyer_phone?: string;
+  seller_id?: string; // Player ID who sold it
+  seller_name?: string;
+}
+
+export interface Payment {
+  id: string;
+  player_id: string;
+  player_name: string;
+  amount: number;
+  date: string;
+  type: 'Inscripción' | 'Mensualidad' | 'Uniforme' | 'Otro';
+  status: 'Pagado' | 'Pendiente';
+  concept: string;
+  club_id: string;
+}
+
 // Interfaces antiguas mantenidas para compatibilidad
 export interface Appointment {
   id: string;
