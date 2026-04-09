@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemo } from 'react'
@@ -18,8 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts"
-import { formatNumber } from '@/lib/utils'
-import { cn } from '@/lib/utils'
+import { formatNumber, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ComingSoonOverlay } from '@/components/coming-soon-overlay'
 
@@ -43,7 +43,7 @@ const playerSales = [
 
 const categoryData = [
   { name: "Rifas", value: 450000, color: "#1F6E6E" },
-  { name: "Mensualidades", value: 380000, color: "#45805" },
+  { name: "Mensualidades", value: 380000, color: "#45805D" },
   { name: "Inscripciones", value: 250000, color: "#22C55E" },
   { name: "Otros", value: 120000, color: "#EAB308" },
 ];

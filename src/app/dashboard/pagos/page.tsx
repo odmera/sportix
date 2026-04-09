@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from 'react'
@@ -13,7 +14,8 @@ import {
   Trophy,
   AlertCircle,
   History,
-  Shield
+  Shield,
+  Filter
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -73,7 +75,6 @@ export default function PagosPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [payments, setPayments] = useState<EventPayment[]>([]);
   
-  // Estados para pago parcial
   const [isPartialDialogOpen, setIsPartialDialogOpen] = useState(false);
   const [activePaymentToUpdate, setActivePaymentToUpdate] = useState<EventPayment | null>(null);
   const [partialAmount, setPartialAmount] = useState<string>('');
@@ -91,7 +92,7 @@ export default function PagosPage() {
     const paidFullCount = payments.filter(p => p.amount_paid >= activeEvent.amount_required).length;
     const totalCollected = payments.reduce((acc, p) => acc + p.amount_paid, 0);
     const targetTotal = mockPlayers.length * activeEvent.amount_required;
-    const progress = (totalCollected / targetTotal) * 100;
+    const progress = targetTotal > 0 ? (totalCollected / targetTotal) * 100 : 0;
 
     return { paidFullCount, totalCollected, targetTotal, progress };
   }, [payments, activeEvent]);
@@ -140,14 +141,13 @@ export default function PagosPage() {
     toast({ title: "Abono Registrado", description: `Se sumaron $${formatNumber(amountToAdd)} al saldo del jugador.` });
   };
 
-  // --- VISTA DE LISTADO DE EVENTOS ---
   if (!selectedEventId) {
     return (
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-bold font-headline">Recaudos por Evento</h2>
-            <p className="text-muted-foreground text-sm">Gestiona cobros específicos como inscripciones, uniformes o cuotas extra.</p>
+            <h2 className="text-2xl font-bold font-headline">Control de Recaudos</h2>
+            <p className="text-muted-foreground text-sm">Gestiona cobros específicos como inscripciones o uniformes.</p>
           </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
@@ -163,7 +163,7 @@ export default function PagosPage() {
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label>Nombre del Evento</Label>
-                  <Input placeholder="Ej: Inscripción Torneo Verano" className="bg-white" />
+                  <Input placeholder="Ej: Inscripción Copa Trinches" className="bg-white" />
                 </div>
                 <div className="space-y-2">
                   <Label>Equipo Responsable (Opcional)</Label>
@@ -220,7 +220,7 @@ export default function PagosPage() {
                   <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{event.name}</CardTitle>
                   <div className="flex items-center gap-2 mt-2">
                     <Badge variant="secondary" className="font-normal text-[10px] bg-muted/50">
-                      <Shield className="h-2.5 w-2.5 mr-1" />
+                      {team ? <Shield className="h-2.5 w-2.5 mr-1" /> : <Shield className="h-2.5 w-2.5 mr-1" />}
                       {team ? team.name : "Recaudo del Club"}
                     </Badge>
                   </div>
@@ -253,7 +253,6 @@ export default function PagosPage() {
     );
   }
 
-  // --- VISTA DE DETALLE DE EVENTO ---
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -262,13 +261,13 @@ export default function PagosPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h2 className="text-2xl font-bold font-headline">{activeEvent.name}</h2>
+            <h2 className="text-2xl font-bold font-headline">{activeEvent?.name}</h2>
             <div className="flex items-center gap-3">
               <p className="text-muted-foreground text-sm flex items-center gap-2">
-                <CalendarIcon className="h-3.5 w-3.5" /> Límite: {format(new Date(activeEvent.deadline), 'dd MMM, yyyy', { locale: es })}
+                <CalendarIcon className="h-3.5 w-3.5" /> Límite: {activeEvent?.deadline ? format(new Date(activeEvent.deadline), 'dd MMM, yyyy', { locale: es }) : '---'}
               </p>
               <Badge variant="outline" className="text-[10px] font-bold">
-                {activeEvent.team_id ? mockTeams.find(t => t.id === activeEvent.team_id)?.name : "General del Club"}
+                {activeEvent?.team_id ? mockTeams.find(t => t.id === activeEvent.team_id)?.name : "General del Club"}
               </Badge>
             </div>
           </div>
@@ -358,9 +357,10 @@ export default function PagosPage() {
               {payments
                 .filter(p => p.player_name.toLowerCase().includes(searchTerm.toLowerCase()))
                 .map((p) => {
-                  const remaining = activeEvent.amount_required - p.amount_paid;
-                  const isFullyPaid = p.amount_paid >= activeEvent.amount_required;
-                  const percent = (p.amount_paid / activeEvent.amount_required) * 100;
+                  const required = activeEvent?.amount_required || 0;
+                  const remaining = required - p.amount_paid;
+                  const isFullyPaid = p.amount_paid >= required;
+                  const percent = required > 0 ? (p.amount_paid / required) * 100 : 0;
 
                   return (
                     <TableRow key={p.id} className="hover:bg-muted/30">
@@ -415,7 +415,6 @@ export default function PagosPage() {
         </CardContent>
       </Card>
 
-      {/* Diálogo de Pago Parcial */}
       <Dialog open={isPartialDialogOpen} onOpenChange={setIsPartialDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
