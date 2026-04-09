@@ -12,8 +12,8 @@ import {
   ChevronRight,
   Trophy,
   AlertCircle,
-  Clock,
-  History
+  History,
+  Shield
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -23,6 +23,13 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -30,6 +37,12 @@ import { cn, formatNumber } from '@/lib/utils'
 import type { CollectionEvent, EventPayment, Player } from '@/lib/types'
 
 // --- DATOS MOCK ---
+const mockTeams = [
+  { id: 't1', name: 'Real Amigos A' },
+  { id: 't2', name: 'Real Amigos B' },
+  { id: 't3', name: 'Real Amigas' },
+];
+
 const mockPlayers: Player[] = [
   { id: 'p1', first_name: 'Juan', last_name: 'Rodríguez', position: 'Delantero', enabled: true, club_id: 'c1', team_id: 't1', status: 'Activo', doc_num: '1', doc_type: 'C' },
   { id: 'p2', first_name: 'Mateo', last_name: 'Casas', position: 'Portero', enabled: true, club_id: 'c1', team_id: 't1', status: 'Activo', doc_num: '2', doc_type: 'C' },
@@ -62,7 +75,7 @@ export default function PagosPage() {
   
   // Estados para pago parcial
   const [isPartialDialogOpen, setIsPartialDialogOpen] = useState(false);
-  const [activePaymentToUpdate, setActivePaymentToEdit] = useState<EventPayment | null>(null);
+  const [activePaymentToUpdate, setActivePaymentToUpdate] = useState<EventPayment | null>(null);
   const [partialAmount, setPartialAmount] = useState<string>('');
   const [partialDate, setPartialDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
 
@@ -100,7 +113,7 @@ export default function PagosPage() {
   };
 
   const handleOpenPartialDialog = (payment: EventPayment) => {
-    setActivePaymentToEdit(payment);
+    setActivePaymentToUpdate(payment);
     setPartialAmount('');
     setIsPartialDialogOpen(true);
   };
@@ -123,7 +136,7 @@ export default function PagosPage() {
     }));
 
     setIsPartialDialogOpen(false);
-    setActivePaymentToEdit(null);
+    setActivePaymentToUpdate(null);
     toast({ title: "Abono Registrado", description: `Se sumaron $${formatNumber(amountToAdd)} al saldo del jugador.` });
   };
 
@@ -138,29 +151,47 @@ export default function PagosPage() {
           </div>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2">
+              <Button className="gap-2 shadow-sm">
                 <Plus className="h-4 w-4" /> Nuevo Evento de Cobro
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Crear Nuevo Evento de Pago</DialogTitle>
-                <DialogDescription>Define el concepto y valor a recaudar.</DialogDescription>
+                <DialogDescription>Define el concepto, el equipo responsable y el valor a recaudar.</DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label>Nombre del Evento</Label>
-                  <Input placeholder="Ej: Inscripción Torneo Verano" />
+                  <Input placeholder="Ej: Inscripción Torneo Verano" className="bg-white" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Equipo Responsable (Opcional)</Label>
+                  <Select defaultValue="all">
+                    <SelectTrigger className="bg-white">
+                      <SelectValue placeholder="Selecciona un equipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todo el Club</SelectItem>
+                      {mockTeams.map(t => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Monto por Jugador</Label>
-                    <Input type="number" placeholder="0" />
+                    <Label>Monto por Jugador ($)</Label>
+                    <Input type="number" placeholder="0" className="bg-white" />
                   </div>
                   <div className="space-y-2">
                     <Label>Fecha Límite</Label>
-                    <Input type="date" />
+                    <Input type="date" className="bg-white" />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Descripción Breve</Label>
+                  <Input placeholder="Detalles sobre el recaudo..." className="bg-white" />
                 </div>
               </div>
               <DialogFooter>
@@ -172,43 +203,51 @@ export default function PagosPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mockEvents.map((event) => (
-            <Card key={event.id} className="hover:shadow-md transition-all border-t-4 border-t-primary group">
-              <CardHeader className="pb-2">
-                <div className="flex justify-between items-start mb-2">
-                  <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20">ACTIVO</Badge>
-                  <div className="text-right">
-                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-tight">LIMITE</p>
-                    <p className="text-xs font-bold text-primary flex items-center gap-1">
-                      <CalendarIcon className="h-3 w-3" /> {format(new Date(event.deadline), 'dd MMM', { locale: es })}
-                    </p>
-                  </div>
-                </div>
-                <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{event.name}</CardTitle>
-                <CardDescription className="line-clamp-1">{event.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="pb-4">
-                <div className="mt-4 space-y-4">
-                  <div className="flex justify-between items-end">
-                    <div>
-                      <p className="text-[10px] text-muted-foreground font-black uppercase mb-0.5">VALOR POR CUPO</p>
-                      <p className="text-lg font-black text-primary leading-none">${formatNumber(event.amount_required)}</p>
-                    </div>
+          {mockEvents.map((event) => {
+            const team = event.team_id ? mockTeams.find(t => t.id === event.team_id) : null;
+            return (
+              <Card key={event.id} className="hover:shadow-md transition-all border-t-4 border-t-primary group">
+                <CardHeader className="pb-2">
+                  <div className="flex justify-between items-start mb-2">
+                    <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20">ACTIVO</Badge>
                     <div className="text-right">
-                      <p className="text-[10px] text-muted-foreground font-black uppercase mb-0.5">RECAUDO</p>
-                      <p className="text-sm font-bold text-green-600 leading-none">33%</p>
+                      <p className="text-[10px] font-black uppercase text-muted-foreground tracking-tight">LIMITE</p>
+                      <p className="text-xs font-bold text-primary flex items-center gap-1">
+                        <CalendarIcon className="h-3 w-3" /> {format(new Date(event.deadline), 'dd MMM', { locale: es })}
+                      </p>
                     </div>
                   </div>
-                  <Progress value={33} className="h-2" />
-                </div>
-              </CardContent>
-              <CardFooter className="bg-muted/30 pt-4 border-t">
-                <Button className="w-full gap-2 font-headline" onClick={() => handleSelectEvent(event.id)}>
-                  Gestionar Cobros <ChevronRight className="h-4 w-4" />
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+                  <CardTitle className="text-xl font-headline group-hover:text-primary transition-colors">{event.name}</CardTitle>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant="secondary" className="font-normal text-[10px] bg-muted/50">
+                      <Shield className="h-2.5 w-2.5 mr-1" />
+                      {team ? team.name : "Recaudo del Club"}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="pb-4">
+                  <div className="mt-4 space-y-4">
+                    <div className="flex justify-between items-end">
+                      <div>
+                        <p className="text-[10px] text-muted-foreground font-black uppercase mb-0.5">VALOR POR CUPO</p>
+                        <p className="text-lg font-black text-primary leading-none">${formatNumber(event.amount_required)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-muted-foreground font-black uppercase mb-0.5">PROGRESO</p>
+                        <p className="text-sm font-bold text-green-600 leading-none">33%</p>
+                      </div>
+                    </div>
+                    <Progress value={33} className="h-2" />
+                  </div>
+                </CardContent>
+                <CardFooter className="bg-muted/30 pt-4 border-t">
+                  <Button className="w-full gap-2 font-headline" onClick={() => handleSelectEvent(event.id)}>
+                    Gestionar Cobros <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </CardFooter>
+              </Card>
+            );
+          })}
         </div>
       </div>
     );
@@ -224,9 +263,14 @@ export default function PagosPage() {
           </Button>
           <div>
             <h2 className="text-2xl font-bold font-headline">{activeEvent.name}</h2>
-            <p className="text-muted-foreground text-sm flex items-center gap-2">
-              <CalendarIcon className="h-3.5 w-3.5" /> Límite de pago: {format(new Date(activeEvent.deadline), 'dd MMMM, yyyy', { locale: es })}
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="text-muted-foreground text-sm flex items-center gap-2">
+                <CalendarIcon className="h-3.5 w-3.5" /> Límite: {format(new Date(activeEvent.deadline), 'dd MMM, yyyy', { locale: es })}
+              </p>
+              <Badge variant="outline" className="text-[10px] font-bold">
+                {activeEvent.team_id ? mockTeams.find(t => t.id === activeEvent.team_id)?.name : "General del Club"}
+              </Badge>
+            </div>
           </div>
         </div>
         <div className="flex gap-2">
@@ -399,7 +443,7 @@ export default function PagosPage() {
                   id="part-amount" 
                   type="number" 
                   placeholder="0" 
-                  className="pl-10" 
+                  className="pl-10 bg-white" 
                   value={partialAmount}
                   onChange={(e) => setPartialAmount(e.target.value)}
                 />
@@ -412,7 +456,7 @@ export default function PagosPage() {
                 <Input 
                   id="part-date" 
                   type="date" 
-                  className="pl-10" 
+                  className="pl-10 bg-white" 
                   value={partialDate}
                   onChange={(e) => setPartialDate(e.target.value)}
                 />
