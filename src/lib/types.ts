@@ -136,6 +136,28 @@ export interface RaffleNumber {
   seller_name?: string;
 }
 
+// Nuevas interfaces para el sistema de recaudos por evento
+export interface CollectionEvent {
+  id: string;
+  name: string;
+  deadline: string;
+  amount_required: number;
+  description: string;
+  status: 'active' | 'closed';
+  club_id: string;
+  team_id?: string;
+}
+
+export interface EventPayment {
+  id: string;
+  event_id: string;
+  player_id: string;
+  player_name: string;
+  amount_paid: number;
+  status: 'paid' | 'pending';
+  date?: string;
+}
+
 export interface Payment {
   id: string;
   player_id: string;
