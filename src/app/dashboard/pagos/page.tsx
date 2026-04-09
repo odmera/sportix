@@ -97,13 +97,12 @@ export default function PagosPage() {
                 <Plus className="h-4 w-4" /> Registrar Pago
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] overflow-hidden">
-              <ComingSoonOverlay />
+            <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
                 <DialogTitle>Registrar Nuevo Pago / Deuda</DialogTitle>
                 <DialogDescription>Ingresa los detalles financieros del jugador.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleRegisterPayment} className="space-y-4 py-4 blur-xs opacity-50 pointer-events-none">
+              <form onSubmit={handleRegisterPayment} className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label>Jugador</Label>
                   <Select name="playerId" required>
@@ -170,7 +169,8 @@ export default function PagosPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-green-50 border-green-100">
+        <Card className="bg-green-50 border-green-100 relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-bold uppercase text-green-600 tracking-wider">Recaudado (Total)</CardTitle>
           </CardHeader>
@@ -178,7 +178,8 @@ export default function PagosPage() {
             <div className="text-3xl font-black text-green-700">${formatNumber(stats.totalPaid)}</div>
           </CardContent>
         </Card>
-        <Card className="bg-destructive/5 border-destructive/10">
+        <Card className="bg-destructive/5 border-destructive/10 relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-bold uppercase text-destructive tracking-wider">Cuentas por Cobrar</CardTitle>
           </CardHeader>
@@ -186,7 +187,8 @@ export default function PagosPage() {
             <div className="text-3xl font-black text-destructive">${formatNumber(stats.totalPending)}</div>
           </CardContent>
         </Card>
-        <Card className="bg-primary/5 border-primary/10">
+        <Card className="bg-primary/5 border-primary/10 relative overflow-hidden">
+          <ComingSoonOverlay />
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-xs font-bold uppercase text-primary tracking-wider">Último Mes</CardTitle>
           </CardHeader>
@@ -196,7 +198,8 @@ export default function PagosPage() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="relative overflow-hidden">
+        <ComingSoonOverlay />
         <CardHeader className="border-b">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
             <div className="relative flex-1 w-full">
