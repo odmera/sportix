@@ -4,18 +4,16 @@ import { useState, useMemo } from 'react'
 import { 
   Plus, 
   Search, 
-  Filter, 
   Download,
-  MoreVertical,
   ArrowLeft,
   Calendar as CalendarIcon,
   DollarSign,
-  Users,
   CheckCircle2,
-  Clock,
   ChevronRight,
   Trophy,
-  AlertCircle
+  AlertCircle,
+  Clock,
+  History
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -23,7 +21,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
@@ -31,7 +28,6 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn, formatNumber } from '@/lib/utils'
 import type { CollectionEvent, EventPayment, Player } from '@/lib/types'
-import { ComingSoonOverlay } from '@/components/coming-soon-overlay'
 
 // --- DATOS MOCK ---
 const mockPlayers: Player[] = [
@@ -51,9 +47,9 @@ const generateMockPayments = (eventId: string): EventPayment[] => {
     event_id: eventId,
     player_id: p.id,
     player_name: `${p.first_name} ${p.last_name}`,
-    amount_paid: p.id === 'p1' ? 50000 : 0,
+    amount_paid: p.id === 'p1' ? 50000 : p.id === 'p2' ? 15000 : 0,
     status: p.id === 'p1' ? 'paid' : 'pending',
-    date: p.id === 'p1' ? '2024-05-20' : undefined
+    date: p.id === 'p1' ? '2024-05-20' : p.id === 'p2' ? '2024-05-22' : undefined
   }));
 };
 
@@ -63,6 +59,12 @@ export default function PagosPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [payments, setPayments] = useState<EventPayment[]>([]);
+  
+  // Estados para pago parcial
+  const [isPartialDialogOpen, setIsPartialDialogOpen] = useState(false);
+  const [activePaymentToUpdate, setActivePaymentToEdit] = useState<EventPayment | null>(null);
+  const [partialAmount, setPartialAmount] = useState<string>('');
+  const [partialDate, setPartialDate] = useState<string>(format(new Date(), 'yyyy-MM-dd'));
 
   const activeEvent = useMemo(() => mockEvents.find(e => e.id === selectedEventId), [selectedEventId]);
 
@@ -73,34 +75,56 @@ export default function PagosPage() {
 
   const stats = useMemo(() => {
     if (!activeEvent) return null;
-    const paidCount = payments.filter(p => p.status === 'paid').length;
+    const paidFullCount = payments.filter(p => p.amount_paid >= activeEvent.amount_required).length;
     const totalCollected = payments.reduce((acc, p) => acc + p.amount_paid, 0);
     const targetTotal = mockPlayers.length * activeEvent.amount_required;
     const progress = (totalCollected / targetTotal) * 100;
 
-    return { paidCount, totalCollected, targetTotal, progress };
+    return { paidFullCount, totalCollected, targetTotal, progress };
   }, [payments, activeEvent]);
 
-  const handleTogglePayment = (paymentId: string) => {
+  const handleTotalPayment = (paymentId: string) => {
     if (!activeEvent) return;
-    
     setPayments(prev => prev.map(p => {
       if (p.id === paymentId) {
-        const isPaying = p.status === 'pending';
         return {
           ...p,
-          status: isPaying ? 'paid' : 'pending',
-          amount_paid: isPaying ? activeEvent.amount_required : 0,
-          date: isPaying ? format(new Date(), 'yyyy-MM-dd') : undefined
+          status: 'paid',
+          amount_paid: activeEvent.amount_required,
+          date: format(new Date(), 'yyyy-MM-dd')
+        };
+      }
+      return p;
+    }));
+    toast({ title: "Pago Total Registrado", description: "Se ha completado el pago del jugador." });
+  };
+
+  const handleOpenPartialDialog = (payment: EventPayment) => {
+    setActivePaymentToEdit(payment);
+    setPartialAmount('');
+    setIsPartialDialogOpen(true);
+  };
+
+  const handleSavePartialPayment = () => {
+    if (!activePaymentToUpdate || !activeEvent || !partialAmount) return;
+    const amountToAdd = parseFloat(partialAmount);
+    
+    setPayments(prev => prev.map(p => {
+      if (p.id === activePaymentToUpdate.id) {
+        const newTotal = p.amount_paid + amountToAdd;
+        return {
+          ...p,
+          amount_paid: newTotal,
+          status: newTotal >= activeEvent.amount_required ? 'paid' : 'pending',
+          date: partialDate
         };
       }
       return p;
     }));
 
-    toast({ 
-      title: "Estado Actualizado", 
-      description: "El registro de pago ha sido modificado correctamente." 
-    });
+    setIsPartialDialogOpen(false);
+    setActivePaymentToEdit(null);
+    toast({ title: "Abono Registrado", description: `Se sumaron $${formatNumber(amountToAdd)} al saldo del jugador.` });
   };
 
   // --- VISTA DE LISTADO DE EVENTOS ---
@@ -118,8 +142,7 @@ export default function PagosPage() {
                 <Plus className="h-4 w-4" /> Nuevo Evento de Cobro
               </Button>
             </DialogTrigger>
-            <DialogContent className="relative">
-              <ComingSoonOverlay />
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>Crear Nuevo Evento de Pago</DialogTitle>
                 <DialogDescription>Define el concepto y valor a recaudar.</DialogDescription>
@@ -142,7 +165,7 @@ export default function PagosPage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
-                <Button disabled>Crear Evento</Button>
+                <Button onClick={() => setIsCreateDialogOpen(false)}>Crear Evento</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -221,8 +244,8 @@ export default function PagosPage() {
                 <CheckCircle2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Pagados</p>
-                <p className="text-2xl font-black">{stats.paidCount} / {mockPlayers.length}</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Completados</p>
+                <p className="text-2xl font-black">{stats.paidFullCount} / {mockPlayers.length}</p>
               </div>
             </CardContent>
           </Card>
@@ -254,7 +277,7 @@ export default function PagosPage() {
                 <Trophy className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Progreso</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-wider">Meta Total</p>
                 <p className="text-2xl font-black text-blue-700">{Math.round(stats.progress)}%</p>
               </div>
             </CardContent>
@@ -280,55 +303,128 @@ export default function PagosPage() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="w-[300px]">Jugador</TableHead>
-                <TableHead>Fecha Pago</TableHead>
-                <TableHead className="text-right">Monto Pagado</TableHead>
-                <TableHead className="text-center">Estado</TableHead>
-                <TableHead className="text-right">Acción</TableHead>
+                <TableHead className="w-[250px]">Jugador</TableHead>
+                <TableHead>Estado de Pago</TableHead>
+                <TableHead className="text-right">Total Pagado</TableHead>
+                <TableHead className="text-right">Faltante</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {payments
                 .filter(p => p.player_name.toLowerCase().includes(searchTerm.toLowerCase()))
-                .map((p) => (
-                <TableRow key={p.id} className="hover:bg-muted/30">
-                  <TableCell className="font-bold">
-                    <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-[10px] font-black">
-                        {p.player_name.split(' ').map(n => n[0]).join('')}
-                      </div>
-                      {p.player_name}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {p.date ? format(new Date(p.date), 'dd/MM/yyyy') : '---'}
-                  </TableCell>
-                  <TableCell className="text-right font-black">
-                    ${formatNumber(p.amount_paid)}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge className={cn(
-                      "text-[10px] font-bold uppercase",
-                      p.status === 'paid' ? "bg-green-600" : "bg-destructive"
-                    )}>
-                      {p.status === 'paid' ? 'PAGADO' : 'PENDIENTE'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button 
-                      variant={p.status === 'paid' ? "outline" : "default"} 
-                      size="sm"
-                      onClick={() => handleTogglePayment(p.id)}
-                    >
-                      {p.status === 'paid' ? 'Anular' : 'Cobrar'}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+                .map((p) => {
+                  const remaining = activeEvent.amount_required - p.amount_paid;
+                  const isFullyPaid = p.amount_paid >= activeEvent.amount_required;
+                  const percent = (p.amount_paid / activeEvent.amount_required) * 100;
+
+                  return (
+                    <TableRow key={p.id} className="hover:bg-muted/30">
+                      <TableCell className="font-bold">
+                        <div className="flex items-center gap-3">
+                          <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-[10px] font-black uppercase">
+                            {p.player_name.split(' ').map(n => n[0]).join('')}
+                          </div>
+                          <div className="flex flex-col">
+                            <span>{p.player_name}</span>
+                            <span className="text-[10px] font-normal text-muted-foreground">Último: {p.date ? format(new Date(p.date), 'dd/MM/yy') : '---'}</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="w-[200px]">
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] font-bold uppercase">
+                            <span className={isFullyPaid ? "text-green-600" : "text-amber-600"}>{isFullyPaid ? 'Completado' : 'En proceso'}</span>
+                            <span>{Math.round(percent)}%</span>
+                          </div>
+                          <Progress value={percent} className="h-1.5" />
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right font-black">
+                        ${formatNumber(p.amount_paid)}
+                      </TableCell>
+                      <TableCell className="text-right font-bold text-destructive">
+                        {remaining > 0 ? `$${formatNumber(remaining)}` : '---'}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          {!isFullyPaid && (
+                            <>
+                              <Button variant="outline" size="sm" className="h-8 text-[10px] font-bold uppercase" onClick={() => handleOpenPartialDialog(p)}>
+                                <History className="mr-1 h-3 w-3" /> Abono
+                              </Button>
+                              <Button size="sm" className="h-8 text-[10px] font-bold uppercase" onClick={() => handleTotalPayment(p.id)}>
+                                <CheckCircle2 className="mr-1 h-3 w-3" /> Total
+                              </Button>
+                            </>
+                          )}
+                          {isFullyPaid && (
+                            <Badge className="bg-green-600">PAGADO</Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* Diálogo de Pago Parcial */}
+      <Dialog open={isPartialDialogOpen} onOpenChange={setIsPartialDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Registrar Abono</DialogTitle>
+            <DialogDescription>
+              Registra un pago parcial para <b>{activePaymentToUpdate?.player_name}</b>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="p-3 bg-muted rounded-lg text-sm">
+              <div className="flex justify-between mb-1">
+                <span>Meta del evento:</span>
+                <span className="font-bold">${formatNumber(activeEvent?.amount_required || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Ya pagado:</span>
+                <span className="font-bold text-green-600">${formatNumber(activePaymentToUpdate?.amount_paid || 0)}</span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="part-amount">Monto del abono ($)</Label>
+              <div className="relative">
+                <DollarSign className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  id="part-amount" 
+                  type="number" 
+                  placeholder="0" 
+                  className="pl-10" 
+                  value={partialAmount}
+                  onChange={(e) => setPartialAmount(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="part-date">Fecha del pago</Label>
+              <div className="relative">
+                <CalendarIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  id="part-date" 
+                  type="date" 
+                  className="pl-10" 
+                  value={partialDate}
+                  onChange={(e) => setPartialDate(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsPartialDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSavePartialPayment} disabled={!partialAmount}>Registrar Abono</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
