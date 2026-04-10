@@ -108,23 +108,30 @@ export default function JugadoresPage() {
     setIsSubmitting(true);
     
     const formData = new FormData(e.currentTarget);
+    
+    // Helper para manejar campos opcionales que deben ser NULL si están vacíos
+    const getOptionalValue = (name: string) => {
+      const val = formData.get(name) as string;
+      return val && val !== 'none' && val.trim() !== '' ? val : null;
+    };
+
     const newPlayerData = {
       first_name: formData.get('firstName') as string,
       last_name: formData.get('lastName') as string,
-      nickname: formData.get('nickname') as string || null,
+      nickname: getOptionalValue('nickname'),
       doc_type: formData.get('docType') as any,
       doc_num: formData.get('docNum') as string,
-      birth_date: formData.get('birthDate') || null,
+      birth_date: getOptionalValue('birthDate'),
       height: formData.get('height') ? Number(formData.get('height')) : null,
       weight: formData.get('weight') ? Number(formData.get('weight')) : null,
-      email: formData.get('email') as string || null,
-      phone: formData.get('phone') as string || null,
-      health_provider: formData.get('health_provider') as string || null,
-      blood_type: formData.get('blood_type') as string || null,
+      email: getOptionalValue('email'),
+      phone: getOptionalValue('phone'),
+      health_provider: getOptionalValue('health_provider'),
+      blood_type: getOptionalValue('blood_type'),
       position: formData.get('position') as any,
-      position_secondary: formData.get('position_secondary') === 'none' ? null : formData.get('position_secondary'),
+      position_secondary: getOptionalValue('position_secondary'),
       team_id: formData.get('teamId') as string,
-      status: formData.get('status') as any || 'Activo',
+      status: (formData.get('status') as any) || 'Activo',
       enabled: true,
       club_id: clubId,
     };
@@ -136,7 +143,14 @@ export default function JugadoresPage() {
       .single();
 
     if (error) {
-      toast({ variant: 'destructive', title: "Error al registrar", description: error.message });
+      console.error('Error saving player:', error);
+      toast({ 
+        variant: 'destructive', 
+        title: "Error al registrar", 
+        description: error.message.includes('invalid input value for enum') 
+          ? "Hay un error en los campos de posición o tipo de documento. Por favor verifica los valores seleccionados."
+          : error.message 
+      });
     } else {
       setPlayers(prev => [data as Player, ...prev]);
       toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido.` });
@@ -153,7 +167,7 @@ export default function JugadoresPage() {
       .eq('id', player.id);
 
     if (error) {
-      toast({ variant: 'destructive', title: "Error", description: "No se pudo actualizar." });
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo actualizar el estado." });
     } else {
       setPlayers(players.map(p => p.id === player.id ? { ...p, enabled: newEnabled } : p));
       toast({ title: "Estado Actualizado" });
@@ -170,7 +184,7 @@ export default function JugadoresPage() {
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="font-headline">
+            <Button className="font-headline bg-primary text-primary-foreground">
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
             </Button>
           </DialogTrigger>
@@ -423,7 +437,6 @@ export default function JugadoresPage() {
               </div>
             </TabsContent>
             <TabsContent value="disabled" className="mt-0">
-               {/* Same table structure for disabled players */}
                <div className="rounded-md border bg-white">
                 <Table>
                   <TableHeader className="bg-muted/50">
@@ -434,15 +447,19 @@ export default function JugadoresPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredPlayers.map(player => (
-                      <TableRow key={player.id}>
-                        <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
-                        <TableCell>{teams.find(t => t.id === player.team_id)?.name}</TableCell>
-                        <TableCell className="text-right">
-                           <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {filteredPlayers.length === 0 ? (
+                      <TableRow><TableCell colSpan={3} className="text-center py-10 text-muted-foreground">No hay jugadores inactivos.</TableCell></TableRow>
+                    ) : (
+                      filteredPlayers.map(player => (
+                        <TableRow key={player.id}>
+                          <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
+                          <TableCell>{teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}</TableCell>
+                          <TableCell className="text-right">
+                             <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
                </div>
@@ -499,22 +516,34 @@ export default function JugadoresPage() {
                           </div>
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">F. Nacimiento</span>
-                            <span className="font-medium">{viewingPlayer.birth_date || 'N/A'}</span>
+                            <span className="font-medium">{viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), 'dd/MM/yyyy') : 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Correo</span>
+                            <span className="font-medium">{viewingPlayer.email || 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Teléfono</span>
+                            <span className="font-medium">{viewingPlayer.phone || 'N/A'}</span>
                           </div>
                         </div>
                       </div>
                       <div className="space-y-4">
                         <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                          <Activity className="h-4 w-4 text-primary" /> Perfil Físico
+                          <Activity className="h-4 w-4 text-primary" /> Perfil Físico y Salud
                         </h3>
                         <div className="space-y-3 text-sm">
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Estatura / Peso</span>
-                            <span className="font-medium">{viewingPlayer.height}cm / {viewingPlayer.weight}kg</span>
+                            <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height}cm` : 'N/A'} / {viewingPlayer.weight ? `${viewingPlayer.weight}kg` : 'N/A'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">RH</span>
+                            <span className="text-muted-foreground">RH / Grupo Sanguíneo</span>
                             <span className="font-medium">{viewingPlayer.blood_type || 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">EPS / Aseguradora</span>
+                            <span className="font-medium">{viewingPlayer.health_provider || 'N/A'}</span>
                           </div>
                         </div>
                       </div>
@@ -524,16 +553,23 @@ export default function JugadoresPage() {
                   <TabsContent value="stats" className="relative min-h-[200px]">
                     <ComingSoonOverlay />
                     <div className="p-10 text-center opacity-20">
-                      <Progress value={0} className="mb-4" />
-                      <p>Registra partidos para ver estadísticas aquí.</p>
+                      <Trophy className="mx-auto h-12 w-12 mb-4 text-primary" />
+                      <p className="font-bold">Rendimiento en el Campo</p>
+                      <p className="text-sm text-muted-foreground">Registra partidos para ver estadísticas aquí.</p>
                     </div>
                   </TabsContent>
 
                   <TabsContent value="discipline" className="relative min-h-[200px]">
                     <ComingSoonOverlay />
                     <div className="grid grid-cols-2 gap-4 p-6 opacity-20">
-                      <div className="h-20 bg-yellow-400 rounded-lg"></div>
-                      <div className="h-20 bg-red-500 rounded-lg"></div>
+                      <div className="flex flex-col items-center justify-center h-24 bg-yellow-400/20 border border-yellow-400 rounded-lg">
+                        <span className="text-2xl font-black text-yellow-600">0</span>
+                        <span className="text-[10px] font-bold uppercase">Amarillas</span>
+                      </div>
+                      <div className="flex flex-col items-center justify-center h-24 bg-red-500/20 border border-red-500 rounded-lg">
+                        <span className="text-2xl font-black text-red-600">0</span>
+                        <span className="text-[10px] font-bold uppercase">Rojas</span>
+                      </div>
                     </div>
                   </TabsContent>
                 </Tabs>
