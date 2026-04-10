@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
@@ -35,6 +34,7 @@ import { es } from 'date-fns/locale'
 import { cn, formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { CollectionEvent, EventPayment, Player } from '@/lib/types'
 
 export default function PagosPage() {
@@ -159,7 +159,13 @@ export default function PagosPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {isLoading ? <Skeleton className="h-48 w-full" /> : events.map(event => (
+          {isLoading ? (
+            <>
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </>
+          ) : events.map(event => (
             <Card key={event.id} className="hover:shadow-md transition-all border-t-4 border-t-primary">
               <CardHeader>
                 <div className="flex justify-between mb-2">

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
@@ -26,6 +25,7 @@ import { es } from 'date-fns/locale'
 import { cn, formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Raffle, RaffleNumber } from '@/lib/types'
 
 export default function RifasPage() {
@@ -131,7 +131,13 @@ export default function RifasPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {isLoading ? <Skeleton className="h-48 w-full" /> : raffles.map(raffle => (
+          {isLoading ? (
+            <>
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </>
+          ) : raffles.map(raffle => (
             <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary overflow-hidden">
               <CardHeader>
                 <div className="flex justify-between mb-2">
