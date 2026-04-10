@@ -37,11 +37,7 @@ export default function RifasPage() {
   const [selectedRaffleId, setSelectedRaffleId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [raffles, setRaffles] = useState<Raffle[]>([]);
-  const [teams, setTeams] = useState<{id: string, name: string}[]>([
-    { id: 't1', name: 'Real Amigos A' },
-    { id: 't2', name: 'Real Amigos B' },
-    { id: 't3', name: 'Real Amigas' },
-  ]);
+  const [teams, setTeams] = useState<{id: string, name: string}[]>([]);
   const [numbers, setNumbers] = useState< RaffleNumber[]>([]);
   const [editingNumber, setEditingNumber] = useState<RaffleNumber | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,7 +50,7 @@ export default function RifasPage() {
       setIsLoading(true);
       try {
         const [rafflesRes, teamsRes] = await Promise.all([
-          supabase.from('raffles').select('*').eq('idclub', clubId).order('draw_date', { ascending: true }),
+          supabase.from('raffles').select('*').eq('club_id', clubId).order('draw_date', { ascending: true }),
           supabase.from('teams').select('id, name').eq('club_id', clubId)
         ]);
         if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
@@ -88,8 +84,8 @@ export default function RifasPage() {
       draw_date: formData.get('drawDate') as string,
       price_per_number: Number(formData.get('price')),
       prize: formData.get('prize') as string,
-      idteam: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
-      idclub: clubId,
+      team_id: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
+      club_id: clubId,
       status: 'active',
       total_numbers: 100
     };
@@ -201,7 +197,7 @@ export default function RifasPage() {
                   </CardDescription>
                   <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
                     <Shield className="h-2.5 w-2.5 mr-1" /> 
-                    {raffle.idteam ? teams.find(t => t.id === raffle.idteam)?.name : "Rifa del Club"}
+                    {raffle.team_id ? teams.find(t => t.id === raffle.team_id)?.name : "Rifa del Club"}
                   </Badge>
                 </CardHeader>
                 <CardContent>

@@ -64,7 +64,7 @@ export default function PagosPage() {
       setIsLoading(true);
       try {
         const [eventsRes, teamsRes, playersRes] = await Promise.all([
-          supabase.from('collection_events').select('*').eq('idclub', clubId).order('deadline', { ascending: true }),
+          supabase.from('collection_events').select('*').eq('club_id', clubId).order('deadline', { ascending: true }),
           supabase.from('teams').select('id, name').eq('club_id', clubId),
           supabase.from('players').select('*').eq('club_id', clubId).eq('enabled', true)
         ]);
@@ -104,8 +104,8 @@ export default function PagosPage() {
       name: formData.get('name') as string,
       amount_required: Number(formData.get('amount')),
       deadline: formData.get('deadline') as string,
-      idteam: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
-      idclub: clubId,
+      team_id: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
+      club_id: clubId,
       status: 'active',
       description: formData.get('description') || ''
     };
@@ -221,7 +221,7 @@ export default function PagosPage() {
                   <CardTitle className="text-xl font-headline">{event.name}</CardTitle>
                   <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
                     <Shield className="h-2.5 w-2.5 mr-1" /> 
-                    {event.idteam ? teams.find(t => t.id === event.idteam)?.name : "Todo el Club"}
+                    {event.team_id ? teams.find(t => t.id === event.team_id)?.name : "Todo el Club"}
                   </Badge>
                 </CardHeader>
                 <CardContent>
