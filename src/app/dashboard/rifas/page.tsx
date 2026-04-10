@@ -14,7 +14,8 @@ import {
   User,
   Check,
   Phone,
-  AlertCircle
+  AlertCircle,
+  RefreshCcw
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -165,7 +166,7 @@ export default function RifasPage() {
       raffle_id: selectedRaffleId,
       club_id: clubId,
       number: editingNumber.number,
-      status: editingNumber.status || 'available',
+      status: editingNumber.status === 'available' ? 'reserved' : editingNumber.status, // Si era available, ahora es reservado por defecto
       buyer_name: editingNumber.buyer_name || null,
       buyer_phone: editingNumber.buyer_phone || null,
       seller_id: editingNumber.seller_id || null,
@@ -185,6 +186,36 @@ export default function RifasPage() {
       toast({ title: "Número Actualizado", description: `El número ${editingNumber.number} ha sido guardado.` });
     } catch (error: any) {
       toast({ variant: 'destructive', title: "Error al guardar", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleReleaseNumber = async () => {
+    if (!editingNumber || !selectedRaffleId || !clubId) return;
+    
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('raffle_numbers')
+        .delete()
+        .eq('raffle_id', selectedRaffleId)
+        .eq('number', editingNumber.number);
+
+      if (error) throw error;
+
+      setNumbers(prev => prev.map(n => n.number === editingNumber.number ? {
+        id: `temp-${n.number}`,
+        raffle_id: selectedRaffleId,
+        club_id: clubId,
+        number: n.number,
+        status: 'available'
+      } : n));
+      
+      setEditingNumber(null);
+      toast({ title: "Número Liberado", description: "El número ahora está disponible de nuevo." });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Error al liberar", description: error.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -316,7 +347,7 @@ export default function RifasPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => setSelectedEventId(null)} className="rounded-full h-8 w-8">
+        <Button variant="outline" size="icon" onClick={() => setSelectedRaffleId(null)} className="rounded-full h-8 w-8">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex flex-col">
@@ -341,7 +372,13 @@ export default function RifasPage() {
                 {numbers.map(num => (
                   <button
                     key={num.id}
-                    onClick={() => setEditingNumber(num)}
+                    onClick={() => {
+                      // Si es available, pre-set status a reserved
+                      setEditingNumber({
+                        ...num,
+                        status: num.status === 'available' ? 'reserved' : num.status
+                      });
+                    }}
                     className={cn(
                       "h-10 flex items-center justify-center rounded border font-black text-xs transition-all",
                       num.status === 'available' && "bg-white text-muted-foreground hover:border-primary hover:text-primary",
@@ -418,7 +455,7 @@ export default function RifasPage() {
               Gestionar Número
             </DialogTitle>
             <DialogDescription>
-              Asigna un vendedor y registra los datos del comprador para el número seleccionado.
+              Registra los datos de la venta para el número seleccionado.
             </DialogDescription>
           </DialogHeader>
           
@@ -452,19 +489,6 @@ export default function RifasPage() {
                       </div>
                       <ScrollArea className="h-[200px]">
                         <div className="p-1">
-                          <button
-                            type="button"
-                            className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent rounded-sm italic"
-                            onClick={() => {
-                              setEditingNumber({
-                                ...editingNumber, 
-                                seller_id: undefined
-                              });
-                              setIsSellerPopoverOpen(false);
-                            }}
-                          >
-                            Sin vendedor asignado
-                          </button>
                           {filteredPlayers.length === 0 ? (
                             <p className="p-4 text-center text-sm text-muted-foreground">No hay jugadores.</p>
                           ) : (
@@ -528,32 +552,48 @@ export default function RifasPage() {
               <div className="space-y-2">
                 <Label>Estado de la Boleta</Label>
                 <Select 
-                  value={editingNumber.status} 
+                  value={editingNumber.status === 'available' ? 'reserved' : editingNumber.status} 
                   onValueChange={(val) => setEditingNumber({...editingNumber, status: val as any})}
                 >
                   <SelectTrigger className="font-bold">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="available">Disponible</SelectItem>
                     <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
                     <SelectItem value="paid">Pagado (Vendido)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="bg-blue-50 border border-blue-100 p-3 rounded-lg flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 text-blue-600 mt-0.5" />
-                <p className="text-[10px] text-blue-800 leading-tight">
-                  Al marcar como <strong>Pagado</strong>, el monto de ${formatNumber(activeRaffle?.price_per_number || 0)} se sumará automáticamente al recaudo total del club.
-                </p>
-              </div>
+              {editingNumber.status === 'paid' && (
+                <div className="bg-blue-50 border border-blue-100 p-3 rounded-lg flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 text-blue-600 mt-0.5" />
+                  <p className="text-[10px] text-blue-800 leading-tight">
+                    Al marcar como <strong>Pagado</strong>, el monto de ${formatNumber(activeRaffle?.price_per_number || 0)} se sumará automáticamente al recaudo total del club.
+                  </p>
+                </div>
+              )}
 
-              <DialogFooter className="pt-4 border-t">
-                <Button type="button" variant="outline" onClick={() => setEditingNumber(null)}>Cancelar</Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Guardando..." : "Guardar Cambios"}
-                </Button>
+              <DialogFooter className="pt-4 border-t flex flex-col sm:flex-row gap-2">
+                <div className="flex-1">
+                  {editingNumber.id && !editingNumber.id.startsWith('temp-') && (
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 w-full sm:w-auto"
+                      onClick={handleReleaseNumber}
+                      disabled={isSubmitting}
+                    >
+                      <RefreshCcw className="h-4 w-4 mr-2" /> Liberar Número
+                    </Button>
+                  )}
+                </div>
+                <div className="flex gap-2 w-full sm:w-auto">
+                  <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => setEditingNumber(null)}>Cancelar</Button>
+                  <Button type="submit" className="flex-1 sm:flex-none" disabled={isSubmitting}>
+                    {isSubmitting ? "Guardando..." : "Guardar Cambios"}
+                  </Button>
+                </div>
               </DialogFooter>
             </form>
           )}
