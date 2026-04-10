@@ -46,12 +46,7 @@ export default function CanchasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Gestión de Canchas</h2>
-          <p className="text-muted-foreground">Administra los escenarios deportivos donde juega el equipo.</p>
-        </div>
-        
+      <div className="flex justify-end">
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2">

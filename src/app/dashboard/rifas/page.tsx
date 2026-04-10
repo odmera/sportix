@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
@@ -37,7 +38,7 @@ export default function RifasPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [teams, setTeams] = useState<{id: string, name: string}[]>([]);
-  const [numbers, setNumbers] = useState<RaffleNumber[]>([]);
+  const [numbers, setNumbers] = useState< RaffleNumber[]>([]);
   const [editingNumber, setEditingNumber] = useState<RaffleNumber | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -82,8 +83,7 @@ export default function RifasPage() {
   if (!selectedRaffleId) {
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-bold font-headline">Gestión de Rifas</h2>
+        <div className="flex justify-end">
           <Dialog>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
@@ -192,9 +192,9 @@ export default function RifasPage() {
         <Button variant="outline" size="icon" onClick={() => setSelectedRaffleId(null)} className="rounded-full h-8 w-8">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
-          <h2 className="text-2xl font-bold font-headline">{activeRaffle?.name}</h2>
-          <p className="text-muted-foreground text-sm">Premio: {activeRaffle?.prize} • Sorteo: {format(new Date(activeRaffle?.draw_date || ''), "PPP", { locale: es })}</p>
+        <div className="flex flex-col">
+          <h2 className="text-xl font-bold font-headline">{activeRaffle?.name}</h2>
+          <p className="text-muted-foreground text-xs">Premio: {activeRaffle?.prize} • Sorteo: {format(new Date(activeRaffle?.draw_date || ''), "PPP", { locale: es })}</p>
         </div>
       </div>
 
@@ -243,7 +243,7 @@ export default function RifasPage() {
               </div>
               <div className="flex justify-between text-sm">
                 <span>Total Recaudado:</span>
-                <span className="font-bold text-xl">${formatNumber(15 * (activeRaffle?.price || 0))}</span>
+                <span className="font-bold text-xl">${formatNumber(15 * (activeRaffle?.price_per_number || 0))}</span>
               </div>
             </CardContent>
           </Card>

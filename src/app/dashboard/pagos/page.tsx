@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
@@ -11,7 +12,6 @@ import {
   ChevronRight,
   Shield,
   History,
-  AlertCircle,
   CreditCard
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
@@ -32,7 +32,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { cn, formatNumber } from '@/lib/utils'
+import { formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -121,8 +121,7 @@ export default function PagosPage() {
   if (!selectedEventId) {
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-bold font-headline">Control de Recaudos</h2>
+        <div className="flex justify-end">
           <Dialog>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="h-4 w-4" /> Nuevo Evento</Button>
@@ -216,10 +215,10 @@ export default function PagosPage() {
         <Button variant="outline" size="icon" onClick={() => setSelectedEventId(null)} className="rounded-full h-8 w-8">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
-          <h2 className="text-2xl font-bold font-headline">{activeEvent?.name}</h2>
-          <p className="text-muted-foreground text-sm flex items-center gap-2">
-            <CalendarIcon className="h-3.5 w-3.5" /> Límite: {activeEvent?.deadline ? format(new Date(activeEvent.deadline), "PPP", { locale: es }) : 'N/A'}
+        <div className="flex flex-col">
+          <h2 className="text-xl font-bold font-headline">{activeEvent?.name}</h2>
+          <p className="text-muted-foreground text-xs flex items-center gap-2">
+            <CalendarIcon className="h-3 w-3" /> Límite: {activeEvent?.deadline ? format(new Date(activeEvent.deadline), "PPP", { locale: es }) : 'N/A'}
           </p>
         </div>
       </div>

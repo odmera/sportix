@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -62,7 +63,6 @@ const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
-// Función para calcular la edad
 const calculateAge = (birthDate: string | null | undefined) => {
   if (!birthDate) return 'N/A';
   const birth = new Date(birthDate);
@@ -87,11 +87,9 @@ export default function JugadoresPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTeam, setSelectedTeam] = useState('all')
   
-  // States for Dialogs
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   
-  // State for Editing
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   
@@ -189,7 +187,6 @@ export default function JugadoresPage() {
       };
 
       if (editingPlayer) {
-        // UPDATE
         const { data, error } = await supabase
           .from('players')
           .update(playerData)
@@ -205,7 +202,6 @@ export default function JugadoresPage() {
           setViewingPlayer(data as Player);
         }
       } else {
-        // CREATE
         const { data, error } = await supabase
           .from('players')
           .insert(playerData)
@@ -274,12 +270,7 @@ export default function JugadoresPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Gestión de Plantilla</h2>
-          <p className="text-muted-foreground">Administra la información oficial de los jugadores del club.</p>
-        </div>
-        
+      <div className="flex justify-end">
         <Dialog open={isFormDialogOpen} onOpenChange={(open) => {
           setIsFormDialogOpen(open);
           if (!open) resetFormState();
@@ -339,15 +330,15 @@ export default function JugadoresPage() {
                   <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
                     <div className="space-y-2">
                       <Label>Nombres *</Label>
-                      <Input name="firstName" defaultValue={editingPlayer?.first_name} required placeholder="Ej: Juan" />
+                      <input name="firstName" defaultValue={editingPlayer?.first_name} required placeholder="Ej: Juan" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                     </div>
                     <div className="space-y-2">
                       <Label>Apellidos *</Label>
-                      <Input name="lastName" defaultValue={editingPlayer?.last_name} required placeholder="Ej: Rodríguez" />
+                      <input name="lastName" defaultValue={editingPlayer?.last_name} required placeholder="Ej: Rodríguez" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                     </div>
                     <div className="space-y-2">
                       <Label>Apodo / Seudónimo</Label>
-                      <Input name="nickname" defaultValue={editingPlayer?.nickname || ''} placeholder="Ej: El Toro" />
+                      <input name="nickname" defaultValue={editingPlayer?.nickname || ''} placeholder="Ej: El Toro" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-2">
@@ -361,7 +352,7 @@ export default function JugadoresPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>Número *</Label>
-                        <Input name="docNum" defaultValue={editingPlayer?.doc_num} required placeholder="12345678" />
+                        <input name="docNum" defaultValue={editingPlayer?.doc_num} required placeholder="12345678" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                       </div>
                     </div>
                   </div>
@@ -375,7 +366,7 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-2">
                     <Label>Dorsal (#)</Label>
-                    <Input type="number" name="shirtNumber" defaultValue={editingPlayer?.shirt_number} placeholder="10" />
+                    <input type="number" name="shirtNumber" defaultValue={editingPlayer?.shirt_number} placeholder="10" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Pie Hábil</Label>
@@ -435,15 +426,15 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-2">
                     <Label>Estatura (cm)</Label>
-                    <Input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" />
+                    <input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Peso (kg)</Label>
-                    <Input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" />
+                    <input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Fecha de Nacimiento</Label>
-                    <Input type="date" name="birthDate" defaultValue={editingPlayer?.birth_date || ''} />
+                    <input type="date" name="birthDate" defaultValue={editingPlayer?.birth_date || ''} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Tipo de Sangre (RH)</Label>
@@ -459,7 +450,7 @@ export default function JugadoresPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>EPS / Aseguradora</Label>
-                  <Input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura, Sanitas" />
+                  <input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura, Sanitas" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                 </div>
                 <div className="space-y-2">
                   <Label>Observaciones Médicas / Alergias</Label>
@@ -474,19 +465,19 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Correo Electrónico</Label>
-                    <Input name="email" type="email" defaultValue={editingPlayer?.email || ''} placeholder="ejemplo@correo.com" />
+                    <input name="email" type="email" defaultValue={editingPlayer?.email || ''} placeholder="ejemplo@correo.com" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Teléfono del Jugador</Label>
-                    <Input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" />
+                    <input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Nombre Contacto Emergencia</Label>
-                    <Input name="emergency_contact_name" defaultValue={editingPlayer?.emergency_contact_name || ''} placeholder="Ej: María (Madre)" />
+                    <input name="emergency_contact_name" defaultValue={editingPlayer?.emergency_contact_name || ''} placeholder="Ej: María (Madre)" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                   <div className="space-y-2">
                     <Label>Teléfono Emergencia</Label>
-                    <Input name="emergency_contact_phone" defaultValue={editingPlayer?.emergency_contact_phone || ''} placeholder="300 987 6543" />
+                    <input name="emergency_contact_phone" defaultValue={editingPlayer?.emergency_contact_phone || ''} placeholder="300 987 6543" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
                   </div>
                 </div>
               </div>

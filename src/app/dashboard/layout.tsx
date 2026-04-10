@@ -54,6 +54,7 @@ interface MenuItem {
   label: string;
   icon: string;
   category?: string;
+  description?: string;
 }
 
 const iconMap: Record<string, LucideIcon> = {
@@ -96,6 +97,19 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   
   const [clubName, setClubName] = React.useState('Sportix');
   const [clubLogo, setClubLogo] = React.useState<string | null>(null);
+
+  // Determinar el título y descripción activos para el header global
+  const activeItem = React.useMemo(() => {
+    const allItems = Object.values(groupedMenu).flat();
+    let found = allItems.find(item => item.href === pathname);
+    
+    // Si no hay match exacto (ej: estamos en una subruta), buscar por prefijo
+    if (!found && pathname !== '/dashboard') {
+      found = allItems.find(item => item.href !== '/dashboard' && pathname.startsWith(item.href));
+    }
+    
+    return found;
+  }, [groupedMenu, pathname]);
 
    React.useEffect(() => {
     const fetchUserAndPermissions = async () => {
@@ -192,13 +206,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             }
         }
 
-        // Grouping logic: default categories based on path if not present in DB
         const groups: Record<string, MenuItem[]> = {};
         fetchedMenuItems.forEach(item => {
           let category = item.category || 'General';
           const href = item.href || '';
           
-          // Heuristic grouping if category is missing in DB
           if (!item.category) {
             if (href.includes('jugadores') || href.includes('partidos') || href.includes('convocatorias') || href === '/dashboard') {
               category = 'Gestión Deportiva';
@@ -321,9 +333,24 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
           <SidebarTrigger className="md:hidden" />
-          <h1 className="text-xl font-bold font-headline tracking-tight">
-            Panel de Gestión
-          </h1>
+          <div className="flex flex-col overflow-hidden">
+            <h1 className="text-lg font-bold font-headline tracking-tight truncate flex items-center gap-2">
+              {activeItem?.label || 'Panel de Gestión'}
+              {activeItem?.description && (
+                <span className="hidden md:inline text-muted-foreground font-normal opacity-60">—</span>
+              )}
+              {activeItem?.description && (
+                <span className="hidden md:inline text-sm font-normal text-muted-foreground truncate max-w-[400px]">
+                  {activeItem.description}
+                </span>
+              )}
+            </h1>
+            {activeItem?.description && (
+              <span className="md:hidden text-[10px] text-muted-foreground truncate">
+                {activeItem.description}
+              </span>
+            )}
+          </div>
         </header>
         <main className="flex-1 p-4 sm:p-6 overflow-y-auto">{children}</main>
       </SidebarInset>

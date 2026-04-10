@@ -49,12 +49,7 @@ export default function RivalesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Gestión de Rivales</h2>
-          <p className="text-muted-foreground">Administra los equipos contrincantes registrados en el sistema.</p>
-        </div>
-        
+      <div className="flex justify-end">
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2">

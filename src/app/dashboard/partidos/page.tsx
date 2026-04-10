@@ -6,7 +6,6 @@ import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, C
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -86,12 +85,10 @@ export default function PartidosPage() {
   const [opponents, setOpponents] = useState<Opponent[]>(initialOpponents);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Estados para creación rápida dentro del form de partido
   const [newFieldName, setNewFieldName] = useState('');
   const [newLeagueName, setNewLeagueName] = useState('');
   const [newOpponentName, setNewOpponentName] = useState('');
 
-  // Estados para el buscador de rivales
   const [rivalSearch, setRivalSearch] = useState('');
   const [selectedRivalId, setSelectedRivalId] = useState<string>('');
   const [isRivalPopoverOpen, setIsRivalPopoverOpen] = useState(false);
@@ -129,7 +126,8 @@ export default function PartidosPage() {
       leagueId,
       leagueName: league,
       type: league,
-      status: 'upcoming'
+      status: 'upcoming',
+      club_id: ''
     };
 
     setMatches([newMatch, ...matches]);
@@ -173,10 +171,6 @@ export default function PartidosPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Calendario de Partidos</h2>
-          <p className="text-muted-foreground">Gestiona los encuentros, escenarios y torneos oficiales.</p>
-        </div>
         <div className="flex items-center gap-2">
           <Select value={selectedTeam} onValueChange={setSelectedTeam}>
             <SelectTrigger className="w-[200px] bg-white">
