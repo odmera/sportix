@@ -63,7 +63,6 @@ export default function JugadoresPage() {
   const supabase = createClient();
   const { clubId } = useUserSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const quickFileRef = useRef<HTMLInputElement>(null);
   
   const [players, setPlayers] = useState<Player[]>([])
   const [teams, setTeams] = useState<{id: string, name: string}[]>([])
@@ -179,6 +178,11 @@ export default function JugadoresPage() {
         if (error) throw error;
         setPlayers(prev => prev.map(p => p.id === editingPlayer.id ? data as Player : p));
         toast({ title: "Jugador Actualizado", description: `${playerData.first_name} ha sido guardado.` });
+        
+        // If we are viewing this player in the profile, update it too
+        if (viewingPlayer?.id === editingPlayer.id) {
+          setViewingPlayer(data as Player);
+        }
       } else {
         // CREATE
         const { data, error } = await supabase
@@ -238,34 +242,6 @@ export default function JugadoresPage() {
       document.body.removeChild(link);
     } catch (error) {
       toast({ variant: 'destructive', title: "Error", description: "No se pudo descargar la imagen." });
-    }
-  };
-
-  const handleQuickPhotoUpdate = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !viewingPlayer || !clubId) return;
-
-    setIsSubmitting(true);
-    try {
-      const fileName = `${clubId}/quick-${Date.now()}-${file.name}`;
-      const newUrl = await uploadFile('players', fileName, file);
-
-      const { data, error } = await supabase
-        .from('players')
-        .update({ photo_url: newUrl })
-        .eq('id', viewingPlayer.id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setViewingPlayer(data as Player);
-      setPlayers(prev => prev.map(p => p.id === viewingPlayer.id ? data as Player : p));
-      toast({ title: "Foto Actualizada" });
-    } catch (error: any) {
-      toast({ variant: 'destructive', title: "Error", description: error.message });
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -624,7 +600,7 @@ export default function JugadoresPage() {
           {viewingPlayer && (
             <div className="flex flex-col">
               <div className="h-32 bg-primary relative">
-                <div className="absolute -bottom-12 left-8 group relative">
+                <div className="absolute -bottom-12 left-8">
                   <div className="border-4 border-white rounded-full overflow-hidden shadow-xl bg-white h-24 w-24">
                     <Avatar className="h-full w-full">
                       <AvatarImage src={viewingPlayer.photo_url} className="object-cover" />
@@ -633,19 +609,6 @@ export default function JugadoresPage() {
                       </AvatarFallback>
                     </Avatar>
                   </div>
-                  <button 
-                    className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                    onClick={() => quickFileRef.current?.click()}
-                  >
-                    <RefreshCw className="text-white h-6 w-6" />
-                  </button>
-                  <input 
-                    type="file" 
-                    ref={quickFileRef} 
-                    className="hidden" 
-                    accept="image/*" 
-                    onChange={handleQuickPhotoUpdate} 
-                  />
                 </div>
                 
                 <div className="absolute bottom-4 right-8 flex gap-2">
@@ -658,14 +621,26 @@ export default function JugadoresPage() {
                     <Edit2 className="h-3.5 w-3.5" /> Editar Datos
                   </Button>
                   {viewingPlayer.photo_url && (
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
-                      onClick={() => handleDownloadPhoto(viewingPlayer.photo_url!, viewingPlayer.first_name)}
-                    >
-                      <Download className="h-3.5 w-3.5" /> Descargar Foto
-                    </Button>
+                    <>
+                      <Button 
+                        variant="secondary" 
+                        size="sm" 
+                        className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                        onClick={() => handleDownloadPhoto(viewingPlayer.photo_url!, viewingPlayer.first_name)}
+                      >
+                        <Download className="h-3.5 w-3.5" /> Descargar Foto
+                      </Button>
+                      <Button 
+                        asChild
+                        variant="secondary" 
+                        size="sm" 
+                        className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                      >
+                        <a href={viewingPlayer.photo_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="h-3.5 w-3.5" /> Ver Grande
+                        </a>
+                      </Button>
+                    </>
                   )}
                 </div>
               </div>
@@ -676,14 +651,6 @@ export default function JugadoresPage() {
                     <h2 className="text-3xl font-bold font-headline">
                       {viewingPlayer.first_name} {viewingPlayer.last_name}
                     </h2>
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="h-7 text-[10px] uppercase font-bold"
-                      onClick={() => quickFileRef.current?.click()}
-                    >
-                      Cambiar Foto
-                    </Button>
                   </div>
                   {viewingPlayer.nickname && (
                     <p className="text-primary font-bold italic text-lg -mt-1">"{viewingPlayer.nickname}"</p>
