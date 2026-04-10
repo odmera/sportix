@@ -12,6 +12,8 @@ import {
   Trophy,
   Dumbbell,
   HeartPulse,
+  Target,
+  Zap,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -549,27 +551,66 @@ export default function JugadoresPage() {
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="stats" className="relative min-h-[200px]">
-                    <ComingSoonOverlay />
-                    <div className="p-10 text-center opacity-20">
-                      <Trophy className="mx-auto h-12 w-12 mb-4 text-primary" />
-                      <p className="font-bold">Rendimiento en el Campo</p>
-                      <p className="text-sm text-muted-foreground">Registra partidos para ver estadísticas aquí.</p>
+                  <TabsContent value="stats" className="relative min-h-[300px]">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
+                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                            <Zap className="h-5 w-5 text-amber-500 mb-2" />
+                            <span className="text-2xl font-black">12</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                            <Target className="h-5 w-5 text-primary mb-2" />
+                            <span className="text-2xl font-black">5</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Goles</span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                            <Activity className="h-5 w-5 text-green-600 mb-2" />
+                            <span className="text-2xl font-black">3</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Asistencias</span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                            <Trophy className="h-5 w-5 text-primary mb-2" />
+                            <span className="text-2xl font-black">7.5</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Calificación</span>
+                        </div>
                     </div>
+                    <div className="mt-6 p-4 rounded-lg bg-muted/20 border-dashed border-2">
+                        <p className="text-xs text-center text-muted-foreground">
+                            El historial detallado de rendimiento por partido se habilitará cuando se registren actas de juego oficiales.
+                        </p>
+                    </div>
+                    <ComingSoonOverlay />
                   </TabsContent>
 
-                  <TabsContent value="discipline" className="relative min-h-[200px]">
-                    <ComingSoonOverlay />
-                    <div className="grid grid-cols-2 gap-4 p-6 opacity-20">
-                      <div className="flex flex-col items-center justify-center h-24 bg-yellow-400/20 border border-yellow-400 rounded-lg">
-                        <span className="text-2xl font-black text-yellow-600">0</span>
-                        <span className="text-[10px] font-bold uppercase">Amarillas</span>
+                  <TabsContent value="discipline" className="relative min-h-[300px]">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
+                      <div className="flex items-center gap-4 p-6 bg-yellow-400/10 border border-yellow-400/30 rounded-xl">
+                        <div className="h-16 w-12 bg-yellow-400 rounded shadow-md border-2 border-yellow-500 flex items-center justify-center">
+                            <span className="text-2xl font-black text-yellow-900">2</span>
+                        </div>
+                        <div>
+                            <h4 className="font-bold text-lg">Tarjetas Amarillas</h4>
+                            <p className="text-sm text-muted-foreground">Acumuladas en la temporada actual.</p>
+                        </div>
                       </div>
-                      <div className="flex flex-col items-center justify-center h-24 bg-red-500/20 border border-red-500 rounded-lg">
-                        <span className="text-2xl font-black text-red-600">0</span>
-                        <span className="text-[10px] font-bold uppercase">Rojas</span>
+                      
+                      <div className="flex items-center gap-4 p-6 bg-red-500/10 border border-red-500/30 rounded-xl">
+                        <div className="h-16 w-12 bg-red-500 rounded shadow-md border-2 border-red-600 flex items-center justify-center">
+                            <span className="text-2xl font-black text-white">0</span>
+                        </div>
+                        <div>
+                            <h4 className="font-bold text-lg">Tarjetas Rojas</h4>
+                            <p className="text-sm text-muted-foreground">Expulsiones directas o doble amarilla.</p>
+                        </div>
                       </div>
                     </div>
+                    
+                    <div className="mx-6 p-4 bg-primary/5 border rounded-lg flex items-center gap-3">
+                        <div className="h-2 w-2 rounded-full bg-green-600 animate-pulse" />
+                        <p className="text-xs font-bold text-primary">HABILITADO: El jugador no presenta sanciones pendientes.</p>
+                    </div>
+                    
+                    <ComingSoonOverlay />
                   </TabsContent>
                 </Tabs>
 
