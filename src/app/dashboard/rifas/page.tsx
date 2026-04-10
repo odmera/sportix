@@ -160,13 +160,12 @@ export default function RifasPage() {
     if (!editingNumber || !clubId || !selectedRaffleId) return;
     
     setIsSubmitting(true);
-    const formData = new FormData(e.currentTarget);
     
     const updateData = {
       raffle_id: selectedRaffleId,
       club_id: clubId,
       number: editingNumber.number,
-      status: formData.get('status') as any,
+      status: editingNumber.status || 'available',
       buyer_name: editingNumber.buyer_name || null,
       buyer_phone: editingNumber.buyer_phone || null,
       seller_id: editingNumber.seller_id || null,
@@ -317,7 +316,7 @@ export default function RifasPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => setSelectedRaffleId(null)} className="rounded-full h-8 w-8">
+        <Button variant="outline" size="icon" onClick={() => setSelectedEventId(null)} className="rounded-full h-8 w-8">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex flex-col">
@@ -496,25 +495,7 @@ export default function RifasPage() {
                       </ScrollArea>
                     </PopoverContent>
                   </Popover>
-                  <input type="hidden" name="sellerId" value={editingNumber.seller_id || ''} />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Estado de la Boleta</Label>
-                <Select 
-                  value={editingNumber.status} 
-                  onValueChange={(val) => setEditingNumber({...editingNumber, status: val as any})}
-                >
-                  <SelectTrigger className="font-bold">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="available">Disponible</SelectItem>
-                    <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
-                    <SelectItem value="paid">Pagado (Vendido)</SelectItem>
-                  </SelectContent>
-                </Select>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -542,6 +523,23 @@ export default function RifasPage() {
                     placeholder="300..." 
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Estado de la Boleta</Label>
+                <Select 
+                  value={editingNumber.status} 
+                  onValueChange={(val) => setEditingNumber({...editingNumber, status: val as any})}
+                >
+                  <SelectTrigger className="font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="available">Disponible</SelectItem>
+                    <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
+                    <SelectItem value="paid">Pagado (Vendido)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="bg-blue-50 border border-blue-100 p-3 rounded-lg flex items-start gap-2">
