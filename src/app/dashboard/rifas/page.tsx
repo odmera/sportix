@@ -167,9 +167,9 @@ export default function RifasPage() {
       club_id: clubId,
       number: editingNumber.number,
       status: formData.get('status') as any,
-      buyer_name: formData.get('buyerName') as string || null,
-      buyer_phone: formData.get('buyerPhone') as string || null,
-      seller_id: formData.get('sellerId') || null,
+      buyer_name: editingNumber.buyer_name || null,
+      buyer_phone: editingNumber.buyer_phone || null,
+      seller_id: editingNumber.seller_id || null,
     };
 
     try {
@@ -419,41 +419,12 @@ export default function RifasPage() {
               Gestionar Número
             </DialogTitle>
             <DialogDescription>
-              Registra los datos de venta para el número seleccionado.
+              Asigna un vendedor y registra los datos del comprador para el número seleccionado.
             </DialogDescription>
           </DialogHeader>
           
           {editingNumber && (
             <form onSubmit={handleUpdateNumber} className="space-y-6 py-4">
-              <div className="space-y-2">
-                <Label>Estado de la Boleta</Label>
-                <Select name="status" defaultValue={editingNumber.status}>
-                  <SelectTrigger className="font-bold">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="available">Disponible</SelectItem>
-                    <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
-                    <SelectItem value="paid">Pagado (Vendido)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="buyerName" className="flex items-center gap-2">
-                    <User className="h-3.5 w-3.5" /> Nombre del Comprador
-                  </Label>
-                  <Input id="buyerName" name="buyerName" defaultValue={editingNumber.buyer_name || ''} placeholder="Ej: Carlos Ruiz" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="buyerPhone" className="flex items-center gap-2">
-                    <Phone className="h-3.5 w-3.5" /> Teléfono
-                  </Label>
-                  <Input id="buyerPhone" name="buyerPhone" defaultValue={editingNumber.buyer_phone || ''} placeholder="300..." />
-                </div>
-              </div>
-
               <div className="space-y-2">
                 <Label>Vendedor (Jugador del Club)</Label>
                 <div className="flex gap-2">
@@ -486,7 +457,10 @@ export default function RifasPage() {
                             type="button"
                             className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent rounded-sm italic"
                             onClick={() => {
-                              setEditingNumber({...editingNumber, seller_id: undefined});
+                              setEditingNumber({
+                                ...editingNumber, 
+                                seller_id: undefined
+                              });
                               setIsSellerPopoverOpen(false);
                             }}
                           >
@@ -503,7 +477,12 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
-                                  setEditingNumber({...editingNumber, seller_id: p.id});
+                                  setEditingNumber({
+                                    ...editingNumber, 
+                                    seller_id: p.id,
+                                    buyer_name: `${p.first_name} ${p.last_name}`,
+                                    buyer_phone: p.phone || ''
+                                  });
                                   setIsSellerPopoverOpen(false);
                                 }}
                               >
@@ -517,8 +496,51 @@ export default function RifasPage() {
                       </ScrollArea>
                     </PopoverContent>
                   </Popover>
-                  {/* Hidden input to hold the value for the form submission */}
                   <input type="hidden" name="sellerId" value={editingNumber.seller_id || ''} />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Estado de la Boleta</Label>
+                <Select 
+                  value={editingNumber.status} 
+                  onValueChange={(val) => setEditingNumber({...editingNumber, status: val as any})}
+                >
+                  <SelectTrigger className="font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="available">Disponible</SelectItem>
+                    <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
+                    <SelectItem value="paid">Pagado (Vendido)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="buyerName" className="flex items-center gap-2">
+                    <User className="h-3.5 w-3.5" /> Nombre del Comprador
+                  </Label>
+                  <Input 
+                    id="buyerName" 
+                    name="buyerName" 
+                    value={editingNumber.buyer_name || ''} 
+                    onChange={(e) => setEditingNumber({...editingNumber, buyer_name: e.target.value})}
+                    placeholder="Ej: Carlos Ruiz" 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="buyerPhone" className="flex items-center gap-2">
+                    <Phone className="h-3.5 w-3.5" /> Teléfono
+                  </Label>
+                  <Input 
+                    id="buyerPhone" 
+                    name="buyerPhone" 
+                    value={editingNumber.buyer_phone || ''} 
+                    onChange={(e) => setEditingNumber({...editingNumber, buyer_phone: e.target.value})}
+                    placeholder="300..." 
+                  />
                 </div>
               </div>
 
