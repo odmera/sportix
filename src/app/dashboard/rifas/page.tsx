@@ -60,7 +60,6 @@ export default function RifasPage() {
 
   const handleSelectRaffle = (id: string) => {
     setSelectedRaffleId(id);
-    // In a real app, fetch raffle numbers from Supabase here
     setNumbers(Array.from({ length: 100 }, (_, i) => ({
       id: `n-${i}`, raffle_id: id, number: i.toString().padStart(2, '0'), status: 'available'
     })));

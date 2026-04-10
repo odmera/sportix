@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -13,7 +12,6 @@ import {
   Trophy,
   Dumbbell,
   HeartPulse,
-  ChevronLeft
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -106,8 +104,6 @@ export default function JugadoresPage() {
     setIsSubmitting(true);
     
     const formData = new FormData(e.currentTarget);
-    
-    // Helper para manejar campos opcionales que deben ser NULL si están vacíos
     const getOptionalValue = (name: string) => {
       const val = formData.get(name) as string;
       return val && val !== 'none' && val.trim() !== '' ? val : null;
@@ -141,13 +137,10 @@ export default function JugadoresPage() {
       .single();
 
     if (error) {
-      console.error('Error saving player:', error);
       toast({ 
         variant: 'destructive', 
         title: "Error al registrar", 
-        description: error.message.includes('invalid input value for enum') 
-          ? "Hay un error en los campos de posición o tipo de documento. Por favor verifica los valores seleccionados."
-          : error.message 
+        description: error.message 
       });
     } else {
       setPlayers(prev => [data as Player, ...prev]);
@@ -471,6 +464,11 @@ export default function JugadoresPage() {
 
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
         <DialogContent className="max-w-3xl p-0 overflow-hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Ficha Técnica del Jugador</DialogTitle>
+            <DialogDescription>Información detallada, estadísticas y perfil disciplinario del jugador.</DialogDescription>
+          </DialogHeader>
+          
           {viewingPlayer && (
             <div className="flex flex-col">
               <div className="h-32 bg-primary relative">

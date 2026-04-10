@@ -76,7 +76,6 @@ export default function PagosPage() {
 
   const handleSelectEvent = (id: string) => {
     setSelectedEventId(id);
-    // Logic to fetch/initialize payments for this event
     setPayments(players.map(p => ({
       id: `pay-${p.id}`,
       event_id: id,
