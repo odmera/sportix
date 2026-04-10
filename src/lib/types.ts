@@ -35,7 +35,8 @@ export interface Player {
   first_name: string;
   last_name: string;
   nickname?: string;
-  number?: number;
+  shirt_number?: number;
+  preferred_foot?: 'Derecho' | 'Zurdo' | 'Ambidiestro';
   position: PlayerPosition;
   position_secondary?: PlayerPosition;
   doc_type: string;
@@ -47,6 +48,9 @@ export interface Player {
   phone?: string;
   health_provider?: string;
   blood_type?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  medical_notes?: string;
   photo_url?: string;
   enabled: boolean;
   club_id: string;

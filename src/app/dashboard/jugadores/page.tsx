@@ -19,8 +19,10 @@ import {
   Download,
   ExternalLink,
   Edit2,
-  Trash2,
-  RefreshCw
+  Phone,
+  Stethoscope,
+  Footprints,
+  AlertCircle
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -33,6 +35,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -57,6 +60,7 @@ const positions: PlayerPosition[] = [
 
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
+const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
 export default function JugadoresPage() {
   const { toast } = useToast();
@@ -148,6 +152,8 @@ export default function JugadoresPage() {
         first_name: formData.get('firstName') as string,
         last_name: formData.get('lastName') as string,
         nickname: getOptionalValue('nickname'),
+        shirt_number: formData.get('shirtNumber') ? Number(formData.get('shirtNumber')) : null,
+        preferred_foot: getOptionalValue('preferredFoot'),
         doc_type: formData.get('docType') as any,
         doc_num: formData.get('docNum') as string,
         birth_date: getOptionalValue('birthDate'),
@@ -157,6 +163,9 @@ export default function JugadoresPage() {
         phone: getOptionalValue('phone'),
         health_provider: getOptionalValue('health_provider'),
         blood_type: getOptionalValue('blood_type'),
+        emergency_contact_name: getOptionalValue('emergency_contact_name'),
+        emergency_contact_phone: getOptionalValue('emergency_contact_phone'),
+        medical_notes: getOptionalValue('medical_notes'),
         position: formData.get('position') as any,
         position_secondary: getOptionalValue('position_secondary') === 'none' ? null : getOptionalValue('position_secondary'),
         team_id: formData.get('teamId') as string,
@@ -179,7 +188,6 @@ export default function JugadoresPage() {
         setPlayers(prev => prev.map(p => p.id === editingPlayer.id ? data as Player : p));
         toast({ title: "Jugador Actualizado", description: `${playerData.first_name} ha sido guardado.` });
         
-        // If we are viewing this player in the profile, update it too
         if (viewingPlayer?.id === editingPlayer.id) {
           setViewingPlayer(data as Player);
         }
@@ -351,7 +359,20 @@ export default function JugadoresPage() {
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
                   <Trophy className="h-4 w-4" /> 2. Asignación Deportiva
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="space-y-2">
+                    <Label>Dorsal (#)</Label>
+                    <Input type="number" name="shirtNumber" defaultValue={editingPlayer?.shirt_number} placeholder="10" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Pie Hábil</Label>
+                    <Select name="preferredFoot" defaultValue={editingPlayer?.preferred_foot}>
+                      <SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger>
+                      <SelectContent>
+                        {feet.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div className="space-y-2">
                     <Label>Equipo / Categoría *</Label>
                     <Select name="teamId" defaultValue={editingPlayer?.team_id} required>
@@ -370,6 +391,8 @@ export default function JugadoresPage() {
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Posición Secundaria</Label>
                     <Select name="position_secondary" defaultValue={editingPlayer?.position_secondary || 'none'}>
@@ -379,26 +402,6 @@ export default function JugadoresPage() {
                         {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{p}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-4 pt-4 border-t">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
-                  <Dumbbell className="h-4 w-4" /> 3. Perfil Físico y Otros
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label>Estatura (cm)</Label>
-                    <Input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Peso (kg)</Label>
-                    <Input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Fecha de Nacimiento</Label>
-                    <Input type="date" name="birthDate" defaultValue={editingPlayer?.birth_date || ''} />
                   </div>
                   <div className="space-y-2">
                     <Label>Condición Actual *</Label>
@@ -414,20 +417,20 @@ export default function JugadoresPage() {
 
               <div className="space-y-4 pt-4 border-t">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
-                  <HeartPulse className="h-4 w-4" /> 4. Contacto y Salud
+                  <Dumbbell className="h-4 w-4" /> 3. Perfil Físico y Salud
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-2">
-                    <Label>Correo Electrónico</Label>
-                    <Input name="email" type="email" defaultValue={editingPlayer?.email || ''} placeholder="ejemplo@correo.com" />
+                    <Label>Estatura (cm)</Label>
+                    <Input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" />
                   </div>
                   <div className="space-y-2">
-                    <Label>Teléfono de Contacto</Label>
-                    <Input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" />
+                    <Label>Peso (kg)</Label>
+                    <Input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" />
                   </div>
                   <div className="space-y-2">
-                    <Label>EPS / Aseguradora</Label>
-                    <Input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura, Sanitas" />
+                    <Label>Fecha de Nacimiento</Label>
+                    <Input type="date" name="birthDate" defaultValue={editingPlayer?.birth_date || ''} />
                   </div>
                   <div className="space-y-2">
                     <Label>Tipo de Sangre (RH)</Label>
@@ -439,6 +442,38 @@ export default function JugadoresPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>EPS / Aseguradora</Label>
+                  <Input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura, Sanitas" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Observaciones Médicas / Alergias</Label>
+                  <Textarea name="medical_notes" defaultValue={editingPlayer?.medical_notes || ''} placeholder="Ej: Alérgico a la Penicilina, Asmático..." />
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4 border-t">
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
+                  <HeartPulse className="h-4 w-4" /> 4. Contacto y Emergencia
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Correo Electrónico</Label>
+                    <Input name="email" type="email" defaultValue={editingPlayer?.email || ''} placeholder="ejemplo@correo.com" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Teléfono del Jugador</Label>
+                    <Input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Nombre Contacto Emergencia</Label>
+                    <Input name="emergency_contact_name" defaultValue={editingPlayer?.emergency_contact_name || ''} placeholder="Ej: María (Madre)" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Teléfono Emergencia</Label>
+                    <Input name="emergency_contact_phone" defaultValue={editingPlayer?.emergency_contact_phone || ''} placeholder="300 987 6543" />
                   </div>
                 </div>
               </div>
@@ -492,6 +527,7 @@ export default function JugadoresPage() {
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead>Jugador</TableHead>
+                      <TableHead>Dorsal</TableHead>
                       <TableHead>Equipo</TableHead>
                       <TableHead>Posición</TableHead>
                       <TableHead>Estado</TableHead>
@@ -501,9 +537,9 @@ export default function JugadoresPage() {
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow><TableCell colSpan={6} className="text-center py-10"><Skeleton className="h-20 w-full" /></TableCell></TableRow>
+                      <TableRow><TableCell colSpan={7} className="text-center py-10"><Skeleton className="h-20 w-full" /></TableCell></TableRow>
                     ) : filteredPlayers.length === 0 ? (
-                      <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No hay jugadores que coincidan.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">No hay jugadores que coincidan.</TableCell></TableRow>
                     ) : (
                       filteredPlayers.map(player => (
                         <TableRow key={player.id} className="hover:bg-muted/30">
@@ -524,6 +560,7 @@ export default function JugadoresPage() {
                               </div>
                             </div>
                           </TableCell>
+                          <TableCell className="font-black text-primary">#{player.shirt_number || '--'}</TableCell>
                           <TableCell>
                             <Badge variant="secondary" className="font-normal text-[10px]">
                               {teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}
@@ -593,8 +630,8 @@ export default function JugadoresPage() {
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
         <DialogContent className="max-w-3xl p-0 overflow-hidden">
           <DialogHeader className="sr-only">
-            <DialogTitle>Ficha Técnica del Jugador</DialogTitle>
-            <DialogDescription>Información detallada, estadísticas y perfil disciplinario del jugador.</DialogDescription>
+            <DialogTitle>Ficha Técnica: {viewingPlayer?.first_name}</DialogTitle>
+            <DialogDescription>Perfil detallado del jugador con estadísticas y datos de salud.</DialogDescription>
           </DialogHeader>
           
           {viewingPlayer && (
@@ -611,6 +648,12 @@ export default function JugadoresPage() {
                   </div>
                 </div>
                 
+                <div className="absolute top-4 right-8">
+                   <Badge className="bg-white/20 text-white border-white/30 backdrop-blur-md text-xl font-black py-1 px-3">
+                      #{viewingPlayer.shirt_number || '--'}
+                   </Badge>
+                </div>
+
                 <div className="absolute bottom-4 right-8 flex gap-2">
                   <Button 
                     variant="secondary" 
@@ -663,6 +706,7 @@ export default function JugadoresPage() {
                 <Tabs defaultValue="general" className="w-full">
                   <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6">
                     <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Información</TabsTrigger>
+                    <TabsTrigger value="health" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Salud y Emergencia</TabsTrigger>
                     <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Estadísticas</TabsTrigger>
                     <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Disciplina</TabsTrigger>
                   </TabsList>
@@ -694,7 +738,7 @@ export default function JugadoresPage() {
                       </div>
                       <div className="space-y-4">
                         <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                          <Activity className="h-4 w-4 text-primary" /> Perfil Físico y Salud
+                          <Activity className="h-4 w-4 text-primary" /> Perfil Físico
                         </h3>
                         <div className="space-y-3 text-sm">
                           <div className="flex justify-between">
@@ -702,12 +746,55 @@ export default function JugadoresPage() {
                             <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height}cm` : 'N/A'} / {viewingPlayer.weight ? `${viewingPlayer.weight}kg` : 'N/A'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">RH / Grupo Sanguíneo</span>
+                            <span className="text-muted-foreground flex items-center gap-1">
+                               <Footprints className="h-3 w-3" /> Pie Hábil
+                            </span>
+                            <span className="font-medium">{viewingPlayer.preferred_foot || 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Posición Secundaria</span>
+                            <span className="font-medium">{viewingPlayer.position_secondary || 'Ninguna'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="health" className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                          <Phone className="h-4 w-4 text-primary" /> Contacto de Emergencia
+                        </h3>
+                        <div className="p-4 rounded-lg bg-muted/30 border space-y-3 text-sm">
+                           <div className="flex justify-between">
+                              <span className="text-muted-foreground">Nombre</span>
+                              <span className="font-bold">{viewingPlayer.emergency_contact_name || 'No registrado'}</span>
+                           </div>
+                           <div className="flex justify-between">
+                              <span className="text-muted-foreground">Teléfono</span>
+                              <span className="font-bold text-primary">{viewingPlayer.emergency_contact_phone || 'No registrado'}</span>
+                           </div>
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
+                          <Stethoscope className="h-4 w-4 text-primary" /> Salud
+                        </h3>
+                        <div className="space-y-3 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">RH</span>
                             <span className="font-medium">{viewingPlayer.blood_type || 'N/A'}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-muted-foreground">EPS / Aseguradora</span>
+                            <span className="text-muted-foreground">EPS</span>
                             <span className="font-medium">{viewingPlayer.health_provider || 'N/A'}</span>
+                          </div>
+                          <div className="mt-4 pt-2 border-t">
+                             <Label className="text-[10px] uppercase text-muted-foreground font-black">Observaciones Médicas</Label>
+                             <p className="mt-1 p-3 rounded bg-amber-50 border border-amber-100 text-xs italic">
+                                {viewingPlayer.medical_notes || 'Sin observaciones registradas.'}
+                             </p>
                           </div>
                         </div>
                       </div>
