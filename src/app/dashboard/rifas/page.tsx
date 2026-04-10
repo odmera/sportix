@@ -348,7 +348,7 @@ export default function RifasPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => setSelectedEventId(null)} className="rounded-full h-8 w-8">
+        <Button variant="outline" size="icon" onClick={() => setSelectedRaffleId(null)} className="rounded-full h-8 w-8">
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="flex flex-col">
@@ -367,8 +367,8 @@ export default function RifasPage() {
               </div>
               <div className="flex gap-3 text-[10px] font-bold uppercase tracking-tight">
                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded border bg-white" /> Libre</div>
-                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-amber-100 border-amber-300" /> Apartado</div>
-                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary" /> Vendido</div>
+                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary" /> Apartado</div>
+                <div className="flex items-center gap-1.5"><DollarSign className="h-3 w-3 text-primary" /> Pagado</div>
               </div>
             </div>
           </CardHeader>
@@ -391,12 +391,11 @@ export default function RifasPage() {
                     className={cn(
                       "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group",
                       num.status === 'available' && "bg-white text-muted-foreground hover:border-primary hover:text-primary",
-                      num.status === 'reserved' && "bg-amber-100 text-amber-700 border-amber-300 hover:shadow-inner",
-                      num.status === 'paid' && "bg-primary text-primary-foreground border-primary shadow-sm"
+                      (num.status === 'reserved' || num.status === 'paid') && "bg-primary text-primary-foreground border-primary shadow-sm"
                     )}
                   >
                     {num.status === 'paid' && (
-                      <Check className="h-2.5 w-2.5 absolute top-0.5 right-0.5 animate-in zoom-in duration-300" />
+                      <DollarSign className="h-2.5 w-2.5 absolute top-0.5 right-0.5 animate-in zoom-in duration-300" />
                     )}
                     {num.number}
                   </button>
