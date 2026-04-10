@@ -23,7 +23,6 @@ import { formatNumber, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ComingSoonOverlay } from '@/components/coming-soon-overlay'
 
-// --- DATOS MOCK ---
 const monthlyData = [
   { month: "Ene", revenue: 450000, expenses: 300000 },
   { month: "Feb", revenue: 520000, expenses: 350000 },
@@ -49,7 +48,6 @@ const categoryData = [
 ];
 
 export default function FinanzasPage() {
-  
   const totalBalance = useMemo(() => {
     return monthlyData.reduce((acc, curr) => acc + (curr.revenue - curr.expenses), 0);
   }, []);
@@ -181,35 +179,6 @@ export default function FinanzasPage() {
                 </div>
               ))}
             </div>
-            <div className="pt-4 border-t">
-              <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3 tracking-widest">Últimos Movimientos</h4>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="h-7 w-7 rounded-full bg-green-100 flex items-center justify-center text-green-600">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-bold">Pago Mensualidad</p>
-                      <p className="text-[10px] text-muted-foreground">Hace 2 horas</p>
-                    </div>
-                  </div>
-                  <span className="font-black text-green-600">+$50.000</span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="h-7 w-7 rounded-full bg-red-100 flex items-center justify-center text-red-600">
-                      <ArrowDownRight className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="font-bold">Alquiler Cancha</p>
-                      <p className="text-[10px] text-muted-foreground">Ayer</p>
-                    </div>
-                  </div>
-                  <span className="font-black text-red-600">-$120.000</span>
-                </div>
-              </div>
-            </div>
           </CardContent>
         </Card>
       </div>
@@ -266,10 +235,6 @@ export default function FinanzasPage() {
                     <h4 className="font-bold text-sm text-foreground">Inscripción Torneo Copa Trinches</h4>
                   </div>
                   <span className="font-black text-lg">$450.000</span>
-                </div>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> 15 Jun, 2024</span>
-                  <span className="flex items-center gap-1"><CreditCard className="h-3 w-3" /> Pago en Efectivo/Transf</span>
                 </div>
                 <Button size="sm" className="w-full mt-2">Registrar Como Pagado</Button>
               </div>
