@@ -14,6 +14,7 @@ import {
   HeartPulse,
   Target,
   Zap,
+  Shield,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -553,26 +554,53 @@ export default function JugadoresPage() {
 
                   <TabsContent value="stats" className="relative min-h-[300px]">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
-                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                            <Zap className="h-5 w-5 text-amber-500 mb-2" />
-                            <span className="text-2xl font-black">12</span>
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                            <Target className="h-5 w-5 text-primary mb-2" />
-                            <span className="text-2xl font-black">5</span>
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Goles</span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                            <Activity className="h-5 w-5 text-green-600 mb-2" />
-                            <span className="text-2xl font-black">3</span>
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Asistencias</span>
-                        </div>
-                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                            <Trophy className="h-5 w-5 text-primary mb-2" />
-                            <span className="text-2xl font-black">7.5</span>
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Calificación</span>
-                        </div>
+                        {viewingPlayer.position === 'Portero' ? (
+                          <>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Zap className="h-5 w-5 text-amber-500 mb-2" />
+                                <span className="text-2xl font-black">12</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
+                            </div>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Shield className="h-5 w-5 text-primary mb-2" />
+                                <span className="text-2xl font-black">4</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Vallas Invictas</span>
+                            </div>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Activity className="h-5 w-5 text-green-600 mb-2" />
+                                <span className="text-2xl font-black">35</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Atajadas</span>
+                            </div>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Trophy className="h-5 w-5 text-primary mb-2" />
+                                <span className="text-2xl font-black">7.8</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Calificación</span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Zap className="h-5 w-5 text-amber-500 mb-2" />
+                                <span className="text-2xl font-black">12</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
+                            </div>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Target className="h-5 w-5 text-primary mb-2" />
+                                <span className="text-2xl font-black">5</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Goles</span>
+                            </div>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Activity className="h-5 w-5 text-green-600 mb-2" />
+                                <span className="text-2xl font-black">3</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Asistencias</span>
+                            </div>
+                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                                <Trophy className="h-5 w-5 text-primary mb-2" />
+                                <span className="text-2xl font-black">7.5</span>
+                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Calificación</span>
+                            </div>
+                          </>
+                        )}
                     </div>
                     <div className="mt-6 p-4 rounded-lg bg-muted/20 border-dashed border-2">
                         <p className="text-xs text-center text-muted-foreground">
