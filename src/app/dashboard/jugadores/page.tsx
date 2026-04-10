@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -5,7 +6,6 @@ import {
   Plus, 
   Search, 
   Users, 
-  Camera, 
   Activity, 
   FileText,
   ChevronRight,
@@ -13,8 +13,7 @@ import {
   Trophy,
   Dumbbell,
   HeartPulse,
-  Mail,
-  Phone
+  ChevronLeft
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -27,7 +26,6 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -191,7 +189,10 @@ export default function JugadoresPage() {
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-2xl font-headline">Registro de Jugador</DialogTitle>
-              <DialogDescription>Ingresa los datos oficiales según el sistema del club.</DialogDescription>
+              <DialogDescription>
+                Ingresa los datos oficiales según el sistema del club. 
+                <span className="block mt-1 text-xs text-primary font-bold">Los campos marcados con (*) son obligatorios.</span>
+              </DialogDescription>
             </DialogHeader>
             
             <form onSubmit={handleCreatePlayer} className="space-y-8 py-4">
@@ -443,7 +444,7 @@ export default function JugadoresPage() {
                     <TableRow>
                       <TableHead>Jugador</TableHead>
                       <TableHead>Equipo</TableHead>
-                      <TableHead className="text-right">Acciones</TableHead>
+                      <TableHead className="text-right">Habilitar</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -8,9 +8,7 @@ import {
   DollarSign, 
   Users, 
   Ticket, 
-  CreditCard,
   ArrowUpRight,
-  ArrowDownRight,
   Calendar,
   AlertCircle,
   Clock
@@ -61,7 +59,7 @@ export default function FinanzasPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold font-headline">Panel Financiero</h2>
-          <p className="text-muted-foreground text-sm">Resumen de ingresos, egresos y recaudación por rifas.</p>
+          <p className="text-muted-foreground text-sm">Resumen de ingresos, egresos y recaudación del club.</p>
         </div>
         <div className="flex items-center gap-2 text-sm font-bold bg-white px-4 py-2 rounded-lg border">
           <Calendar className="h-4 w-4 text-primary" /> Período: Mayo - Junio 2024
@@ -71,9 +69,6 @@ export default function FinanzasPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="relative overflow-hidden">
           <ComingSoonOverlay />
-          <div className="absolute top-0 right-0 p-3 opacity-10">
-            <DollarSign className="h-12 w-12" />
-          </div>
           <CardHeader className="pb-2">
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Saldo Disponible</CardDescription>
             <CardTitle className="text-3xl font-black text-primary">${formatNumber(totalBalance)}</CardTitle>
@@ -87,31 +82,25 @@ export default function FinanzasPage() {
 
         <Card className="relative overflow-hidden">
           <ComingSoonOverlay />
-          <div className="absolute top-0 right-0 p-3 opacity-10">
-            <Users className="h-12 w-12" />
-          </div>
           <CardHeader className="pb-2">
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Recaudo Mensualidades</CardDescription>
             <CardTitle className="text-3xl font-black">$380.000</CardTitle>
           </CardHeader>
           <CardContent>
             <Progress value={75} className="h-1.5 mb-1" />
-            <p className="text-[10px] text-muted-foreground font-bold">18 de 24 JUGADORES AL DÍA</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase">18 de 24 JUGADORES AL DÍA</p>
           </CardContent>
         </Card>
 
         <Card className="relative overflow-hidden">
           <ComingSoonOverlay />
-          <div className="absolute top-0 right-0 p-3 opacity-10">
-            <Ticket className="h-12 w-12" />
-          </div>
           <CardHeader className="pb-2">
             <CardDescription className="text-[10px] font-bold uppercase tracking-widest">Ventas de Rifas</CardDescription>
             <CardTitle className="text-3xl font-black text-amber-600">$450.000</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between text-[10px] font-bold">
-              <span className="text-amber-600">META: 65% LOGRADA</span>
+              <span className="text-amber-600 uppercase">META: 65% LOGRADA</span>
               <ArrowUpRight className="h-3 w-3 text-amber-600" />
             </div>
           </CardContent>
@@ -119,11 +108,8 @@ export default function FinanzasPage() {
 
         <Card className="relative overflow-hidden border-destructive/20 bg-destructive/5">
           <ComingSoonOverlay />
-          <div className="absolute top-0 right-0 p-3 opacity-10">
-            <AlertCircle className="h-12 w-12" />
-          </div>
           <CardHeader className="pb-2">
-            <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-destructive">Por Recaudar (Mora)</CardDescription>
+            <CardDescription className="text-[10px] font-bold uppercase tracking-widest text-destructive">En Mora</CardDescription>
             <CardTitle className="text-3xl font-black text-destructive">$125.000</CardTitle>
           </CardHeader>
           <CardContent>
@@ -188,9 +174,9 @@ export default function FinanzasPage() {
           <ComingSoonOverlay />
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-primary" /> Top Vendedores (Rifas)
+              <TrendingUp className="h-5 w-5 text-primary" /> Top Recaudadores
             </CardTitle>
-            <CardDescription>Jugadores con mayor recaudación en el sorteo actual.</CardDescription>
+            <CardDescription>Jugadores con mayor gestión de recaudos actuales.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -205,7 +191,7 @@ export default function FinanzasPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold">{player.name}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase font-bold">{player.sales} BOLETAS VENDIDAS</p>
+                      <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">EN GESTIÓN DE RIFA</p>
                     </div>
                   </div>
                   <div className="text-right">
@@ -222,9 +208,9 @@ export default function FinanzasPage() {
           <ComingSoonOverlay />
           <CardHeader>
             <CardTitle className="text-lg font-headline flex items-center gap-2">
-              <Calendar className="h-5 w-5 text-primary" /> Próximos Pagos / Gastos
+              <Calendar className="h-5 w-5 text-primary" /> Próximos Compromisos
             </CardTitle>
-            <CardDescription>Compromisos financieros programados para el club.</CardDescription>
+            <CardDescription>Gastos programados para el club.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4 blur-xs opacity-50 pointer-events-none">
@@ -232,11 +218,11 @@ export default function FinanzasPage() {
                 <div className="flex justify-between items-start">
                   <div>
                     <Badge className="bg-amber-500 mb-1">PROGRAMADO</Badge>
-                    <h4 className="font-bold text-sm text-foreground">Inscripción Torneo Copa Trinches</h4>
+                    <h4 className="font-bold text-sm text-foreground">Inscripción Copa Trinches</h4>
                   </div>
                   <span className="font-black text-lg">$450.000</span>
                 </div>
-                <Button size="sm" className="w-full mt-2">Registrar Como Pagado</Button>
+                <Button size="sm" className="w-full mt-2">Registrar Pago</Button>
               </div>
             </div>
           </CardContent>

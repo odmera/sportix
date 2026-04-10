@@ -1,15 +1,12 @@
+
 "use client"
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { 
   Ticket, 
   Plus, 
   Search, 
-  Share2, 
   Calendar as CalendarIcon,
-  DollarSign,
-  CheckCircle2,
-  Clock,
   ChevronRight,
   Shield,
   Trophy,
@@ -27,33 +24,43 @@ import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn, formatNumber } from '@/lib/utils'
-import type { Raffle, RaffleNumber, Player } from '@/lib/types'
-
-// Mock Data
-const mockTeams = [
-  { id: 't1', name: 'Real Amigos A' },
-  { id: 't2', name: 'Real Amigos B' },
-];
-
-const mockPlayers: Player[] = [
-  { id: 'p1', first_name: 'Juan', last_name: 'Rodríguez', position: 'Delantero', enabled: true, club_id: 'c1', team_id: 't1', status: 'Activo', doc_num: '1', doc_type: 'C' },
-];
-
-const mockRaffles: Raffle[] = [
-  { id: 'r1', name: 'Rifa Pro-Uniformes', draw_date: '2024-06-30', price_per_number: 10000, total_numbers: 100, prize: 'Bicicleta Specialized', status: 'active', club_id: 'c1', team_id: 't1' },
-];
+import { createClient } from '@/lib/supabase/client'
+import { useUserSession } from '@/contexts/user-role-context'
+import type { Raffle, RaffleNumber } from '@/lib/types'
 
 export default function RifasPage() {
   const { toast } = useToast();
+  const supabase = createClient();
+  const { clubId } = useUserSession();
+  
   const [selectedRaffleId, setSelectedRaffleId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [raffles, setRaffles] = useState<Raffle[]>([]);
+  const [teams, setTeams] = useState<{id: string, name: string}[]>([]);
   const [numbers, setNumbers] = useState<RaffleNumber[]>([]);
   const [editingNumber, setEditingNumber] = useState<RaffleNumber | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const activeRaffle = useMemo(() => mockRaffles.find(r => r.id === selectedRaffleId), [selectedRaffleId]);
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!clubId) return;
+      setIsLoading(true);
+      const [rafflesRes, teamsRes] = await Promise.all([
+        supabase.from('raffles').select('*').eq('idclub', clubId).order('draw_date', { ascending: true }),
+        supabase.from('teams').select('id, name').eq('club_id', clubId)
+      ]);
+      if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
+      if (teamsRes.data) setTeams(teamsRes.data);
+      setIsLoading(false);
+    };
+    fetchData();
+  }, [clubId, supabase]);
+
+  const activeRaffle = useMemo(() => raffles.find(r => r.id === selectedRaffleId), [selectedRaffleId, raffles]);
 
   const handleSelectRaffle = (id: string) => {
     setSelectedRaffleId(id);
+    // In a real app, fetch raffle numbers from Supabase here
     setNumbers(Array.from({ length: 100 }, (_, i) => ({
       id: `n-${i}`, raffle_id: id, number: i.toString().padStart(2, '0'), status: 'available'
     })));
@@ -73,12 +80,59 @@ export default function RifasPage() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-bold font-headline">Gestión de Rifas</h2>
-          <Button className="gap-2"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button className="gap-2"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Crear Nueva Rifa</DialogTitle>
+                <DialogDescription>Define los premios y reglas del sorteo.</DialogDescription>
+              </DialogHeader>
+              <form className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Nombre de la Rifa *</Label>
+                  <Input placeholder="Ej: Rifa Pro-Uniformes" required />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Precio por Número *</Label>
+                    <Input type="number" placeholder="10000" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Fecha del Sorteo *</Label>
+                    <Input type="date" required />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Premio Principal *</Label>
+                  <Input placeholder="Ej: Bicicleta de montaña" required />
+                </div>
+                <div className="space-y-2">
+                  <Label>Equipo Responsable (Opcional)</Label>
+                  <Select name="teamId">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Rifa de todo el club" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todo el Club</SelectItem>
+                      {teams.map(t => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <DialogFooter>
+                  <Button type="submit">Crear Rifa</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mockRaffles.map(raffle => (
-            <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary">
+          {isLoading ? <Skeleton className="h-48 w-full" /> : raffles.map(raffle => (
+            <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary overflow-hidden">
               <CardHeader>
                 <div className="flex justify-between mb-2">
                   <Badge className="bg-primary/10 text-primary">ACTIVA</Badge>
@@ -90,16 +144,17 @@ export default function RifasPage() {
                 <CardDescription className="flex items-center gap-1 mt-1">
                   <Trophy className="h-3.5 w-3.5 text-amber-500" /> {raffle.prize}
                 </CardDescription>
-                <Badge variant="secondary" className="mt-2 font-normal text-[10px]">
-                  <Shield className="h-2.5 w-2.5 mr-1" /> {raffle.team_id ? mockTeams.find(t => t.id === raffle.team_id)?.name : "Rifa del Club"}
+                <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
+                  <Shield className="h-2.5 w-2.5 mr-1" /> 
+                  {raffle.idteam ? teams.find(t => t.id === raffle.idteam)?.name : "Rifa del Club"}
                 </Badge>
               </CardHeader>
               <CardContent>
-                <div className="flex justify-between text-xs font-black uppercase text-muted-foreground mb-2">
-                  <span>Progreso: 15%</span>
-                  <span>$150.000 / $1.000.000</span>
+                <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground mb-2">
+                  <span>Progreso de Venta</span>
+                  <span>15%</span>
                 </div>
-                <Progress value={15} className="h-2" />
+                <Progress value={15} className="h-1.5" />
               </CardContent>
               <CardFooter className="bg-muted/30 pt-4 border-t">
                 <Button className="w-full gap-2 font-headline" onClick={() => handleSelectRaffle(raffle.id)}>
@@ -121,14 +176,15 @@ export default function RifasPage() {
         </Button>
         <div>
           <h2 className="text-2xl font-bold font-headline">{activeRaffle?.name}</h2>
-          <p className="text-muted-foreground text-sm">Premio: {activeRaffle?.prize} • Sorteo: {activeRaffle?.draw_date}</p>
+          <p className="text-muted-foreground text-sm">Premio: {activeRaffle?.prize} • Sorteo: {format(new Date(activeRaffle?.draw_date || ''), "PPP", { locale: es })}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardHeader className="border-b">
-            <CardTitle>Panel de Números</CardTitle>
+            <CardTitle>Panel de Números (00-99)</CardTitle>
+            <CardDescription>Haz clic en un número para registrar el comprador.</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
@@ -138,7 +194,7 @@ export default function RifasPage() {
                   onClick={() => setEditingNumber(num)}
                   className={cn(
                     "h-10 flex items-center justify-center rounded border font-black text-xs transition-all",
-                    num.status === 'available' ? "bg-white" : "bg-primary text-primary-foreground border-primary"
+                    num.status === 'available' ? "bg-white hover:border-primary" : "bg-primary text-primary-foreground border-primary"
                   )}
                 >
                   {num.number}
@@ -150,9 +206,27 @@ export default function RifasPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle className="text-base">Buscar Comprador</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Control de Búsqueda</CardTitle></CardHeader>
             <CardContent>
-              <Input placeholder="Nombre o número..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Buscar por nombre o número..." className="pl-8" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-primary text-primary-foreground">
+            <CardHeader>
+              <CardTitle className="text-lg">Resumen de Ventas</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Números Vendidos:</span>
+                <span className="font-bold">15 / 100</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>Total Recaudado:</span>
+                <span className="font-bold text-xl">${formatNumber(15 * (activeRaffle?.price || 0))}</span>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -160,24 +234,29 @@ export default function RifasPage() {
 
       <Dialog open={!!editingNumber} onOpenChange={open => !open && setEditingNumber(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Número {editingNumber?.number}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Gestionar Número {editingNumber?.number}</DialogTitle></DialogHeader>
           {editingNumber && (
             <form onSubmit={handleUpdateNumber} className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Estado</Label>
+                <Label>Estado de la Boleta</Label>
                 <Select name="status" defaultValue={editingNumber.status}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="available">Disponible</SelectItem>
-                    <SelectItem value="paid">Pagado</SelectItem>
+                    <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
+                    <SelectItem value="paid">Pagado (Vendido)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Comprador</Label>
-                <Input name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Nombre completo" />
+                <Label>Nombre del Comprador</Label>
+                <Input name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Ej: Carlos Ruiz" />
               </div>
-              <DialogFooter><Button type="submit">Guardar</Button></DialogFooter>
+              <div className="space-y-2">
+                <Label>Teléfono de Contacto</Label>
+                <Input name="buyerPhone" placeholder="300..." />
+              </div>
+              <DialogFooter><Button type="submit">Guardar Cambios</Button></DialogFooter>
             </form>
           )}
         </DialogContent>
