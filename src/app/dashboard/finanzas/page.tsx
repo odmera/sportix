@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useMemo } from 'react'
@@ -55,11 +56,7 @@ export default function FinanzasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Panel Financiero</h2>
-          <p className="text-muted-foreground text-sm">Resumen de ingresos, egresos y recaudación del club.</p>
-        </div>
+      <div className="flex justify-end">
         <div className="flex items-center gap-2 text-sm font-bold bg-white px-4 py-2 rounded-lg border">
           <Calendar className="h-4 w-4 text-primary" /> Período: Mayo - Junio 2024
         </div>

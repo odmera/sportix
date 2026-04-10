@@ -51,11 +51,7 @@ export default function ConvocatoriasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold font-headline">Gestión de Convocatorias</h2>
-          <p className="text-muted-foreground">Selecciona solo jugadores habilitados para los próximos partidos.</p>
-        </div>
+      <div className="flex justify-end">
         <div className="w-[200px]">
           <Select value={selectedTeam} onValueChange={setSelectedTeam}>
             <SelectTrigger className="bg-white">

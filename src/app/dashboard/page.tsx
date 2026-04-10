@@ -94,13 +94,9 @@ export default function TeamDashboard() {
   if (!selectedTeam) {
     return (
       <div className="space-y-8 animate-in fade-in duration-500">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-3xl font-bold font-headline">Panel Principal</h2>
-            <p className="text-muted-foreground">Selecciona un equipo para gestionar sus actividades.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative">
+        <div className="flex flex-col md:flex-row md:items-center justify-end gap-4">
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            <div className="relative flex-1 md:flex-none">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar equipo..."
@@ -178,7 +174,6 @@ export default function TeamDashboard() {
               {selectedTeam.name}
               <Badge className={cn("ml-2 font-normal text-white text-xs", selectedTeam.color)}>{selectedTeam.ageCategory}</Badge>
             </h2>
-            <p className="text-muted-foreground text-sm">Resumen de rendimiento y gestión del equipo.</p>
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={() => setSelectedTeam(null)}>
