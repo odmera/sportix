@@ -34,7 +34,7 @@ export interface Player {
   id: string;
   first_name: string;
   last_name: string;
-  nickname?: string; // Nuevo campo: Apodo
+  nickname?: string;
   number?: number;
   position: PlayerPosition;
   position_secondary?: PlayerPosition;
@@ -45,22 +45,18 @@ export interface Player {
   weight?: number;
   email?: string;
   phone?: string;
-  health_provider?: string; // EPS
-  blood_type?: string; // RH
+  health_provider?: string;
+  blood_type?: string;
   photo_url?: string;
   enabled: boolean;
   club_id: string;
   team_id: string; 
   status: 'Activo' | 'Lesionado' | 'Suspendido';
-  // Campos de rendimiento (Mock)
+  // Campos de rendimiento
   attendance_rate?: number;
   yellow_cards?: number;
   red_cards?: number;
   matches_played?: number;
-  // Campos específicos de portero
-  clean_sheets?: number;
-  penalties_saved?: number;
-  penalties_conceded?: number;
 }
 
 export interface Field {
@@ -86,7 +82,7 @@ export interface Opponent {
 export interface Match {
   id: string;
   teamId: string;
-  date: string; // ISO String
+  date: string;
   rivalId: string;
   rivalName?: string;
   fieldId: string;
@@ -97,17 +93,6 @@ export interface Match {
   result?: string;
   status: 'upcoming' | 'played' | 'cancelled';
   win?: boolean;
-  club_id: string;
-}
-
-export interface CallUp {
-  id: string;
-  match_id: string;
-  match_rival?: string;
-  match_date?: string;
-  player_ids: string[];
-  notes?: string;
-  created_at: string;
   club_id: string;
 }
 
@@ -122,7 +107,7 @@ export interface Raffle {
   prize: string;
   status: 'active' | 'finished';
   club_id: string;
-  team_id?: string; // ID del equipo responsable (opcional)
+  team_id?: string;
 }
 
 export interface RaffleNumber {
@@ -132,11 +117,10 @@ export interface RaffleNumber {
   status: 'available' | 'reserved' | 'paid';
   buyer_name?: string;
   buyer_phone?: string;
-  seller_id?: string; // Player ID who sold it
+  seller_id?: string;
   seller_name?: string;
 }
 
-// Nuevas interfaces para el sistema de recaudos por evento
 export interface CollectionEvent {
   id: string;
   name: string;
@@ -158,56 +142,8 @@ export interface EventPayment {
   date?: string;
 }
 
-export interface Payment {
-  id: string;
-  player_id: string;
-  player_name: string;
-  amount: number;
-  date: string;
-  type: 'Inscripción' | 'Mensualidad' | 'Uniforme' | 'Otro';
-  status: 'Pagado' | 'Pendiente';
-  concept: string;
-  club_id: string;
-}
-
-// Interfaces antiguas mantenidas para compatibilidad
-export interface Appointment {
-  id: string;
-  start_time: string;
-  duration: number;
-  client_name: string;
-  service_id: string;
-  professional_id: string;
-  status: string;
-  price: number;
-  club_id: string;
-}
-
-export interface Service {
-    id: string;
-    name: string;
-    price: number;
-    duration: number;
-    enabled?: boolean;
-    club_id: string;
-}
-
-export interface Sale {
-    id: string;
-    created_at: string;
-    professional_id: string;
-    service_id: string;
-    amount: number;
-    payment_method: string;
-    club_id: string;
-}
-
-export interface Voucher {
-  id: string;
-  club_id: string;
-  professional_id: string;
-  amount: number;
-  reason?: string;
-  status: 'pending' | 'approved' | 'rejected' | 'voided';
-  created_at: string;
-}
+// Re-exporting legacy names for compatibility
+export type Appointment = any;
+export type Service = any;
+export type Sale = any;
+export type Voucher = any;

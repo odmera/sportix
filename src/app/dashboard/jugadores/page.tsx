@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -8,27 +7,19 @@ import {
   Users, 
   Camera, 
   Activity, 
-  CalendarDays,
   FileText,
   ChevronRight,
   Filter,
-  AlertTriangle,
-  History,
-  CheckCircle2,
-  XCircle,
   Trophy,
-  Target,
-  Shield,
   Dumbbell,
-  Phone,
-  Mail,
   HeartPulse,
-  Droplets
+  Mail,
+  Phone
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -38,7 +29,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
-import { differenceInYears, format } from 'date-fns'
+import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useToast } from '@/hooks/use-toast'
 import { createClient } from '@/lib/supabase/client'
@@ -58,8 +49,8 @@ const positions: PlayerPosition[] = [
   'Delantero'
 ];
 
-const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'] as const;
-const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'] as const;
+const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
+const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 
 export default function JugadoresPage() {
   const { toast } = useToast();
@@ -81,27 +72,20 @@ export default function JugadoresPage() {
     if (!clubId) return;
     setIsLoading(true);
     
-    // Fetch Teams
-    const { data: teamsData } = await supabase
-      .from('teams')
-      .select('id, name')
-      .eq('club_id', clubId);
-    
-    if (teamsData) setTeams(teamsData);
+    try {
+      const [teamsRes, playersRes] = await Promise.all([
+        supabase.from('teams').select('id, name').eq('club_id', clubId),
+        supabase.from('players').select('*').eq('club_id', clubId).order('first_name', { ascending: true })
+      ]);
 
-    // Fetch Players
-    const { data: playersData, error } = await supabase
-      .from('players')
-      .select('*')
-      .eq('club_id', clubId)
-      .order('first_name', { ascending: true });
-
-    if (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los jugadores.' });
-    } else {
-      setPlayers(playersData as Player[]);
+      if (teamsRes.data) setTeams(teamsRes.data);
+      if (playersRes.data) setPlayers(playersRes.data as Player[]);
+      if (playersRes.error) throw playersRes.error;
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error de carga', description: error.message });
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, [clubId, supabase, toast]);
 
   useEffect(() => {
@@ -141,7 +125,7 @@ export default function JugadoresPage() {
       position_secondary: formData.get('position_secondary') === 'none' ? null : formData.get('position_secondary'),
       team_id: formData.get('teamId') as string,
       status: formData.get('status') as any || 'Activo',
-      enabled: formData.get('isEnabled') === 'on',
+      enabled: true,
       club_id: clubId,
     };
 
@@ -155,7 +139,7 @@ export default function JugadoresPage() {
       toast({ variant: 'destructive', title: "Error al registrar", description: error.message });
     } else {
       setPlayers(prev => [data as Player, ...prev]);
-      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido a la plantilla.` });
+      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido.` });
       setIsCreateDialogOpen(false);
     }
     setIsSubmitting(false);
@@ -169,103 +153,31 @@ export default function JugadoresPage() {
       .eq('id', player.id);
 
     if (error) {
-      toast({ variant: 'destructive', title: "Error", description: "No se pudo actualizar el estado." });
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo actualizar." });
     } else {
       setPlayers(players.map(p => p.id === player.id ? { ...p, enabled: newEnabled } : p));
-      toast({ 
-        title: "Estado Actualizado", 
-        description: `${player.first_name} ha sido ${newEnabled ? 'habilitado' : 'deshabilitado'}.` 
-      });
+      toast({ title: "Estado Actualizado" });
     }
   };
-
-  const PlayerTable = ({ playersList }: { playersList: Player[] }) => (
-    <div className="rounded-md border overflow-hidden bg-white">
-      <Table>
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="w-[250px]">Jugador</TableHead>
-            <TableHead>Equipo</TableHead>
-            <TableHead>Posición</TableHead>
-            <TableHead>Condición</TableHead>
-            <TableHead className="text-center">Habilitado</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow><TableCell colSpan={6} className="text-center py-10"><Skeleton className="h-20 w-full" /></TableCell></TableRow>
-          ) : playersList.length === 0 ? (
-            <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No se encontraron jugadores.</TableCell></TableRow>
-          ) : (
-            playersList.map(player => (
-              <TableRow key={player.id} className={cn(!player.enabled && "opacity-60")}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10 border shadow-sm">
-                      <AvatarImage src={player.photo_url} alt={player.first_name} />
-                      <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                        {player.first_name[0]}{player.last_name[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                      <span className="font-bold text-sm">
-                        {player.first_name} {player.last_name}
-                        {player.nickname && <span className="ml-1 text-primary italic text-[10px]">[{player.nickname}]</span>}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{player.position}</span>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="secondary" className="font-normal text-[10px]">
-                    {teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-xs uppercase font-medium">{player.position}</TableCell>
-                <TableCell>
-                  <Badge className={cn(
-                    "text-[10px] font-bold uppercase px-2 py-0",
-                    player.status === 'Activo' ? 'bg-green-600' : 
-                    player.status === 'Lesionado' ? 'bg-amber-500' : 'bg-destructive'
-                  )}>
-                    {player.status}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-center">
-                  <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={() => { setViewingPlayer(player); setIsProfileOpen(true); }}>
-                    Ver Ficha <ChevronRight className="h-3 w-3" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
-  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold font-headline">Gestión de Plantilla</h2>
-          <p className="text-muted-foreground">Administra la información, asistencia y disciplina de los jugadores.</p>
+          <p className="text-muted-foreground">Administra la información oficial de los jugadores del club.</p>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary text-primary-foreground font-headline">
+            <Button className="font-headline">
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle className="text-2xl font-headline">Registro de Jugador</DialogTitle>
-              <DialogDescription>Ingresa los datos del nuevo miembro del club según el sistema oficial.</DialogDescription>
+              <DialogDescription>Ingresa los datos oficiales según el sistema del club.</DialogDescription>
             </DialogHeader>
             
             <form onSubmit={handleCreatePlayer} className="space-y-8 py-4">
@@ -275,16 +187,16 @@ export default function JugadoresPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName">Nombres *</Label>
-                    <Input id="firstName" name="firstName" required placeholder="Ej: Juan" />
+                    <Label>Nombres *</Label>
+                    <Input name="firstName" required placeholder="Ej: Juan" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName">Apellidos *</Label>
-                    <Input id="lastName" name="lastName" required placeholder="Ej: Rodríguez" />
+                    <Label>Apellidos *</Label>
+                    <Input name="lastName" required placeholder="Ej: Rodríguez" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="nickname">Apodo / Seudónimo</Label>
-                    <Input id="nickname" name="nickname" placeholder="Ej: El Toro" />
+                    <Label>Apodo / Seudónimo</Label>
+                    <Input name="nickname" placeholder="Ej: El Toro" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -298,8 +210,8 @@ export default function JugadoresPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="docNum">Número Documento *</Label>
-                    <Input id="docNum" name="docNum" required placeholder="12345678" />
+                    <Label>Número Documento *</Label>
+                    <Input name="docNum" required placeholder="12345678" />
                   </div>
                 </div>
               </div>
@@ -375,19 +287,19 @@ export default function JugadoresPage() {
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email">Correo Electrónico</Label>
-                    <Input id="email" name="email" type="email" placeholder="ejemplo@correo.com" />
+                    <Label>Correo Electrónico</Label>
+                    <Input name="email" type="email" placeholder="ejemplo@correo.com" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="phone">Teléfono de Contacto</Label>
-                    <Input id="phone" name="phone" placeholder="300 123 4567" />
+                    <Label>Teléfono de Contacto</Label>
+                    <Input name="phone" placeholder="300 123 4567" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="health_provider">EPS / Aseguradora</Label>
-                    <Input id="health_provider" name="health_provider" placeholder="Ej: Sura, Sanitas" />
+                    <Label>EPS / Aseguradora</Label>
+                    <Input name="health_provider" placeholder="Ej: Sura, Sanitas" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="blood_type">Tipo de Sangre (RH)</Label>
+                    <Label>Tipo de Sangre (RH)</Label>
                     <Select name="blood_type">
                       <SelectTrigger><SelectValue placeholder="Seleccionar RH" /></SelectTrigger>
                       <SelectContent>
@@ -396,19 +308,6 @@ export default function JugadoresPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2"><Camera className="h-4 w-4" /> Foto del Jugador</Label>
-                    <Input type="file" accept="image/*" className="bg-muted/20" />
-                  </div>
-                  <div className="flex items-end pb-1">
-                    <div className="flex items-center justify-between p-2 bg-muted/30 rounded-lg border w-full h-10">
-                      <Label className="text-xs font-bold uppercase">Habilitado</Label>
-                      <Switch name="isEnabled" defaultChecked />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -457,10 +356,96 @@ export default function JugadoresPage() {
               <TabsTrigger value="disabled">Jugadores Inactivos</TabsTrigger>
             </TabsList>
             <TabsContent value="enabled" className="mt-0">
-              <PlayerTable playersList={filteredPlayers} />
+              <div className="rounded-md border bg-white">
+                <Table>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead>Jugador</TableHead>
+                      <TableHead>Equipo</TableHead>
+                      <TableHead>Posición</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead className="text-center">Habilitado</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow><TableCell colSpan={6} className="text-center py-10"><Skeleton className="h-20 w-full" /></TableCell></TableRow>
+                    ) : filteredPlayers.length === 0 ? (
+                      <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No hay jugadores que coincidan.</TableCell></TableRow>
+                    ) : (
+                      filteredPlayers.map(player => (
+                        <TableRow key={player.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-10 w-10 border shadow-sm">
+                                <AvatarImage src={player.photo_url} alt={player.first_name} />
+                                <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                                  {player.first_name[0]}{player.last_name[0]}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex flex-col">
+                                <span className="font-bold text-sm">
+                                  {player.first_name} {player.last_name}
+                                  {player.nickname && <span className="ml-1 text-primary italic text-[10px]">[{player.nickname}]</span>}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{player.position}</span>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="font-normal text-[10px]">
+                              {teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-xs uppercase">{player.position}</TableCell>
+                          <TableCell>
+                            <Badge className={cn(
+                              "text-[10px] font-bold uppercase",
+                              player.status === 'Activo' ? 'bg-green-600' : 'bg-amber-500'
+                            )}>
+                              {player.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" onClick={() => { setViewingPlayer(player); setIsProfileOpen(true); }}>
+                              Ver Ficha <ChevronRight className="h-3 w-3" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </TabsContent>
             <TabsContent value="disabled" className="mt-0">
-              <PlayerTable playersList={filteredPlayers} />
+               {/* Same table structure for disabled players */}
+               <div className="rounded-md border bg-white">
+                <Table>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead>Jugador</TableHead>
+                      <TableHead>Equipo</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredPlayers.map(player => (
+                      <TableRow key={player.id}>
+                        <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
+                        <TableCell>{teams.find(t => t.id === player.team_id)?.name}</TableCell>
+                        <TableCell className="text-right">
+                           <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+               </div>
             </TabsContent>
           </Tabs>
         </CardContent>
@@ -473,39 +458,25 @@ export default function JugadoresPage() {
               <div className="h-32 bg-primary relative">
                 <div className="absolute -bottom-12 left-8 border-4 border-white rounded-full overflow-hidden shadow-xl bg-white">
                   <Avatar className="h-24 w-24">
-                    <AvatarImage src={viewingPlayer.photo_url} alt={viewingPlayer.first_name} className="object-cover" />
+                    <AvatarImage src={viewingPlayer.photo_url} className="object-cover" />
                     <AvatarFallback className="bg-muted text-primary text-2xl font-bold">
                       {viewingPlayer.first_name[0]}{viewingPlayer.last_name[0]}
                     </AvatarFallback>
                   </Avatar>
                 </div>
-                <div className="absolute top-4 right-4">
-                  <Badge className={cn(
-                    "text-xs px-3",
-                    viewingPlayer.status === 'Activo' ? 'bg-green-500' : 'bg-destructive'
-                  )}>
-                    {viewingPlayer.status}
-                  </Badge>
-                </div>
               </div>
 
               <div className="pt-16 px-8 pb-8">
-                <div className="flex justify-between items-start mb-6">
-                  <div>
-                    <h2 className="text-3xl font-bold font-headline">
-                      {viewingPlayer.first_name} {viewingPlayer.last_name}
-                    </h2>
-                    {viewingPlayer.nickname && (
-                      <p className="text-primary font-bold italic text-lg -mt-1">
-                        "{viewingPlayer.nickname}"
-                      </p>
-                    )}
-                    <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs flex items-center gap-2 mt-1">
-                      {viewingPlayer.position} 
-                      • {teams.find(t => t.id === viewingPlayer.team_id)?.name}
-                    </p>
-                  </div>
-                  <Button variant="outline" size="sm">Editar Perfil</Button>
+                <div className="mb-6">
+                  <h2 className="text-3xl font-bold font-headline">
+                    {viewingPlayer.first_name} {viewingPlayer.last_name}
+                  </h2>
+                  {viewingPlayer.nickname && (
+                    <p className="text-primary font-bold italic text-lg -mt-1">"{viewingPlayer.nickname}"</p>
+                  )}
+                  <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs mt-1">
+                    {viewingPlayer.position} • {teams.find(t => t.id === viewingPlayer.team_id)?.name}
+                  </p>
                 </div>
 
                 <Tabs defaultValue="general" className="w-full">
@@ -521,69 +492,53 @@ export default function JugadoresPage() {
                         <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
                           <FileText className="h-4 w-4 text-primary" /> Datos Personales
                         </h3>
-                        <div className="space-y-3">
-                          <div className="flex justify-between text-sm">
+                        <div className="space-y-3 text-sm">
+                          <div className="flex justify-between">
                             <span className="text-muted-foreground">Documento</span>
                             <span className="font-medium">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>
                           </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Fecha Nacimiento</span>
-                            <span className="font-medium">
-                              {viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), "dd/MM/yyyy", { locale: es }) : 'N/A'}
-                            </span>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">F. Nacimiento</span>
+                            <span className="font-medium">{viewingPlayer.birth_date || 'N/A'}</span>
                           </div>
                         </div>
                       </div>
-
                       <div className="space-y-4">
                         <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
                           <Activity className="h-4 w-4 text-primary" /> Perfil Físico
                         </h3>
-                        <div className="space-y-3">
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Estatura</span>
-                            <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height} cm` : 'N/A'}</span>
+                        <div className="space-y-3 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Estatura / Peso</span>
+                            <span className="font-medium">{viewingPlayer.height}cm / {viewingPlayer.weight}kg</span>
                           </div>
-                          <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Peso</span>
-                            <span className="font-medium">{viewingPlayer.weight ? `${viewingPlayer.weight} kg` : 'N/A'}</span>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">RH</span>
+                            <span className="font-medium">{viewingPlayer.blood_type || 'N/A'}</span>
                           </div>
                         </div>
                       </div>
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="stats" className="space-y-6 relative min-h-[200px]">
+                  <TabsContent value="stats" className="relative min-h-[200px]">
                     <ComingSoonOverlay />
-                    <div className="p-4 rounded-xl border bg-muted/30 opacity-40">
-                      <div className="flex justify-between items-center mb-2">
-                        <span className="text-sm font-medium">Asistencia Promedio</span>
-                        <span className="text-2xl font-bold text-primary">0%</span>
-                      </div>
-                      <Progress value={0} className="h-2" />
+                    <div className="p-10 text-center opacity-20">
+                      <Progress value={0} className="mb-4" />
+                      <p>Registra partidos para ver estadísticas aquí.</p>
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="discipline" className="space-y-6 relative min-h-[200px]">
+                  <TabsContent value="discipline" className="relative min-h-[200px]">
                     <ComingSoonOverlay />
-                    <div className="grid grid-cols-2 gap-4 opacity-40">
-                      <div className="p-6 rounded-xl border bg-yellow-50 border-yellow-100 flex flex-col items-center">
-                        <div className="h-12 w-8 bg-yellow-400 rounded-sm mb-2 shadow-md"></div>
-                        <span className="text-2xl font-black text-yellow-700">0</span>
-                        <span className="text-[10px] font-bold uppercase text-yellow-600">Tarjetas Amarillas</span>
-                      </div>
-                      <div className="p-6 rounded-xl border bg-red-50 border-red-100 flex flex-col items-center">
-                        <div className="h-12 w-8 bg-red-500 rounded-sm mb-2 shadow-md"></div>
-                        <span className="text-2xl font-black text-red-700">0</span>
-                        <span className="text-[10px] font-bold uppercase text-red-600">Tarjetas Rojas</span>
-                      </div>
+                    <div className="grid grid-cols-2 gap-4 p-6 opacity-20">
+                      <div className="h-20 bg-yellow-400 rounded-lg"></div>
+                      <div className="h-20 bg-red-500 rounded-lg"></div>
                     </div>
                   </TabsContent>
                 </Tabs>
 
-                <div className="pt-8">
-                  <Button className="w-full font-headline" variant="outline" onClick={() => setIsProfileOpen(false)}>Cerrar Ficha</Button>
-                </div>
+                <Button className="w-full mt-8" variant="outline" onClick={() => setIsProfileOpen(false)}>Cerrar Ficha</Button>
               </div>
             </div>
           )}
