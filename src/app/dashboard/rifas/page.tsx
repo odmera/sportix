@@ -452,7 +452,7 @@ export default function RifasPage() {
                 />
               </div>
             </CardContent>
-          </Card>
+          </div>
         </div>
       </div>
 
