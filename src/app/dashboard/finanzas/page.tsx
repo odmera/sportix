@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useMemo } from 'react'
@@ -213,7 +212,7 @@ export default function FinanzasPage() {
             <CardDescription>Gastos programados para el club.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 blur-xs opacity-50 pointer-events-none">
+            <div className="space-y-4 opacity-50 pointer-events-none">
               <div className="p-4 rounded-lg border bg-muted/10 space-y-3">
                 <div className="flex justify-between items-start">
                   <div>

@@ -10,16 +10,17 @@ interface ComingSoonOverlayProps {
 /**
  * Componente para mostrar una marca de agua de "Próximamente" sobre secciones en desarrollo.
  * Requiere que el contenedor padre tenga posicionamiento 'relative'.
+ * Ajustado con alta transparencia para permitir visualizar los componentes subyacentes.
  */
 export function ComingSoonOverlay({ className, message = "Próximamente" }: ComingSoonOverlayProps) {
   return (
     <div
       className={cn(
-        'absolute inset-0 z-50 flex items-center justify-center bg-background/60 backdrop-blur-[1px] rounded-lg',
+        'absolute inset-0 z-50 flex items-center justify-center bg-background/20 backdrop-blur-[0.5px] rounded-lg',
         className
       )}
     >
-      <Badge variant="secondary" className="text-sm py-1.5 px-4 shadow-md border-primary/20 animate-pulse">
+      <Badge variant="secondary" className="text-sm py-1.5 px-4 shadow-xl border-primary/40 animate-pulse bg-white/90 text-primary font-black">
         <Info className="mr-2 h-4 w-4" />
         {message}
       </Badge>
