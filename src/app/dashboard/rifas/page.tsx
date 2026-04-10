@@ -45,13 +45,18 @@ export default function RifasPage() {
     const fetchData = async () => {
       if (!clubId) return;
       setIsLoading(true);
-      const [rafflesRes, teamsRes] = await Promise.all([
-        supabase.from('raffles').select('*').eq('idclub', clubId).order('draw_date', { ascending: true }),
-        supabase.from('teams').select('id, name').eq('club_id', clubId)
-      ]);
-      if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
-      if (teamsRes.data) setTeams(teamsRes.data);
-      setIsLoading(false);
+      try {
+        const [rafflesRes, teamsRes] = await Promise.all([
+          supabase.from('raffles').select('*').eq('idclub', clubId).order('draw_date', { ascending: true }),
+          supabase.from('teams').select('id, name').eq('club_id', clubId)
+        ]);
+        if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
+        if (teamsRes.data) setTeams(teamsRes.data);
+      } catch (error) {
+        console.error("Error al cargar rifas:", error);
+      } finally {
+        setIsLoading(false);
+      }
     };
     fetchData();
   }, [clubId, supabase]);
@@ -136,38 +141,46 @@ export default function RifasPage() {
               <Skeleton className="h-48 w-full" />
               <Skeleton className="h-48 w-full" />
             </>
-          ) : raffles.map(raffle => (
-            <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary overflow-hidden">
-              <CardHeader>
-                <div className="flex justify-between mb-2">
-                  <Badge className="bg-primary/10 text-primary">ACTIVA</Badge>
-                  <p className="text-xs font-bold text-primary flex items-center gap-1">
-                    <CalendarIcon className="h-3 w-3" /> {format(new Date(raffle.draw_date), 'dd MMM', { locale: es })}
-                  </p>
-                </div>
-                <CardTitle className="text-xl font-headline">{raffle.name}</CardTitle>
-                <CardDescription className="flex items-center gap-1 mt-1">
-                  <Trophy className="h-3.5 w-3.5 text-amber-500" /> {raffle.prize}
-                </CardDescription>
-                <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
-                  <Shield className="h-2.5 w-2.5 mr-1" /> 
-                  {raffle.idteam ? teams.find(t => t.id === raffle.idteam)?.name : "Rifa del Club"}
-                </Badge>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground mb-2">
-                  <span>Progreso de Venta</span>
-                  <span>15%</span>
-                </div>
-                <Progress value={15} className="h-1.5" />
-              </CardContent>
-              <CardFooter className="bg-muted/30 pt-4 border-t">
-                <Button className="w-full gap-2 font-headline" onClick={() => handleSelectRaffle(raffle.id)}>
-                  Gestionar Números <ChevronRight className="h-4 w-4" />
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+          ) : raffles.length > 0 ? (
+            raffles.map(raffle => (
+              <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary overflow-hidden">
+                <CardHeader>
+                  <div className="flex justify-between mb-2">
+                    <Badge className="bg-primary/10 text-primary">ACTIVA</Badge>
+                    <p className="text-xs font-bold text-primary flex items-center gap-1">
+                      <CalendarIcon className="h-3 w-3" /> {format(new Date(raffle.draw_date), 'dd MMM', { locale: es })}
+                    </p>
+                  </div>
+                  <CardTitle className="text-xl font-headline">{raffle.name}</CardTitle>
+                  <CardDescription className="flex items-center gap-1 mt-1">
+                    <Trophy className="h-3.5 w-3.5 text-amber-500" /> {raffle.prize}
+                  </CardDescription>
+                  <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
+                    <Shield className="h-2.5 w-2.5 mr-1" /> 
+                    {raffle.idteam ? teams.find(t => t.id === raffle.idteam)?.name : "Rifa del Club"}
+                  </Badge>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground mb-2">
+                    <span>Progreso de Venta</span>
+                    <span>15%</span>
+                  </div>
+                  <Progress value={15} className="h-1.5" />
+                </CardContent>
+                <CardFooter className="bg-muted/30 pt-4 border-t">
+                  <Button className="w-full gap-2 font-headline" onClick={() => handleSelectRaffle(raffle.id)}>
+                    Gestionar Números <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-xl bg-muted/30 text-muted-foreground col-span-full text-center">
+              <Ticket className="h-12 w-12 opacity-20 mb-4" />
+              <p className="font-bold text-lg">No hay rifas activas</p>
+              <p className="text-sm max-w-xs mt-1">¡Crea el primer sorteo para empezar a recaudar fondos para tu club!</p>
+            </div>
+          )}
         </div>
       </div>
     );

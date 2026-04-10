@@ -11,7 +11,8 @@ import {
   ChevronRight,
   Shield,
   History,
-  AlertCircle
+  AlertCircle,
+  CreditCard
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -59,15 +60,20 @@ export default function PagosPage() {
     const fetchData = async () => {
       if (!clubId) return;
       setIsLoading(true);
-      const [eventsRes, teamsRes, playersRes] = await Promise.all([
-        supabase.from('collection_events').select('*').eq('idclub', clubId).order('deadline', { ascending: true }),
-        supabase.from('teams').select('id, name').eq('club_id', clubId),
-        supabase.from('players').select('*').eq('club_id', clubId).eq('enabled', true)
-      ]);
-      if (eventsRes.data) setEvents(eventsRes.data as CollectionEvent[]);
-      if (teamsRes.data) setTeams(teamsRes.data);
-      if (playersRes.data) setPlayers(playersRes.data as Player[]);
-      setIsLoading(false);
+      try {
+        const [eventsRes, teamsRes, playersRes] = await Promise.all([
+          supabase.from('collection_events').select('*').eq('idclub', clubId).order('deadline', { ascending: true }),
+          supabase.from('teams').select('id, name').eq('club_id', clubId),
+          supabase.from('players').select('*').eq('club_id', clubId).eq('enabled', true)
+        ]);
+        if (eventsRes.data) setEvents(eventsRes.data as CollectionEvent[]);
+        if (teamsRes.data) setTeams(teamsRes.data);
+        if (playersRes.data) setPlayers(playersRes.data as Player[]);
+      } catch (error) {
+        console.error("Error al cargar datos de pagos:", error);
+      } finally {
+        setIsLoading(false);
+      }
     };
     fetchData();
   }, [clubId, supabase]);
@@ -164,33 +170,41 @@ export default function PagosPage() {
               <Skeleton className="h-48 w-full" />
               <Skeleton className="h-48 w-full" />
             </>
-          ) : events.map(event => (
-            <Card key={event.id} className="hover:shadow-md transition-all border-t-4 border-t-primary">
-              <CardHeader>
-                <div className="flex justify-between mb-2">
-                  <Badge variant="outline">{format(new Date(event.deadline), 'dd MMM', { locale: es })}</Badge>
-                  <Badge className="bg-primary/10 text-primary">ACTIVO</Badge>
-                </div>
-                <CardTitle className="text-xl font-headline">{event.name}</CardTitle>
-                <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
-                  <Shield className="h-2.5 w-2.5 mr-1" /> 
-                  {event.idteam ? teams.find(t => t.id === event.idteam)?.name : "Todo el Club"}
-                </Badge>
-              </CardHeader>
-              <CardContent>
-                <div className="flex justify-between items-end mb-2">
-                  <p className="text-lg font-black text-primary">${formatNumber(event.amount_required)}</p>
-                  <p className="text-[10px] font-bold">META: 40%</p>
-                </div>
-                <Progress value={40} className="h-1.5" />
-              </CardContent>
-              <CardFooter className="bg-muted/30 pt-4 border-t">
-                <Button className="w-full gap-2 font-headline" onClick={() => handleSelectEvent(event.id)}>
-                  Gestionar Cobro <ChevronRight className="h-4 w-4" />
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
+          ) : events.length > 0 ? (
+            events.map(event => (
+              <Card key={event.id} className="hover:shadow-md transition-all border-t-4 border-t-primary">
+                <CardHeader>
+                  <div className="flex justify-between mb-2">
+                    <Badge variant="outline">{format(new Date(event.deadline), 'dd MMM', { locale: es })}</Badge>
+                    <Badge className="bg-primary/10 text-primary">ACTIVO</Badge>
+                  </div>
+                  <CardTitle className="text-xl font-headline">{event.name}</CardTitle>
+                  <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
+                    <Shield className="h-2.5 w-2.5 mr-1" /> 
+                    {event.idteam ? teams.find(t => t.id === event.idteam)?.name : "Todo el Club"}
+                  </Badge>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex justify-between items-end mb-2">
+                    <p className="text-lg font-black text-primary">${formatNumber(event.amount_required)}</p>
+                    <p className="text-[10px] font-bold">META: 40%</p>
+                  </div>
+                  <Progress value={40} className="h-1.5" />
+                </CardContent>
+                <CardFooter className="bg-muted/30 pt-4 border-t">
+                  <Button className="w-full gap-2 font-headline" onClick={() => handleSelectEvent(event.id)}>
+                    Gestionar Cobro <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed rounded-xl bg-muted/30 text-muted-foreground col-span-full text-center">
+              <CreditCard className="h-12 w-12 opacity-20 mb-4" />
+              <p className="font-bold text-lg">Sin eventos de recaudo</p>
+              <p className="text-sm max-w-xs mt-1">Crea un nuevo evento para gestionar las mensualidades o inscripciones de tus jugadores.</p>
+            </div>
+          )}
         </div>
       </div>
     );
