@@ -7,7 +7,7 @@ import {
   Plus, 
   Search, 
   Calendar as CalendarIcon,
-  ChevronRight,
+  ChevronRight, 
   Shield,
   Trophy,
   ArrowLeft,
@@ -452,7 +452,7 @@ export default function RifasPage() {
                 />
               </div>
             </CardContent>
-          </div>
+          </Card>
         </div>
       </div>
 
