@@ -367,8 +367,8 @@ export default function RifasPage() {
               </div>
               <div className="flex gap-3 text-[10px] font-bold uppercase tracking-tight">
                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded border bg-white" /> Libre</div>
-                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-primary" /> Apartado</div>
-                <div className="flex items-center gap-1.5"><DollarSign className="h-3 w-3 text-primary" /> Pagado</div>
+                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-indigo-700" /> Apartado</div>
+                <div className="flex items-center gap-1.5"><DollarSign className="h-3 w-3 text-indigo-700" /> Pagado</div>
               </div>
             </div>
           </CardHeader>
@@ -390,8 +390,8 @@ export default function RifasPage() {
                     }}
                     className={cn(
                       "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group",
-                      num.status === 'available' && "bg-white text-muted-foreground hover:border-primary hover:text-primary",
-                      (num.status === 'reserved' || num.status === 'paid') && "bg-primary text-primary-foreground border-primary shadow-sm"
+                      num.status === 'available' && "bg-white text-muted-foreground hover:border-indigo-700 hover:text-indigo-700",
+                      (num.status === 'reserved' || num.status === 'paid') && "bg-indigo-700 text-white border-indigo-700 shadow-sm"
                     )}
                   >
                     {num.status === 'paid' && (
@@ -460,7 +460,7 @@ export default function RifasPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl flex items-center gap-3">
-              <div className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center text-xl font-black shadow-lg">
+              <div className="h-12 w-12 rounded-full bg-indigo-700 text-white flex items-center justify-center text-xl font-black shadow-lg">
                 {editingNumber?.number}
               </div>
               Gestionar Número
@@ -473,13 +473,13 @@ export default function RifasPage() {
           {editingNumber && (
             <form onSubmit={handleUpdateNumber} className="space-y-6 py-4">
               <div className="space-y-2">
-                <Label className="text-primary font-bold">1. Vendedor (Jugador del Club)</Label>
+                <Label className="text-indigo-700 font-bold">1. Vendedor (Jugador del Club)</Label>
                 <Popover open={isSellerPopoverOpen} onOpenChange={setIsSellerPopoverOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
                       role="combobox"
-                      className="w-full justify-between text-left font-normal bg-muted/20 border-primary/20"
+                      className="w-full justify-between text-left font-normal bg-muted/20 border-indigo-700/20"
                     >
                       {editingNumber.seller_id
                         ? `${players.find(p => p.id === editingNumber.seller_id)?.first_name} ${players.find(p => p.id === editingNumber.seller_id)?.last_name}`
@@ -524,7 +524,7 @@ export default function RifasPage() {
                                 <span className="font-bold">{p.first_name} {p.last_name}</span>
                                 <span className="text-[10px] text-muted-foreground uppercase">{p.position}</span>
                               </div>
-                              {editingNumber.seller_id === p.id && <Check className="ml-auto h-4 w-4 text-primary" />}
+                              {editingNumber.seller_id === p.id && <Check className="ml-auto h-4 w-4 text-indigo-700" />}
                             </div>
                           ))
                         )}
@@ -559,12 +559,12 @@ export default function RifasPage() {
               </div>
 
               <div className="space-y-2 pt-2 border-t">
-                <Label className="text-primary font-bold">3. Estado de la Boleta</Label>
+                <Label className="text-indigo-700 font-bold">3. Estado de la Boleta</Label>
                 <Select 
                   value={editingNumber.status === 'available' ? 'reserved' : editingNumber.status} 
                   onValueChange={(val) => setEditingNumber({...editingNumber, status: val as any})}
                 >
-                  <SelectTrigger className="font-bold border-primary/20">
+                  <SelectTrigger className="font-bold border-indigo-700/20">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -575,7 +575,7 @@ export default function RifasPage() {
                     </SelectItem>
                     <SelectItem value="paid">
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-green-600" /> Pagado (Vendido)
+                        <div className="h-2 w-2 rounded-full bg-indigo-700" /> Pagado (Vendido)
                       </div>
                     </SelectItem>
                   </SelectContent>
