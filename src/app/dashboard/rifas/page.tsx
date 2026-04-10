@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { 
   Ticket, 
   Plus, 
@@ -10,7 +10,11 @@ import {
   ChevronRight,
   Shield,
   Trophy,
-  ArrowLeft
+  ArrowLeft,
+  User,
+  Check,
+  Phone,
+  AlertCircle
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -20,6 +24,8 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { useToast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -27,7 +33,7 @@ import { cn, formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { Raffle, RaffleNumber } from '@/lib/types'
+import type { Raffle, RaffleNumber, Player } from '@/lib/types'
 
 export default function RifasPage() {
   const { toast } = useToast();
@@ -38,39 +44,79 @@ export default function RifasPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [teams, setTeams] = useState<{id: string, name: string}[]>([]);
-  const [numbers, setNumbers] = useState< RaffleNumber[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [numbers, setNumbers] = useState<RaffleNumber[]>([]);
+  
   const [editingNumber, setEditingNumber] = useState<RaffleNumber | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingNumbers, setIsLoadingNumbers] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!clubId) return;
-      setIsLoading(true);
-      try {
-        const [rafflesRes, teamsRes] = await Promise.all([
-          supabase.from('raffles').select('*').eq('club_id', clubId).order('draw_date', { ascending: true }),
-          supabase.from('teams').select('id, name').eq('club_id', clubId)
-        ]);
-        if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
-        if (teamsRes.data && teamsRes.data.length > 0) setTeams(teamsRes.data);
-      } catch (error) {
-        console.error("Error al cargar rifas:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
+  // Search state for seller
+  const [sellerSearch, setSellerSearch] = useState('');
+  const [isSellerPopoverOpen, setIsSellerPopoverOpen] = useState(false);
+
+  const fetchData = useCallback(async () => {
+    if (!clubId) return;
+    setIsLoading(true);
+    try {
+      const [rafflesRes, teamsRes, playersRes] = await Promise.all([
+        supabase.from('raffles').select('*').eq('club_id', clubId).order('draw_date', { ascending: true }),
+        supabase.from('teams').select('id, name').eq('club_id', clubId),
+        supabase.from('players').select('*').eq('club_id', clubId).eq('enabled', true)
+      ]);
+      if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
+      if (teamsRes.data) setTeams(teamsRes.data);
+      if (playersRes.data) setPlayers(playersRes.data as Player[]);
+    } catch (error) {
+      console.error("Error al cargar rifas:", error);
+    } finally {
+      setIsLoading(false);
+    }
   }, [clubId, supabase]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const activeRaffle = useMemo(() => raffles.find(r => r.id === selectedRaffleId), [selectedRaffleId, raffles]);
 
+  const fetchRaffleNumbers = async (raffleId: string) => {
+    setIsLoadingNumbers(true);
+    try {
+      const { data, error } = await supabase
+        .from('raffle_numbers')
+        .select('*')
+        .eq('raffle_id', raffleId);
+      
+      if (error) throw error;
+
+      // Generar malla completa de números (00-99)
+      const total = activeRaffle?.total_numbers || 100;
+      const fullGrid: RaffleNumber[] = Array.from({ length: total }, (_, i) => {
+        const numStr = i.toString().padStart(2, '0');
+        const existing = data?.find(n => n.number === numStr);
+        return existing || {
+          id: `temp-${numStr}`,
+          raffle_id: raffleId,
+          club_id: clubId!,
+          number: numStr,
+          status: 'available'
+        };
+      });
+
+      setNumbers(fullGrid);
+    } catch (error) {
+      console.error("Error al cargar números:", error);
+    } finally {
+      setIsLoadingNumbers(false);
+    }
+  };
+
   const handleSelectRaffle = (id: string) => {
     setSelectedRaffleId(id);
-    setNumbers(Array.from({ length: 100 }, (_, i) => ({
-      id: `n-${i}`, raffle_id: id, number: i.toString().padStart(2, '0'), status: 'available'
-    })));
+    fetchRaffleNumbers(id);
   };
 
   const handleCreateRaffle = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -109,14 +155,55 @@ export default function RifasPage() {
     }
   };
 
-  const handleUpdateNumber = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleUpdateNumber = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!editingNumber) return;
+    if (!editingNumber || !clubId || !selectedRaffleId) return;
+    
+    setIsSubmitting(true);
     const formData = new FormData(e.currentTarget);
-    setNumbers(prev => prev.map(n => n.id === editingNumber.id ? { ...n, status: formData.get('status') as any, buyer_name: formData.get('buyerName') as string } : n));
-    setEditingNumber(null);
-    toast({ title: "Número Guardado" });
+    
+    const updateData = {
+      raffle_id: selectedRaffleId,
+      club_id: clubId,
+      number: editingNumber.number,
+      status: formData.get('status') as any,
+      buyer_name: formData.get('buyerName') as string || null,
+      buyer_phone: formData.get('buyerPhone') as string || null,
+      seller_id: formData.get('sellerId') || null,
+    };
+
+    try {
+      const { data, error } = await supabase
+        .from('raffle_numbers')
+        .upsert(updateData, { onConflict: 'raffle_id,number' })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setNumbers(prev => prev.map(n => n.number === editingNumber.number ? data as RaffleNumber : n));
+      setEditingNumber(null);
+      toast({ title: "Número Actualizado", description: `El número ${editingNumber.number} ha sido guardado.` });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Error al guardar", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  const filteredPlayers = useMemo(() => {
+    return players.filter(p => 
+      `${p.first_name} ${p.last_name}`.toLowerCase().includes(sellerSearch.toLowerCase())
+    );
+  }, [players, sellerSearch]);
+
+  const stats = useMemo(() => {
+    const sold = numbers.filter(n => n.status === 'paid').length;
+    const reserved = numbers.filter(n => n.status === 'reserved').length;
+    const totalCollected = sold * (activeRaffle?.price_per_number || 0);
+    const progress = (sold / (activeRaffle?.total_numbers || 100)) * 100;
+    return { sold, reserved, totalCollected, progress };
+  }, [numbers, activeRaffle]);
 
   if (!selectedRaffleId) {
     return (
@@ -124,12 +211,12 @@ export default function RifasPage() {
         <div className="flex justify-end">
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="gap-2"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
+              <Button className="gap-2 font-headline"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Crear Nueva Rifa</DialogTitle>
-                <DialogDescription>Define los premios y reglas del sorteo.</DialogDescription>
+                <DialogTitle className="font-headline text-xl">Crear Nueva Rifa</DialogTitle>
+                <DialogDescription>Define los premios y reglas del sorteo para recaudar fondos.</DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateRaffle} className="space-y-4 py-4">
                 <div className="space-y-2">
@@ -138,7 +225,7 @@ export default function RifasPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="price">Precio por Número *</Label>
+                    <Label htmlFor="price">Precio por Número ($) *</Label>
                     <Input id="price" name="price" type="number" placeholder="10000" required />
                   </div>
                   <div className="space-y-2">
@@ -164,7 +251,8 @@ export default function RifasPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <DialogFooter>
+                <DialogFooter className="pt-4">
+                  <Button variant="outline" type="button" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? "Guardando..." : "Crear Rifa"}
                   </Button>
@@ -188,7 +276,7 @@ export default function RifasPage() {
                   <div className="flex justify-between mb-2">
                     <Badge className="bg-primary/10 text-primary">ACTIVA</Badge>
                     <p className="text-xs font-bold text-primary flex items-center gap-1">
-                      <CalendarIcon className="h-3 w-3" /> {format(new Date(raffle.draw_date), 'dd MMM', { locale: es })}
+                      <CalendarIcon className="h-3 w-3" /> {raffle.draw_date ? format(new Date(raffle.draw_date), 'dd MMM', { locale: es }) : 'Por definir'}
                     </p>
                   </div>
                   <CardTitle className="text-xl font-headline">{raffle.name}</CardTitle>
@@ -202,8 +290,8 @@ export default function RifasPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground mb-2">
-                    <span>Progreso de Venta</span>
-                    <span>0%</span>
+                    <span>Precio: ${formatNumber(raffle.price_per_number)}</span>
+                    <span>Meta: {raffle.total_numbers} números</span>
                   </div>
                   <Progress value={0} className="h-1.5" />
                 </CardContent>
@@ -241,49 +329,80 @@ export default function RifasPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardHeader className="border-b">
-            <CardTitle>Panel de Números (00-99)</CardTitle>
-            <CardDescription>Haz clic en un número para registrar el comprador.</CardDescription>
+            <CardTitle className="font-headline text-lg">Panel de Números (00-99)</CardTitle>
+            <CardDescription>Haz clic en un número para registrar al comprador y asignar un vendedor.</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
-            <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
-              {numbers.map(num => (
-                <button
-                  key={num.id}
-                  onClick={() => setEditingNumber(num)}
-                  className={cn(
-                    "h-10 flex items-center justify-center rounded border font-black text-xs transition-all",
-                    num.status === 'available' ? "bg-white hover:border-primary" : "bg-primary text-primary-foreground border-primary"
-                  )}
-                >
-                  {num.number}
-                </button>
-              ))}
-            </div>
+            {isLoadingNumbers ? (
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                {Array.from({ length: 50 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+              </div>
+            ) : (
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                {numbers.map(num => (
+                  <button
+                    key={num.id}
+                    onClick={() => setEditingNumber(num)}
+                    className={cn(
+                      "h-10 flex items-center justify-center rounded border font-black text-xs transition-all",
+                      num.status === 'available' && "bg-white text-muted-foreground hover:border-primary hover:text-primary",
+                      num.status === 'reserved' && "bg-amber-100 text-amber-700 border-amber-300",
+                      num.status === 'paid' && "bg-primary text-primary-foreground border-primary"
+                    )}
+                  >
+                    {num.number}
+                  </button>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader><CardTitle className="text-base">Control de Búsqueda</CardTitle></CardHeader>
-            <CardContent>
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Buscar por nombre o número..." className="pl-8" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+          <Card className="bg-primary text-primary-foreground shadow-xl">
+            <CardHeader>
+              <CardTitle className="text-lg font-headline flex items-center gap-2">
+                <Trophy className="h-5 w-5" /> Resumen de Ventas
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs font-bold uppercase opacity-80">
+                  <span>Progreso de Venta</span>
+                  <span>{Math.round(stats.progress)}%</span>
+                </div>
+                <Progress value={stats.progress} className="h-2 bg-white/20" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-white/10 p-3 rounded-lg border border-white/10">
+                  <p className="text-[10px] uppercase font-bold opacity-70">Vendidos</p>
+                  <p className="text-2xl font-black">{stats.sold}</p>
+                </div>
+                <div className="bg-white/10 p-3 rounded-lg border border-white/10">
+                  <p className="text-[10px] uppercase font-bold opacity-70">Recaudado</p>
+                  <p className="text-2xl font-black">${formatNumber(stats.totalCollected)}</p>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-white/10 flex justify-between items-center text-sm">
+                <span className="opacity-80">Reservados:</span>
+                <span className="font-bold">{stats.reserved}</span>
               </div>
             </CardContent>
           </Card>
-          <Card className="bg-primary text-primary-foreground">
-            <CardHeader>
-              <CardTitle className="text-lg">Resumen de Ventas</CardTitle>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Buscar Número</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Números Vendidos:</span>
-                <span className="font-bold">0 / 100</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span>Total Recaudado:</span>
-                <span className="font-bold text-xl">$0</span>
+            <CardContent>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Número o comprador..." 
+                  className="pl-8 bg-muted/30" 
+                  value={searchTerm} 
+                  onChange={e => setSearchTerm(e.target.value)} 
+                />
               </div>
             </CardContent>
           </Card>
@@ -291,14 +410,27 @@ export default function RifasPage() {
       </div>
 
       <Dialog open={!!editingNumber} onOpenChange={open => !open && setEditingNumber(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Gestionar Número {editingNumber?.number}</DialogTitle></DialogHeader>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl flex items-center gap-3">
+              <div className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center text-xl font-black">
+                {editingNumber?.number}
+              </div>
+              Gestionar Número
+            </DialogTitle>
+            <DialogDescription>
+              Registra los datos de venta para el número seleccionado.
+            </DialogDescription>
+          </DialogHeader>
+          
           {editingNumber && (
-            <form onSubmit={handleUpdateNumber} className="space-y-4 py-4">
+            <form onSubmit={handleUpdateNumber} className="space-y-6 py-4">
               <div className="space-y-2">
                 <Label>Estado de la Boleta</Label>
                 <Select name="status" defaultValue={editingNumber.status}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="font-bold">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="available">Disponible</SelectItem>
                     <SelectItem value="reserved">Reservado (Apartado)</SelectItem>
@@ -306,15 +438,103 @@ export default function RifasPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="buyerName">Nombre del Comprador</Label>
-                <Input id="buyerName" name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Ej: Carlos Ruiz" />
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="buyerName" className="flex items-center gap-2">
+                    <User className="h-3.5 w-3.5" /> Nombre del Comprador
+                  </Label>
+                  <Input id="buyerName" name="buyerName" defaultValue={editingNumber.buyer_name || ''} placeholder="Ej: Carlos Ruiz" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="buyerPhone" className="flex items-center gap-2">
+                    <Phone className="h-3.5 w-3.5" /> Teléfono
+                  </Label>
+                  <Input id="buyerPhone" name="buyerPhone" defaultValue={editingNumber.buyer_phone || ''} placeholder="300..." />
+                </div>
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="buyerPhone">Teléfono de Contacto</Label>
-                <Input id="buyerPhone" name="buyerPhone" placeholder="300..." />
+                <Label>Vendedor (Jugador del Club)</Label>
+                <div className="flex gap-2">
+                  <Popover open={isSellerPopoverOpen} onOpenChange={setIsSellerPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        className="flex-1 justify-between text-left font-normal"
+                      >
+                        {editingNumber.seller_id
+                          ? players.find(p => p.id === editingNumber.seller_id) ? `${players.find(p => p.id === editingNumber.seller_id)?.first_name} ${players.find(p => p.id === editingNumber.seller_id)?.last_name}` : "Seleccionar vendedor..."
+                          : "Seleccionar vendedor..."}
+                        <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-0" align="start">
+                      <div className="flex items-center border-b px-3">
+                        <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+                        <Input
+                          placeholder="Buscar jugador..."
+                          value={sellerSearch}
+                          onChange={(e) => setSellerSearch(e.target.value)}
+                          className="flex h-10 w-full border-0 bg-transparent py-3 text-sm outline-none focus-visible:ring-0"
+                        />
+                      </div>
+                      <ScrollArea className="h-[200px]">
+                        <div className="p-1">
+                          <button
+                            type="button"
+                            className="w-full text-left px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent rounded-sm italic"
+                            onClick={() => {
+                              setEditingNumber({...editingNumber, seller_id: undefined});
+                              setIsSellerPopoverOpen(false);
+                            }}
+                          >
+                            Sin vendedor asignado
+                          </button>
+                          {filteredPlayers.length === 0 ? (
+                            <p className="p-4 text-center text-sm text-muted-foreground">No hay jugadores.</p>
+                          ) : (
+                            filteredPlayers.map((p) => (
+                              <div
+                                key={p.id}
+                                className={cn(
+                                  "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent",
+                                  editingNumber.seller_id === p.id && "bg-accent"
+                                )}
+                                onClick={() => {
+                                  setEditingNumber({...editingNumber, seller_id: p.id});
+                                  setIsSellerPopoverOpen(false);
+                                }}
+                              >
+                                <User className="mr-2 h-4 w-4 opacity-50" />
+                                {p.first_name} {p.last_name}
+                                {editingNumber.seller_id === p.id && <Check className="ml-auto h-4 w-4 text-primary" />}
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </ScrollArea>
+                    </PopoverContent>
+                  </Popover>
+                  {/* Hidden input to hold the value for the form submission */}
+                  <input type="hidden" name="sellerId" value={editingNumber.seller_id || ''} />
+                </div>
               </div>
-              <DialogFooter><Button type="submit">Guardar Cambios</Button></DialogFooter>
+
+              <div className="bg-blue-50 border border-blue-100 p-3 rounded-lg flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 text-blue-600 mt-0.5" />
+                <p className="text-[10px] text-blue-800 leading-tight">
+                  Al marcar como <strong>Pagado</strong>, el monto de ${formatNumber(activeRaffle?.price_per_number || 0)} se sumará automáticamente al recaudo total del club.
+                </p>
+              </div>
+
+              <DialogFooter className="pt-4 border-t">
+                <Button type="button" variant="outline" onClick={() => setEditingNumber(null)}>Cancelar</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Guardando..." : "Guardar Cambios"}
+                </Button>
+              </DialogFooter>
             </form>
           )}
         </DialogContent>
