@@ -50,6 +50,8 @@ export default function PagosPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [payments, setPayments] = useState<EventPayment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   
   const [isPartialDialogOpen, setIsPartialDialogOpen] = useState(false);
   const [activePaymentToUpdate, setActivePaymentToUpdate] = useState<EventPayment | null>(null);
@@ -92,6 +94,41 @@ export default function PagosPage() {
     })));
   };
 
+  const handleCreateEvent = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!clubId) return;
+    setIsSubmitting(true);
+
+    const formData = new FormData(e.currentTarget);
+    const eventData = {
+      name: formData.get('name') as string,
+      amount_required: Number(formData.get('amount')),
+      deadline: formData.get('deadline') as string,
+      idteam: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
+      idclub: clubId,
+      status: 'active',
+      description: formData.get('description') || ''
+    };
+
+    try {
+      const { data, error } = await supabase
+        .from('collection_events')
+        .insert(eventData)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setEvents(prev => [data as CollectionEvent, ...prev]);
+      setIsCreateDialogOpen(false);
+      toast({ title: "Evento Creado", description: `El recaudo "${eventData.name}" ha sido activado.` });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Error al crear", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleTotalPayment = (paymentId: string) => {
     if (!activeEvent) return;
     setPayments(prev => prev.map(p => p.id === paymentId ? { ...p, status: 'paid', amount_paid: activeEvent.amount_required } : p));
@@ -122,7 +159,7 @@ export default function PagosPage() {
     return (
       <div className="space-y-6">
         <div className="flex justify-end">
-          <Dialog>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="h-4 w-4" /> Nuevo Evento</Button>
             </DialogTrigger>
@@ -131,24 +168,24 @@ export default function PagosPage() {
                 <DialogTitle>Crear Evento de Cobro</DialogTitle>
                 <DialogDescription>Define el monto y la fecha límite para el recaudo.</DialogDescription>
               </DialogHeader>
-              <form className="space-y-4 py-4">
+              <form onSubmit={handleCreateEvent} className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label>Nombre del Recaudo *</Label>
-                  <Input placeholder="Ej: Inscripción Copa Trinches" required />
+                  <Label htmlFor="name">Nombre del Recaudo *</Label>
+                  <Input id="name" name="name" placeholder="Ej: Inscripción Copa Trinches" required />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Monto por Jugador *</Label>
-                    <Input type="number" placeholder="50000" required />
+                    <Label htmlFor="amount">Monto por Jugador *</Label>
+                    <Input id="amount" name="amount" type="number" placeholder="50000" required />
                   </div>
                   <div className="space-y-2">
-                    <Label>Fecha Límite *</Label>
-                    <Input type="date" required />
+                    <Label htmlFor="deadline">Fecha Límite *</Label>
+                    <Input id="deadline" name="deadline" type="date" required />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label>Equipo Responsable (Opcional)</Label>
-                  <Select>
+                  <Select name="teamId" defaultValue="all">
                     <SelectTrigger><SelectValue placeholder="Evento de todo el club" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">Todo el Club</SelectItem>
@@ -156,7 +193,11 @@ export default function PagosPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <DialogFooter><Button type="submit">Crear Evento</Button></DialogFooter>
+                <DialogFooter>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Guardando..." : "Crear Evento"}
+                  </Button>
+                </DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
@@ -186,9 +227,9 @@ export default function PagosPage() {
                 <CardContent>
                   <div className="flex justify-between items-end mb-2">
                     <p className="text-lg font-black text-primary">${formatNumber(event.amount_required)}</p>
-                    <p className="text-[10px] font-bold">META: 40%</p>
+                    <p className="text-[10px] font-bold">META: 0%</p>
                   </div>
-                  <Progress value={40} className="h-1.5" />
+                  <Progress value={0} className="h-1.5" />
                 </CardContent>
                 <CardFooter className="bg-muted/30 pt-4 border-t">
                   <Button className="w-full gap-2 font-headline" onClick={() => handleSelectEvent(event.id)}>
@@ -302,12 +343,12 @@ export default function PagosPage() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Monto del Abono ($) *</Label>
-              <Input type="number" value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)} placeholder="0" />
+              <Label htmlFor="partialAmount">Monto del Abono ($) *</Label>
+              <Input id="partialAmount" name="partialAmount" type="number" value={partialAmount} onChange={(e) => setPartialAmount(e.target.value)} placeholder="0" />
             </div>
             <div className="space-y-2">
-              <Label>Fecha del Pago</Label>
-              <Input type="date" value={partialDate} onChange={(e) => setPartialDate(e.target.value)} />
+              <Label htmlFor="partialDate">Fecha del Pago</Label>
+              <Input id="partialDate" name="partialDate" type="date" value={partialDate} onChange={(e) => setPartialDate(e.target.value)} />
             </div>
           </div>
           <DialogFooter>

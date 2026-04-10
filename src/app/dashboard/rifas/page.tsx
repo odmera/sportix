@@ -37,10 +37,16 @@ export default function RifasPage() {
   const [selectedRaffleId, setSelectedRaffleId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [raffles, setRaffles] = useState<Raffle[]>([]);
-  const [teams, setTeams] = useState<{id: string, name: string}[]>([]);
+  const [teams, setTeams] = useState<{id: string, name: string}[]>([
+    { id: 't1', name: 'Real Amigos A' },
+    { id: 't2', name: 'Real Amigos B' },
+    { id: 't3', name: 'Real Amigas' },
+  ]);
   const [numbers, setNumbers] = useState< RaffleNumber[]>([]);
   const [editingNumber, setEditingNumber] = useState<RaffleNumber | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -52,7 +58,7 @@ export default function RifasPage() {
           supabase.from('teams').select('id, name').eq('club_id', clubId)
         ]);
         if (rafflesRes.data) setRaffles(rafflesRes.data as Raffle[]);
-        if (teamsRes.data) setTeams(teamsRes.data);
+        if (teamsRes.data && teamsRes.data.length > 0) setTeams(teamsRes.data);
       } catch (error) {
         console.error("Error al cargar rifas:", error);
       } finally {
@@ -71,6 +77,42 @@ export default function RifasPage() {
     })));
   };
 
+  const handleCreateRaffle = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!clubId) return;
+    setIsSubmitting(true);
+
+    const formData = new FormData(e.currentTarget);
+    const raffleData = {
+      name: formData.get('name') as string,
+      draw_date: formData.get('drawDate') as string,
+      price_per_number: Number(formData.get('price')),
+      prize: formData.get('prize') as string,
+      idteam: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
+      idclub: clubId,
+      status: 'active',
+      total_numbers: 100
+    };
+
+    try {
+      const { data, error } = await supabase
+        .from('raffles')
+        .insert(raffleData)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setRaffles(prev => [data as Raffle, ...prev]);
+      setIsCreateDialogOpen(false);
+      toast({ title: "Rifa Creada", description: `"${raffleData.name}" ha sido registrada exitosamente.` });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Error al crear", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleUpdateNumber = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!editingNumber) return;
@@ -84,7 +126,7 @@ export default function RifasPage() {
     return (
       <div className="space-y-6">
         <div className="flex justify-end">
-          <Dialog>
+          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button className="gap-2"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
             </DialogTrigger>
@@ -93,28 +135,28 @@ export default function RifasPage() {
                 <DialogTitle>Crear Nueva Rifa</DialogTitle>
                 <DialogDescription>Define los premios y reglas del sorteo.</DialogDescription>
               </DialogHeader>
-              <form className="space-y-4 py-4">
+              <form onSubmit={handleCreateRaffle} className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label>Nombre de la Rifa *</Label>
-                  <Input placeholder="Ej: Rifa Pro-Uniformes" required />
+                  <Label htmlFor="name">Nombre de la Rifa *</Label>
+                  <Input id="name" name="name" placeholder="Ej: Rifa Pro-Uniformes" required />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Precio por Número *</Label>
-                    <Input type="number" placeholder="10000" required />
+                    <Label htmlFor="price">Precio por Número *</Label>
+                    <Input id="price" name="price" type="number" placeholder="10000" required />
                   </div>
                   <div className="space-y-2">
-                    <Label>Fecha del Sorteo *</Label>
-                    <Input type="date" required />
+                    <Label htmlFor="drawDate">Fecha del Sorteo *</Label>
+                    <Input id="drawDate" name="drawDate" type="date" required />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>Premio Principal *</Label>
-                  <Input placeholder="Ej: Bicicleta de montaña" required />
+                  <Label htmlFor="prize">Premio Principal *</Label>
+                  <Input id="prize" name="prize" placeholder="Ej: Bicicleta de montaña" required />
                 </div>
                 <div className="space-y-2">
                   <Label>Equipo Responsable (Opcional)</Label>
-                  <Select name="teamId">
+                  <Select name="teamId" defaultValue="all">
                     <SelectTrigger>
                       <SelectValue placeholder="Rifa de todo el club" />
                     </SelectTrigger>
@@ -127,7 +169,9 @@ export default function RifasPage() {
                   </Select>
                 </div>
                 <DialogFooter>
-                  <Button type="submit">Crear Rifa</Button>
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Guardando..." : "Crear Rifa"}
+                  </Button>
                 </DialogFooter>
               </form>
             </DialogContent>
@@ -163,9 +207,9 @@ export default function RifasPage() {
                 <CardContent>
                   <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground mb-2">
                     <span>Progreso de Venta</span>
-                    <span>15%</span>
+                    <span>0%</span>
                   </div>
-                  <Progress value={15} className="h-1.5" />
+                  <Progress value={0} className="h-1.5" />
                 </CardContent>
                 <CardFooter className="bg-muted/30 pt-4 border-t">
                   <Button className="w-full gap-2 font-headline" onClick={() => handleSelectRaffle(raffle.id)}>
@@ -194,7 +238,7 @@ export default function RifasPage() {
         </Button>
         <div className="flex flex-col">
           <h2 className="text-xl font-bold font-headline">{activeRaffle?.name}</h2>
-          <p className="text-muted-foreground text-xs">Premio: {activeRaffle?.prize} • Sorteo: {format(new Date(activeRaffle?.draw_date || ''), "PPP", { locale: es })}</p>
+          <p className="text-muted-foreground text-xs">Premio: {activeRaffle?.prize} • Sorteo: {activeRaffle?.draw_date ? format(new Date(activeRaffle.draw_date), "PPP", { locale: es }) : '...'}</p>
         </div>
       </div>
 
@@ -239,11 +283,11 @@ export default function RifasPage() {
             <CardContent className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Números Vendidos:</span>
-                <span className="font-bold">15 / 100</span>
+                <span className="font-bold">0 / 100</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Total Recaudado:</span>
-                <span className="font-bold text-xl">${formatNumber(15 * (activeRaffle?.price_per_number || 0))}</span>
+                <span className="font-bold text-xl">$0</span>
               </div>
             </CardContent>
           </Card>
@@ -267,12 +311,12 @@ export default function RifasPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Nombre del Comprador</Label>
-                <Input name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Ej: Carlos Ruiz" />
+                <Label htmlFor="buyerName">Nombre del Comprador</Label>
+                <Input id="buyerName" name="buyerName" defaultValue={editingNumber.buyer_name} placeholder="Ej: Carlos Ruiz" />
               </div>
               <div className="space-y-2">
-                <Label>Teléfono de Contacto</Label>
-                <Input name="buyerPhone" placeholder="300..." />
+                <Label htmlFor="buyerPhone">Teléfono de Contacto</Label>
+                <Input id="buyerPhone" name="buyerPhone" placeholder="300..." />
               </div>
               <DialogFooter><Button type="submit">Guardar Cambios</Button></DialogFooter>
             </form>
