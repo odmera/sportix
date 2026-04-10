@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { 
   Plus, 
   Search, 
@@ -15,6 +16,9 @@ import {
   Target,
   Zap,
   Shield,
+  Camera,
+  Download,
+  ExternalLink
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -35,6 +39,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ComingSoonOverlay } from '@/components/coming-soon-overlay'
+import { uploadFile } from '@/lib/supabase/storage'
 import type { Player, PlayerPosition } from '@/lib/types'
 
 const positions: PlayerPosition[] = [
@@ -55,6 +60,7 @@ export default function JugadoresPage() {
   const { toast } = useToast();
   const supabase = createClient();
   const { clubId } = useUserSession();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [players, setPlayers] = useState<Player[]>([])
   const [teams, setTeams] = useState<{id: string, name: string}[]>([])
@@ -66,6 +72,8 @@ export default function JugadoresPage() {
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
   const [activeTab, setActiveTab] = useState('enabled')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     if (!clubId) return;
@@ -101,6 +109,14 @@ export default function JugadoresPage() {
     });
   }, [players, searchTerm, selectedTeam, activeTab]);
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
   const handleCreatePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!clubId) return;
@@ -112,45 +128,57 @@ export default function JugadoresPage() {
       return val && val !== 'none' && val.trim() !== '' ? val : null;
     };
 
-    const newPlayerData = {
-      first_name: formData.get('firstName') as string,
-      last_name: formData.get('lastName') as string,
-      nickname: getOptionalValue('nickname'),
-      doc_type: formData.get('docType') as any,
-      doc_num: formData.get('docNum') as string,
-      birth_date: getOptionalValue('birthDate'),
-      height: formData.get('height') ? Number(formData.get('height')) : null,
-      weight: formData.get('weight') ? Number(formData.get('weight')) : null,
-      email: getOptionalValue('email'),
-      phone: getOptionalValue('phone'),
-      health_provider: getOptionalValue('health_provider'),
-      blood_type: getOptionalValue('blood_type'),
-      position: formData.get('position') as any,
-      position_secondary: getOptionalValue('position_secondary'),
-      team_id: formData.get('teamId') as string,
-      status: (formData.get('status') as any) || 'Activo',
-      enabled: true,
-      club_id: clubId,
-    };
+    try {
+      let photo_url = null;
+      if (selectedFile) {
+        const fileName = `${clubId}/${Date.now()}-${selectedFile.name}`;
+        photo_url = await uploadFile('players', fileName, selectedFile);
+      }
 
-    const { data, error } = await supabase
-      .from('players')
-      .insert(newPlayerData)
-      .select()
-      .single();
+      const newPlayerData = {
+        first_name: formData.get('firstName') as string,
+        last_name: formData.get('lastName') as string,
+        nickname: getOptionalValue('nickname'),
+        doc_type: formData.get('docType') as any,
+        doc_num: formData.get('docNum') as string,
+        birth_date: getOptionalValue('birthDate'),
+        height: formData.get('height') ? Number(formData.get('height')) : null,
+        weight: formData.get('weight') ? Number(formData.get('weight')) : null,
+        email: getOptionalValue('email'),
+        phone: getOptionalValue('phone'),
+        health_provider: getOptionalValue('health_provider'),
+        blood_type: getOptionalValue('blood_type'),
+        position: formData.get('position') as any,
+        position_secondary: getOptionalValue('position_secondary') === 'none' ? null : getOptionalValue('position_secondary'),
+        team_id: formData.get('teamId') as string,
+        status: (formData.get('status') as any) || 'Activo',
+        enabled: true,
+        club_id: clubId,
+        photo_url: photo_url
+      };
 
-    if (error) {
+      const { data, error } = await supabase
+        .from('players')
+        .insert(newPlayerData)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setPlayers(prev => [data as Player, ...prev]);
+      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido.` });
+      setIsCreateDialogOpen(false);
+      setSelectedFile(null);
+      setPreviewUrl(null);
+    } catch (error: any) {
       toast({ 
         variant: 'destructive', 
         title: "Error al registrar", 
         description: error.message 
       });
-    } else {
-      setPlayers(prev => [data as Player, ...prev]);
-      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido.` });
-      setIsCreateDialogOpen(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   };
 
   const togglePlayerStatus = async (player: Player) => {
@@ -168,6 +196,21 @@ export default function JugadoresPage() {
     }
   };
 
+  const handleDownloadPhoto = async (url: string, name: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `foto-${name.toLowerCase().replace(' ', '-')}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo descargar la imagen." });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -176,7 +219,13 @@ export default function JugadoresPage() {
           <p className="text-muted-foreground">Administra la información oficial de los jugadores del club.</p>
         </div>
         
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+        <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
+          setIsCreateDialogOpen(open);
+          if (!open) {
+            setSelectedFile(null);
+            setPreviewUrl(null);
+          }
+        }}>
           <DialogTrigger asChild>
             <Button className="font-headline bg-primary text-primary-foreground">
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
@@ -196,33 +245,65 @@ export default function JugadoresPage() {
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
                   <Users className="h-4 w-4" /> 1. Información de Identidad
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label>Nombres *</Label>
-                    <Input name="firstName" required placeholder="Ej: Juan" />
+                
+                <div className="flex flex-col md:flex-row gap-6 items-start">
+                  <div className="space-y-2 flex flex-col items-center">
+                    <Label>Foto del Jugador</Label>
+                    <div 
+                      className="h-32 w-32 rounded-lg border-2 border-dashed border-muted-foreground/25 flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden bg-muted/50"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {previewUrl ? (
+                        <img src={previewUrl} alt="Preview" className="h-full w-full object-cover" />
+                      ) : (
+                        <>
+                          <Camera className="h-8 w-8 text-muted-foreground mb-1" />
+                          <span className="text-[10px] text-muted-foreground text-center px-2">Click para subir</span>
+                        </>
+                      )}
+                    </div>
+                    <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      className="hidden" 
+                      accept="image/*" 
+                      onChange={handleFileChange}
+                    />
+                    {selectedFile && (
+                      <Button type="button" variant="link" size="sm" className="text-xs h-auto p-0" onClick={() => { setSelectedFile(null); setPreviewUrl(null); }}>
+                        Quitar foto
+                      </Button>
+                    )}
                   </div>
-                  <div className="space-y-2">
-                    <Label>Apellidos *</Label>
-                    <Input name="lastName" required placeholder="Ej: Rodríguez" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Apodo / Seudónimo</Label>
-                    <Input name="nickname" placeholder="Ej: El Toro" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Tipo Documento *</Label>
-                    <Select name="docType" required>
-                      <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
-                      <SelectContent>
-                        {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Número Documento *</Label>
-                    <Input name="docNum" required placeholder="12345678" />
+
+                  <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                    <div className="space-y-2">
+                      <Label>Nombres *</Label>
+                      <Input name="firstName" required placeholder="Ej: Juan" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Apellidos *</Label>
+                      <Input name="lastName" required placeholder="Ej: Rodríguez" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Apodo / Seudónimo</Label>
+                      <Input name="nickname" placeholder="Ej: El Toro" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-2">
+                        <Label>Tipo Doc *</Label>
+                        <Select name="docType" required>
+                          <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
+                          <SelectContent>
+                            {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Número *</Label>
+                        <Input name="docNum" required placeholder="12345678" />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -390,7 +471,7 @@ export default function JugadoresPage() {
                           <TableCell>
                             <div className="flex items-center gap-3">
                               <Avatar className="h-10 w-10 border shadow-sm">
-                                <AvatarImage src={player.photo_url} alt={player.first_name} />
+                                <AvatarImage src={player.photo_url} alt={player.first_name} className="object-cover" />
                                 <AvatarFallback className="bg-primary/10 text-primary font-bold">
                                   {player.first_name[0]}{player.last_name[0]}
                                 </AvatarFallback>
@@ -483,6 +564,28 @@ export default function JugadoresPage() {
                     </AvatarFallback>
                   </Avatar>
                 </div>
+                {viewingPlayer.photo_url && (
+                  <div className="absolute bottom-4 right-8 flex gap-2">
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                      onClick={() => handleDownloadPhoto(viewingPlayer.photo_url!, viewingPlayer.first_name)}
+                    >
+                      <Download className="h-3.5 w-3.5" /> Descargar Foto
+                    </Button>
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                      asChild
+                    >
+                      <a href={viewingPlayer.photo_url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-3.5 w-3.5" /> Ver Grande
+                      </a>
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="pt-16 px-8 pb-8">
