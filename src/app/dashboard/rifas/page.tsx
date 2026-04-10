@@ -390,7 +390,7 @@ export default function RifasPage() {
                     }}
                     className={cn(
                       "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group",
-                      num.status === 'available' && "bg-white text-muted-foreground hover:border-primary hover:text-primary",
+                      num.status === 'available' && "bg-white border-slate-200 text-slate-600 shadow-sm hover:border-primary hover:text-primary",
                       (num.status === 'reserved' || num.status === 'paid') && "bg-slate-50/50 text-slate-900/10 border-slate-100 shadow-none"
                     )}
                   >
