@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -18,7 +17,10 @@ import {
   Shield,
   Camera,
   Download,
-  ExternalLink
+  ExternalLink,
+  Edit2,
+  Trash2,
+  RefreshCw
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -61,15 +63,22 @@ export default function JugadoresPage() {
   const supabase = createClient();
   const { clubId } = useUserSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const quickFileRef = useRef<HTMLInputElement>(null);
   
   const [players, setPlayers] = useState<Player[]>([])
   const [teams, setTeams] = useState<{id: string, name: string}[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTeam, setSelectedTeam] = useState('all')
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+  
+  // States for Dialogs
+  const [isFormDialogOpen, setIsFormDialogOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
+  
+  // State for Editing
+  const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [viewingPlayer, setViewingPlayer] = useState<Player | null>(null)
+  
   const [activeTab, setActiveTab] = useState('enabled')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -117,7 +126,7 @@ export default function JugadoresPage() {
     }
   };
 
-  const handleCreatePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSavePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!clubId) return;
     setIsSubmitting(true);
@@ -129,13 +138,14 @@ export default function JugadoresPage() {
     };
 
     try {
-      let photo_url = null;
+      let photo_url = editingPlayer?.photo_url || null;
+      
       if (selectedFile) {
         const fileName = `${clubId}/${Date.now()}-${selectedFile.name}`;
         photo_url = await uploadFile('players', fileName, selectedFile);
       }
 
-      const newPlayerData = {
+      const playerData = {
         first_name: formData.get('firstName') as string,
         last_name: formData.get('lastName') as string,
         nickname: getOptionalValue('nickname'),
@@ -152,33 +162,53 @@ export default function JugadoresPage() {
         position_secondary: getOptionalValue('position_secondary') === 'none' ? null : getOptionalValue('position_secondary'),
         team_id: formData.get('teamId') as string,
         status: (formData.get('status') as any) || 'Activo',
-        enabled: true,
         club_id: clubId,
-        photo_url: photo_url
+        photo_url: photo_url,
+        enabled: editingPlayer ? editingPlayer.enabled : true
       };
 
-      const { data, error } = await supabase
-        .from('players')
-        .insert(newPlayerData)
-        .select()
-        .single();
+      if (editingPlayer) {
+        // UPDATE
+        const { data, error } = await supabase
+          .from('players')
+          .update(playerData)
+          .eq('id', editingPlayer.id)
+          .select()
+          .single();
 
-      if (error) throw error;
+        if (error) throw error;
+        setPlayers(prev => prev.map(p => p.id === editingPlayer.id ? data as Player : p));
+        toast({ title: "Jugador Actualizado", description: `${playerData.first_name} ha sido guardado.` });
+      } else {
+        // CREATE
+        const { data, error } = await supabase
+          .from('players')
+          .insert(playerData)
+          .select()
+          .single();
 
-      setPlayers(prev => [data as Player, ...prev]);
-      toast({ title: "Jugador Registrado", description: `${newPlayerData.first_name} ha sido añadido.` });
-      setIsCreateDialogOpen(false);
-      setSelectedFile(null);
-      setPreviewUrl(null);
+        if (error) throw error;
+        setPlayers(prev => [data as Player, ...prev]);
+        toast({ title: "Jugador Registrado", description: `${playerData.first_name} ha sido añadido.` });
+      }
+
+      setIsFormDialogOpen(false);
+      resetFormState();
     } catch (error: any) {
       toast({ 
         variant: 'destructive', 
-        title: "Error al registrar", 
+        title: "Error al guardar", 
         description: error.message 
       });
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const resetFormState = () => {
+    setEditingPlayer(null);
+    setSelectedFile(null);
+    setPreviewUrl(null);
   };
 
   const togglePlayerStatus = async (player: Player) => {
@@ -211,6 +241,40 @@ export default function JugadoresPage() {
     }
   };
 
+  const handleQuickPhotoUpdate = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !viewingPlayer || !clubId) return;
+
+    setIsSubmitting(true);
+    try {
+      const fileName = `${clubId}/quick-${Date.now()}-${file.name}`;
+      const newUrl = await uploadFile('players', fileName, file);
+
+      const { data, error } = await supabase
+        .from('players')
+        .update({ photo_url: newUrl })
+        .eq('id', viewingPlayer.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setViewingPlayer(data as Player);
+      setPlayers(prev => prev.map(p => p.id === viewingPlayer.id ? data as Player : p));
+      toast({ title: "Foto Actualizada" });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Error", description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openEditForm = (player: Player) => {
+    setEditingPlayer(player);
+    setPreviewUrl(player.photo_url || null);
+    setIsFormDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -219,12 +283,9 @@ export default function JugadoresPage() {
           <p className="text-muted-foreground">Administra la información oficial de los jugadores del club.</p>
         </div>
         
-        <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
-          setIsCreateDialogOpen(open);
-          if (!open) {
-            setSelectedFile(null);
-            setPreviewUrl(null);
-          }
+        <Dialog open={isFormDialogOpen} onOpenChange={(open) => {
+          setIsFormDialogOpen(open);
+          if (!open) resetFormState();
         }}>
           <DialogTrigger asChild>
             <Button className="font-headline bg-primary text-primary-foreground">
@@ -233,14 +294,16 @@ export default function JugadoresPage() {
           </DialogTrigger>
           <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-2xl font-headline">Registro de Jugador</DialogTitle>
+              <DialogTitle className="text-2xl font-headline">
+                {editingPlayer ? `Editar: ${editingPlayer.first_name}` : 'Registro de Jugador'}
+              </DialogTitle>
               <DialogDescription>
                 Ingresa los datos oficiales según el sistema del club. 
                 <span className="block mt-1 text-xs text-primary font-bold">Los campos marcados con (*) son obligatorios.</span>
               </DialogDescription>
             </DialogHeader>
             
-            <form onSubmit={handleCreatePlayer} className="space-y-8 py-4">
+            <form onSubmit={handleSavePlayer} className="space-y-8 py-4">
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
                   <Users className="h-4 w-4" /> 1. Información de Identidad
@@ -269,7 +332,7 @@ export default function JugadoresPage() {
                       accept="image/*" 
                       onChange={handleFileChange}
                     />
-                    {selectedFile && (
+                    {previewUrl && (
                       <Button type="button" variant="link" size="sm" className="text-xs h-auto p-0" onClick={() => { setSelectedFile(null); setPreviewUrl(null); }}>
                         Quitar foto
                       </Button>
@@ -279,20 +342,20 @@ export default function JugadoresPage() {
                   <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
                     <div className="space-y-2">
                       <Label>Nombres *</Label>
-                      <Input name="firstName" required placeholder="Ej: Juan" />
+                      <Input name="firstName" defaultValue={editingPlayer?.first_name} required placeholder="Ej: Juan" />
                     </div>
                     <div className="space-y-2">
                       <Label>Apellidos *</Label>
-                      <Input name="lastName" required placeholder="Ej: Rodríguez" />
+                      <Input name="lastName" defaultValue={editingPlayer?.last_name} required placeholder="Ej: Rodríguez" />
                     </div>
                     <div className="space-y-2">
                       <Label>Apodo / Seudónimo</Label>
-                      <Input name="nickname" placeholder="Ej: El Toro" />
+                      <Input name="nickname" defaultValue={editingPlayer?.nickname || ''} placeholder="Ej: El Toro" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-2">
                         <Label>Tipo Doc *</Label>
-                        <Select name="docType" required>
+                        <Select name="docType" defaultValue={editingPlayer?.doc_type} required>
                           <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
                           <SelectContent>
                             {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
@@ -301,7 +364,7 @@ export default function JugadoresPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>Número *</Label>
-                        <Input name="docNum" required placeholder="12345678" />
+                        <Input name="docNum" defaultValue={editingPlayer?.doc_num} required placeholder="12345678" />
                       </div>
                     </div>
                   </div>
@@ -315,7 +378,7 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-2">
                     <Label>Equipo / Categoría *</Label>
-                    <Select name="teamId" required>
+                    <Select name="teamId" defaultValue={editingPlayer?.team_id} required>
                       <SelectTrigger><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
                       <SelectContent>
                         {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
@@ -324,7 +387,7 @@ export default function JugadoresPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Posición Natural *</Label>
-                    <Select name="position" required>
+                    <Select name="position" defaultValue={editingPlayer?.position} required>
                       <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
                       <SelectContent>
                         {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
@@ -333,7 +396,7 @@ export default function JugadoresPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Posición Secundaria</Label>
-                    <Select name="position_secondary">
+                    <Select name="position_secondary" defaultValue={editingPlayer?.position_secondary || 'none'}>
                       <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="none">Sin posición secundaria</SelectItem>
@@ -351,19 +414,19 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-2">
                     <Label>Estatura (cm)</Label>
-                    <Input type="number" name="height" placeholder="175" />
+                    <Input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" />
                   </div>
                   <div className="space-y-2">
                     <Label>Peso (kg)</Label>
-                    <Input type="number" name="weight" placeholder="70" />
+                    <Input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" />
                   </div>
                   <div className="space-y-2">
                     <Label>Fecha de Nacimiento</Label>
-                    <Input type="date" name="birthDate" />
+                    <Input type="date" name="birthDate" defaultValue={editingPlayer?.birth_date || ''} />
                   </div>
                   <div className="space-y-2">
                     <Label>Condición Actual *</Label>
-                    <Select name="status" defaultValue="Activo" required>
+                    <Select name="status" defaultValue={editingPlayer?.status || "Activo"} required>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {playerStatuses.map(status => <SelectItem key={status} value={status}>{status}</SelectItem>)}
@@ -380,19 +443,19 @@ export default function JugadoresPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Correo Electrónico</Label>
-                    <Input name="email" type="email" placeholder="ejemplo@correo.com" />
+                    <Input name="email" type="email" defaultValue={editingPlayer?.email || ''} placeholder="ejemplo@correo.com" />
                   </div>
                   <div className="space-y-2">
                     <Label>Teléfono de Contacto</Label>
-                    <Input name="phone" placeholder="300 123 4567" />
+                    <Input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" />
                   </div>
                   <div className="space-y-2">
                     <Label>EPS / Aseguradora</Label>
-                    <Input name="health_provider" placeholder="Ej: Sura, Sanitas" />
+                    <Input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura, Sanitas" />
                   </div>
                   <div className="space-y-2">
                     <Label>Tipo de Sangre (RH)</Label>
-                    <Select name="blood_type">
+                    <Select name="blood_type" defaultValue={editingPlayer?.blood_type || undefined}>
                       <SelectTrigger><SelectValue placeholder="Seleccionar RH" /></SelectTrigger>
                       <SelectContent>
                         {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(rh => (
@@ -405,9 +468,9 @@ export default function JugadoresPage() {
               </div>
 
               <DialogFooter className="pt-6 border-t">
-                <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
+                <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Guardando...' : 'Registrar Jugador'}
+                  {isSubmitting ? 'Guardando...' : (editingPlayer ? 'Guardar Cambios' : 'Registrar Jugador')}
                 </Button>
               </DialogFooter>
             </form>
@@ -448,7 +511,7 @@ export default function JugadoresPage() {
               <TabsTrigger value="disabled">Jugadores Inactivos</TabsTrigger>
             </TabsList>
             <TabsContent value="enabled" className="mt-0">
-              <div className="rounded-md border bg-white">
+              <div className="rounded-md border bg-white overflow-hidden">
                 <Table>
                   <TableHeader className="bg-muted/50">
                     <TableRow>
@@ -467,7 +530,7 @@ export default function JugadoresPage() {
                       <TableRow><TableCell colSpan={6} className="text-center py-10 text-muted-foreground">No hay jugadores que coincidan.</TableCell></TableRow>
                     ) : (
                       filteredPlayers.map(player => (
-                        <TableRow key={player.id}>
+                        <TableRow key={player.id} className="hover:bg-muted/30">
                           <TableCell>
                             <div className="flex items-center gap-3">
                               <Avatar className="h-10 w-10 border shadow-sm">
@@ -503,9 +566,14 @@ export default function JugadoresPage() {
                             <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="sm" onClick={() => { setViewingPlayer(player); setIsProfileOpen(true); }}>
-                              Ver Ficha <ChevronRight className="h-3 w-3" />
-                            </Button>
+                            <div className="flex justify-end gap-1">
+                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditForm(player)}>
+                                <Edit2 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => { setViewingPlayer(player); setIsProfileOpen(true); }}>
+                                Ver Ficha <ChevronRight className="h-3 w-3" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))
@@ -556,16 +624,40 @@ export default function JugadoresPage() {
           {viewingPlayer && (
             <div className="flex flex-col">
               <div className="h-32 bg-primary relative">
-                <div className="absolute -bottom-12 left-8 border-4 border-white rounded-full overflow-hidden shadow-xl bg-white">
-                  <Avatar className="h-24 w-24">
-                    <AvatarImage src={viewingPlayer.photo_url} className="object-cover" />
-                    <AvatarFallback className="bg-muted text-primary text-2xl font-bold">
-                      {viewingPlayer.first_name[0]}{viewingPlayer.last_name[0]}
-                    </AvatarFallback>
-                  </Avatar>
+                <div className="absolute -bottom-12 left-8 group relative">
+                  <div className="border-4 border-white rounded-full overflow-hidden shadow-xl bg-white h-24 w-24">
+                    <Avatar className="h-full w-full">
+                      <AvatarImage src={viewingPlayer.photo_url} className="object-cover" />
+                      <AvatarFallback className="bg-muted text-primary text-2xl font-bold">
+                        {viewingPlayer.first_name[0]}{viewingPlayer.last_name[0]}
+                      </AvatarFallback>
+                    </Avatar>
+                  </div>
+                  <button 
+                    className="absolute inset-0 bg-black/40 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    onClick={() => quickFileRef.current?.click()}
+                  >
+                    <RefreshCw className="text-white h-6 w-6" />
+                  </button>
+                  <input 
+                    type="file" 
+                    ref={quickFileRef} 
+                    className="hidden" 
+                    accept="image/*" 
+                    onChange={handleQuickPhotoUpdate} 
+                  />
                 </div>
-                {viewingPlayer.photo_url && (
-                  <div className="absolute bottom-4 right-8 flex gap-2">
+                
+                <div className="absolute bottom-4 right-8 flex gap-2">
+                  <Button 
+                    variant="secondary" 
+                    size="sm" 
+                    className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                    onClick={() => openEditForm(viewingPlayer)}
+                  >
+                    <Edit2 className="h-3.5 w-3.5" /> Editar Datos
+                  </Button>
+                  {viewingPlayer.photo_url && (
                     <Button 
                       variant="secondary" 
                       size="sm" 
@@ -574,25 +666,25 @@ export default function JugadoresPage() {
                     >
                       <Download className="h-3.5 w-3.5" /> Descargar Foto
                     </Button>
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
-                      asChild
-                    >
-                      <a href={viewingPlayer.photo_url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-3.5 w-3.5" /> Ver Grande
-                      </a>
-                    </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               <div className="pt-16 px-8 pb-8">
                 <div className="mb-6">
-                  <h2 className="text-3xl font-bold font-headline">
-                    {viewingPlayer.first_name} {viewingPlayer.last_name}
-                  </h2>
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-3xl font-bold font-headline">
+                      {viewingPlayer.first_name} {viewingPlayer.last_name}
+                    </h2>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="h-7 text-[10px] uppercase font-bold"
+                      onClick={() => quickFileRef.current?.click()}
+                    >
+                      Cambiar Foto
+                    </Button>
+                  </div>
                   {viewingPlayer.nickname && (
                     <p className="text-primary font-bold italic text-lg -mt-1">"{viewingPlayer.nickname}"</p>
                   )}
