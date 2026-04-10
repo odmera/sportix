@@ -368,7 +368,7 @@ export default function RifasPage() {
               <div className="flex gap-3 text-[10px] font-bold uppercase tracking-tight">
                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded border bg-white" /> Libre</div>
                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-slate-100/50 border border-slate-200/50" /> Ocupado</div>
-                <div className="flex items-center gap-1.5"><DollarSign className="h-3 w-3 text-slate-400" /> Pagado</div>
+                <div className="flex items-center gap-1.5"><DollarSign className="h-3 w-3 text-green-600" /> Pagado</div>
               </div>
             </div>
           </CardHeader>
@@ -389,13 +389,13 @@ export default function RifasPage() {
                       });
                     }}
                     className={cn(
-                      "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group",
-                      num.status === 'available' && "bg-white border-slate-200 text-slate-600 shadow-sm hover:border-primary hover:text-primary",
+                      "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group shadow-sm",
+                      num.status === 'available' && "bg-white border-slate-200 text-slate-600 hover:border-primary hover:text-primary",
                       (num.status === 'reserved' || num.status === 'paid') && "bg-slate-50/50 text-slate-900/10 border-slate-100 shadow-none"
                     )}
                   >
                     {num.status === 'paid' && (
-                      <DollarSign className="h-2.5 w-2.5 absolute top-0.5 right-0.5 text-slate-400 animate-in zoom-in duration-300" />
+                      <DollarSign className="h-2.5 w-2.5 absolute top-0.5 right-0.5 text-green-600 animate-in zoom-in duration-300" />
                     )}
                     {num.number}
                   </button>
@@ -459,11 +459,11 @@ export default function RifasPage() {
       <Dialog open={!!editingNumber} onOpenChange={open => !open && setEditingNumber(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-headline text-2xl flex items-center gap-3">
-              <div className="h-12 w-12 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xl font-black shadow-sm border border-slate-200">
+            <DialogTitle className="font-headline text-2xl flex items-center gap-4">
+              <div className="h-20 w-20 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-4xl font-black shadow-sm border border-slate-200">
                 {editingNumber?.number}
               </div>
-              Gestionar Número
+              <span>Gestionar Número</span>
             </DialogTitle>
             <DialogDescription>
               Asigna un vendedor y registra los datos del comprador.
@@ -575,7 +575,7 @@ export default function RifasPage() {
                     </SelectItem>
                     <SelectItem value="paid">
                       <div className="flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-slate-600" /> Pagado (Vendido)
+                        <div className="h-2 w-2 rounded-full bg-green-600" /> Pagado (Vendido)
                       </div>
                     </SelectItem>
                   </SelectContent>
