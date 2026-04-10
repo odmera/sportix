@@ -367,7 +367,7 @@ export default function RifasPage() {
               </div>
               <div className="flex gap-3 text-[10px] font-bold uppercase tracking-tight">
                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded border bg-white" /> Libre</div>
-                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-indigo-700" /> Apartado</div>
+                <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded bg-indigo-700/10 border border-indigo-700/20" /> Ocupado</div>
                 <div className="flex items-center gap-1.5"><DollarSign className="h-3 w-3 text-indigo-700" /> Pagado</div>
               </div>
             </div>
@@ -391,7 +391,7 @@ export default function RifasPage() {
                     className={cn(
                       "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group",
                       num.status === 'available' && "bg-white text-muted-foreground hover:border-indigo-700 hover:text-indigo-700",
-                      (num.status === 'reserved' || num.status === 'paid') && "bg-indigo-700 text-white border-indigo-700 shadow-sm"
+                      (num.status === 'reserved' || num.status === 'paid') && "bg-indigo-700/10 text-indigo-700 border-indigo-700/20 shadow-sm"
                     )}
                   >
                     {num.status === 'paid' && (
@@ -460,7 +460,7 @@ export default function RifasPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="font-headline text-2xl flex items-center gap-3">
-              <div className="h-12 w-12 rounded-full bg-indigo-700 text-white flex items-center justify-center text-xl font-black shadow-lg">
+              <div className="h-12 w-12 rounded-full bg-indigo-700/10 text-indigo-700 flex items-center justify-center text-xl font-black shadow-sm border border-indigo-700/20">
                 {editingNumber?.number}
               </div>
               Gestionar Número
