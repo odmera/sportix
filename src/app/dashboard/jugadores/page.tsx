@@ -62,6 +62,19 @@ const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
+// Función para calcular la edad
+const calculateAge = (birthDate: string | null | undefined) => {
+  if (!birthDate) return 'N/A';
+  const birth = new Date(birthDate);
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age;
+};
+
 export default function JugadoresPage() {
   const { toast } = useToast();
   const supabase = createClient();
@@ -527,7 +540,7 @@ export default function JugadoresPage() {
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead>Jugador</TableHead>
-                      <TableHead>Dorsal</TableHead>
+                      <TableHead>Edad</TableHead>
                       <TableHead>Equipo</TableHead>
                       <TableHead>Posición</TableHead>
                       <TableHead>Estado</TableHead>
@@ -560,7 +573,7 @@ export default function JugadoresPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="font-black text-primary">#{player.shirt_number || '--'}</TableCell>
+                          <TableCell className="font-black text-primary">{calculateAge(player.birth_date)}</TableCell>
                           <TableCell>
                             <Badge variant="secondary" className="font-normal text-[10px]">
                               {teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}
@@ -725,6 +738,10 @@ export default function JugadoresPage() {
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">F. Nacimiento</span>
                             <span className="font-medium">{viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), 'dd/MM/yyyy') : 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Edad</span>
+                            <span className="font-bold text-primary">{calculateAge(viewingPlayer.birth_date)} años</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Correo</span>
