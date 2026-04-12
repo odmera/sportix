@@ -27,7 +27,8 @@ import {
   Lock,
   Calculator,
   XCircle,
-  MoreVertical
+  MoreVertical,
+  CircleDollarSign
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -284,6 +285,7 @@ export default function RifasPage() {
     const id = raffleToDelete;
     if (!id) return;
     
+    // Safety check: Don't allow deletion if numbers are managed
     if (selectedRaffleId === id) {
       const hasManagedNumbers = numbers.some(n => n.status !== 'available');
       if (hasManagedNumbers) {
@@ -411,19 +413,19 @@ export default function RifasPage() {
             </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle className="font-headline text-xl">Crear Nueva Rifa</DialogTitle>
-                <DialogDescription>Define los premios y reglas del sorteo para recaudar fondos.</DialogDescription>
+                <DialogTitle className="font-headline text-xl">Configurar Sorteo</DialogTitle>
+                <DialogDescription>Completa los detalles para lanzar una nueva rifa de recaudación.</DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateRaffle} className="space-y-6 py-4">
                 <div className="space-y-4">
-                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-2">Información Básica</h4>
+                  <h4 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary border-b pb-2">Información Básica</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="name">Nombre de la Rifa *</Label>
-                      <Input id="name" name="name" placeholder="Ej: Rifa Pro-Uniformes" required />
+                      <Label htmlFor="name">Nombre del Evento *</Label>
+                      <Input id="name" name="name" placeholder="Ej: Rifa Pro-Uniformes 2024" required />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="price">Precio por Número ($) *</Label>
+                      <Label htmlFor="price">Valor de la Boleta ($) *</Label>
                       <Input id="price" name="price" type="number" placeholder="10000" required />
                     </div>
                     <div className="space-y-2">
@@ -434,49 +436,51 @@ export default function RifasPage() {
                 </div>
                 
                 <div className="space-y-4">
-                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-2"><Trophy className="h-4 w-4" /> Premios de la Rifa</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2 md:col-span-3">
-                      <Label htmlFor="prize">1er Premio (Principal) *</Label>
+                  <h4 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary border-b pb-2"><Trophy className="h-4 w-4" /> Plan de Premios</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor="prize">Premio Mayor (1er Lugar) *</Label>
                       <Input id="prize" name="prize" placeholder="Ej: Bicicleta de montaña" required />
                     </div>
-                    <div className="space-y-2 md:col-span-1">
-                      <Label htmlFor="prize2">2do Premio</Label>
-                      <Input id="prize2" name="prize2" placeholder="Ej: Bono de $100k" />
+                    <div className="space-y-2">
+                      <Label htmlFor="prize2">Segundo Premio</Label>
+                      <Input id="prize2" name="prize2" placeholder="Opcional" />
                     </div>
-                    <div className="space-y-2 md:col-span-1">
-                      <Label htmlFor="prize3">3er Premio</Label>
-                      <Input id="prize3" name="prize3" placeholder="Ej: Camiseta oficial" />
-                    </div>
-                    <div className="space-y-2 md:col-span-1">
-                      <Label htmlFor="prizeCost">Costo Total ($)</Label>
-                      <Input id="prizeCost" name="prizeCost" type="number" placeholder="Ej: 500000" />
+                    <div className="space-y-2">
+                      <Label htmlFor="prize3">Tercer Premio</Label>
+                      <Input id="prize3" name="prize3" placeholder="Opcional" />
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-4">
-                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-2">Asignación</h4>
-                  <div className="space-y-2">
-                    <Label>Equipo Responsable (Opcional)</Label>
-                    <Select name="teamId" defaultValue="all">
-                      <SelectTrigger>
-                        <SelectValue placeholder="Rifa de todo el club" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todo el Club</SelectItem>
-                        {teams.map(t => (
-                          <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <h4 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary border-b pb-2"><CircleDollarSign className="h-4 w-4" /> Inversión y Gestión</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="prizeCost">Inversión en Premios ($)</Label>
+                      <Input id="prizeCost" name="prizeCost" type="number" placeholder="Costo para el club" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Equipo Responsable</Label>
+                      <Select name="teamId" defaultValue="all">
+                        <SelectTrigger>
+                          <SelectValue placeholder="Todo el Club" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Todo el Club</SelectItem>
+                          {teams.map(t => (
+                            <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
 
-                <DialogFooter className="pt-4 sticky bottom-0 bg-background pb-2">
+                <DialogFooter className="pt-4 border-t gap-2">
                   <Button variant="outline" type="button" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
                   <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Guardando..." : "Crear Rifa"}
+                    {isSubmitting ? "Creando..." : "Lanzar Rifa"}
                   </Button>
                 </DialogFooter>
               </form>
@@ -692,7 +696,7 @@ export default function RifasPage() {
 
               <div className="pt-2 border-t border-white/10 space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="opacity-80">Costo de Inversión:</span>
+                  <span className="opacity-80">Inversión en Premios:</span>
                   <span className="font-bold">${formatNumber(activeRaffle?.prize_cost || 0)}</span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
@@ -811,6 +815,7 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
+                                  // Update seller AND force update buyer fields with new seller data
                                   setEditingNumber({
                                     ...editingNumber, 
                                     seller_id: p.id,
@@ -926,7 +931,7 @@ export default function RifasPage() {
                     {activeRaffle?.status === 'finished' ? 'Cerrar' : 'Cancelar'}
                   </Button>
                   {activeRaffle?.status !== 'finished' && (
-                    <Button type="submit" className="flex-1 sm:flex-none" disabled={isSubmitting}>
+                    <Button type="submit" className="flex-1 sm:flex-none" disabled={isSubmitting || !editingNumber.seller_id}>
                       {isSubmitting ? "Guardando..." : "Guardar Cambios"}
                     </Button>
                   )}
