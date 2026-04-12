@@ -85,6 +85,10 @@ export default function RifasPage() {
   const [raffleToDelete, setRaffleToDelete] = useState<string | null>(null);
   const [raffleToFinalize, setRaffleToFinalize] = useState<string | null>(null);
 
+  // Drawing state
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [drawProgress, setDrawProgress] = useState(0);
+
   // Search state for seller
   const [sellerSearch, setSellerSearch] = useState('');
   const [isSellerPopoverOpen, setIsSellerPopoverOpen] = useState(false);
@@ -357,14 +361,36 @@ export default function RifasPage() {
       return;
     }
 
-    const winnerIndex = Math.floor(Math.random() * paidNumbers.length);
-    const winner = paidNumbers[winnerIndex];
-    
-    toast({
-      title: "🎉 ¡TENEMOS GANADOR! 🎉",
-      description: `El número ganador es el ${winner.number} a nombre de ${winner.buyer_name || 'un comprador anónimo'}.`,
-      duration: 10000,
-    });
+    setIsDrawing(true);
+    setDrawProgress(0);
+
+    const duration = 3000;
+    const intervalTime = 50;
+    const steps = duration / intervalTime;
+    let currentStep = 0;
+
+    const interval = setInterval(() => {
+      currentStep++;
+      const progress = Math.min((currentStep / steps) * 100, 100);
+      setDrawProgress(progress);
+
+      if (currentStep >= steps) {
+        clearInterval(interval);
+        
+        // Pick winner after animation
+        const winnerIndex = Math.floor(Math.random() * paidNumbers.length);
+        const winner = paidNumbers[winnerIndex];
+        
+        toast({
+          title: "🎉 ¡TENEMOS GANADOR! 🎉",
+          description: `El número ganador es el ${winner.number} a nombre de ${winner.buyer_name || 'un comprador anónimo'}.`,
+          duration: 10000,
+        });
+
+        setIsDrawing(false);
+        setDrawProgress(0);
+      }
+    }, intervalTime);
   };
 
   const filteredPlayersList = useMemo(() => {
@@ -705,13 +731,23 @@ export default function RifasPage() {
                 </div>
               </div>
               
-              <Button 
-                variant="secondary" 
-                className="w-full font-headline bg-white text-primary hover:bg-white/90 mt-2 gap-2"
-                onClick={handleRealizarSorteo}
-              >
-                <Dices className="h-4 w-4" /> Realizar Sorteo
-              </Button>
+              {isDrawing ? (
+                <div className="space-y-2 mt-2">
+                  <div className="flex justify-between text-[10px] font-bold uppercase animate-pulse">
+                    <span>Generando ganador...</span>
+                    <span>{Math.round(drawProgress)}%</span>
+                  </div>
+                  <Progress value={drawProgress} className="h-2 bg-white/20" />
+                </div>
+              ) : (
+                <Button 
+                  variant="secondary" 
+                  className="w-full font-headline bg-white text-primary hover:bg-white/90 mt-2 gap-2"
+                  onClick={handleRealizarSorteo}
+                >
+                  <Dices className="h-4 w-4" /> Realizar Sorteo
+                </Button>
+              )}
             </CardContent>
           </Card>
 
