@@ -21,7 +21,8 @@ import {
   MessageCircle,
   Dices,
   Medal,
-  TrendingUp
+  TrendingUp,
+  Copy
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -228,6 +229,60 @@ export default function RifasPage() {
     }
   };
 
+  // --- NUEVAS FUNCIONALIDADES ---
+
+  const handleWhatsAppReminder = () => {
+    if (!editingNumber || !editingNumber.buyer_phone || !activeRaffle) return;
+    
+    const message = `Hola ${editingNumber.buyer_name || 'comprador'}, te recordamos que tienes el número *${editingNumber.number}* apartado para la rifa *${activeRaffle.name}*. El premio es: *${activeRaffle.prize}*. Puedes realizar el pago para asegurar tu participación. ¡Gracias!`;
+    const encodedMessage = encodeURIComponent(message);
+    const phone = editingNumber.buyer_phone.replace(/\D/g, ''); // Limpiar el teléfono
+    
+    window.open(`https://wa.me/${phone}?text=${encodedMessage}`, '_blank');
+  };
+
+  const handleShareBoleta = async () => {
+    if (!editingNumber || !activeRaffle) return;
+
+    const text = `🎟️ *BOLETA DIGITAL* 🎟️\n\nRifa: *${activeRaffle.name}*\nNúmero: *${editingNumber.number}*\nEstado: *${editingNumber.status === 'paid' ? 'PAGADO ✅' : 'RESERVADO ⏳'}*\nPremio: *${activeRaffle.prize}*\nSorteo: ${format(new Date(activeRaffle.draw_date), "dd/MM/yyyy")}\n\n¡Mucha suerte!`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `Boleta ${editingNumber.number} - ${activeRaffle.name}`,
+          text: text,
+        });
+      } catch (err) {
+        console.error("Error sharing:", err);
+      }
+    } else {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "Copiado", description: "Detalles de la boleta copiados al portapapeles." });
+    }
+  };
+
+  const handleRealizarSorteo = () => {
+    const paidNumbers = numbers.filter(n => n.status === 'paid');
+    
+    if (paidNumbers.length === 0) {
+      toast({ 
+        variant: "destructive", 
+        title: "No hay boletas pagas", 
+        description: "El sorteo solo se realiza entre los números que ya han sido pagados." 
+      });
+      return;
+    }
+
+    const winnerIndex = Math.floor(Math.random() * paidNumbers.length);
+    const winner = paidNumbers[winnerIndex];
+    
+    toast({
+      title: "🎉 ¡TENEMOS GANADOR! 🎉",
+      description: `El número ganador es el ${winner.number} a nombre de ${winner.buyer_name || 'un comprador anónimo'}.`,
+      duration: 10000,
+    });
+  };
+
   const filteredPlayersList = useMemo(() => {
     return players.filter(p => 
       `${p.first_name} ${p.last_name}`.toLowerCase().includes(sellerSearch.toLowerCase())
@@ -242,7 +297,6 @@ export default function RifasPage() {
     return { sold, reserved, totalCollected, progress };
   }, [numbers, activeRaffle]);
 
-  // Ranking de mejores vendedores (visual)
   const topSellers = useMemo(() => {
     const salesMap: Record<string, number> = {};
     numbers.forEach(n => {
@@ -495,7 +549,11 @@ export default function RifasPage() {
                 <span className="font-bold">{stats.reserved}</span>
               </div>
               
-              <Button variant="secondary" className="w-full font-headline bg-white text-primary hover:bg-white/90 mt-2 gap-2">
+              <Button 
+                variant="secondary" 
+                className="w-full font-headline bg-white text-primary hover:bg-white/90 mt-2 gap-2"
+                onClick={handleRealizarSorteo}
+              >
                 <Dices className="h-4 w-4" /> Realizar Sorteo
               </Button>
             </CardContent>
@@ -638,7 +696,13 @@ export default function RifasPage() {
                     <div className="flex justify-between items-center">
                       <Label htmlFor="buyerPhone" className="flex items-center gap-2">Teléfono</Label>
                       {editingNumber.buyer_phone && editingNumber.status === 'reserved' && (
-                        <Button variant="link" size="sm" className="h-auto p-0 text-green-600 gap-1 text-[10px]">
+                        <Button 
+                          variant="link" 
+                          size="sm" 
+                          className="h-auto p-0 text-green-600 gap-1 text-[10px]"
+                          onClick={handleWhatsAppReminder}
+                          type="button"
+                        >
                           <MessageCircle className="h-3 w-3" /> Cobrar
                         </Button>
                       )}
@@ -678,11 +742,21 @@ export default function RifasPage() {
               </div>
 
               <div className="flex gap-2 pt-2">
-                <Button variant="outline" className="flex-1 gap-2 text-xs" type="button">
+                <Button 
+                  variant="outline" 
+                  className="flex-1 gap-2 text-xs" 
+                  type="button"
+                  onClick={handleShareBoleta}
+                >
                   <Share2 className="h-3 w-3" /> Compartir Boleta
                 </Button>
-                {editingNumber.status === 'reserved' && (
-                  <Button variant="outline" className="flex-1 gap-2 text-xs text-green-600 border-green-200" type="button">
+                {editingNumber.status === 'reserved' && editingNumber.buyer_phone && (
+                  <Button 
+                    variant="outline" 
+                    className="flex-1 gap-2 text-xs text-green-600 border-green-200" 
+                    type="button"
+                    onClick={handleWhatsAppReminder}
+                  >
                     <MessageCircle className="h-3 w-3" /> Recordar Pago
                   </Button>
                 )}
