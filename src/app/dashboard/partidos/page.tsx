@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useMemo } from 'react'
-import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check } from 'lucide-react'
+import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check, ClipboardCheck } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -39,6 +39,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { AttendanceDialog } from '@/components/attendance-dialog'
 import type { Field, League, Opponent, Match } from '@/lib/types'
 
 const mockTeams = [
@@ -73,7 +74,7 @@ const initialOpponents: Opponent[] = [
 ];
 
 const initialMockMatches: Match[] = [
-  { id: 'm1', teamId: 't1', rivalId: 'o1', rivalName: 'Galaty F.C.', date: '2024-05-25T18:00:00', fieldId: 'f1', fieldName: 'La Troja', leagueId: 'l1', leagueName: 'Copa Trinches', type: 'Liga Amateur', status: 'upcoming' },
+  { id: 'm1', teamId: 't1', rivalId: 'o1', rivalName: 'Galaty F.C.', date: '2024-05-25T18:00:00', fieldId: 'f1', fieldName: 'La Troja', leagueId: 'l1', leagueName: 'Copa Trinches', type: 'Liga Amateur', status: 'upcoming', club_id: '' },
 ];
 
 export default function PartidosPage() {
@@ -83,7 +84,10 @@ export default function PartidosPage() {
   const [fields, setFields] = useState<Field[]>(initialFields);
   const [leagues, setLeagues] = useState<League[]>(initialLeagues);
   const [opponents, setOpponents] = useState<Opponent[]>(initialOpponents);
+  
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
+  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
 
   const [newFieldName, setNewFieldName] = useState('');
   const [newLeagueName, setNewLeagueName] = useState('');
@@ -164,6 +168,11 @@ export default function PartidosPage() {
     setLeagues([...leagues, newItem]);
     setNewLeagueName('');
     toast({ title: "Liga Creada", description: `"${newItem.name}" añadida a la lista.` });
+  };
+
+  const openAttendance = (match: Match) => {
+    setSelectedMatch(match);
+    setIsAttendanceOpen(true);
   };
 
   const filteredMatches = matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam);
@@ -400,9 +409,12 @@ export default function PartidosPage() {
                         {match.fieldName}
                       </div>
                     </div>
-                    <div className="mt-4 flex gap-2">
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" className="gap-2" onClick={() => openAttendance(match)}>
+                        <ClipboardCheck className="h-4 w-4" /> Registrar Asistencia
+                      </Button>
                       <Button size="sm">Ver Convocatoria</Button>
-                      <Button size="sm" variant="outline">Editar Detalles</Button>
+                      <Button size="sm" variant="ghost">Editar Detalles</Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -452,6 +464,13 @@ export default function PartidosPage() {
           )}
         </div>
       </div>
+
+      {/* Attendance Module */}
+      <AttendanceDialog 
+        isOpen={isAttendanceOpen} 
+        onClose={() => setIsAttendanceOpen(false)} 
+        match={selectedMatch} 
+      />
     </div>
   );
 }
