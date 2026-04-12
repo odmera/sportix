@@ -284,8 +284,6 @@ export default function RifasPage() {
     const id = raffleToDelete;
     if (!id) return;
     
-    // Si estamos en la vista de detalle, podemos chequear los números en estado.
-    // Si estamos en la lista, el borrado debería ser manejado con cuidado.
     if (selectedRaffleId === id) {
       const hasManagedNumbers = numbers.some(n => n.status !== 'available');
       if (hasManagedNumbers) {
@@ -309,7 +307,7 @@ export default function RifasPage() {
       toast({ title: "Rifa Eliminada", description: "El sorteo ha sido borrado exitosamente." });
       setRaffleToDelete(null);
     } catch (error: any) {
-      toast({ variant: 'destructive', title: "Error al eliminar", description: error.message });
+      toast({ variant: 'destructive', title: 'Error al eliminar', description: error.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -503,13 +501,13 @@ export default function RifasPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       {raffle.status === 'active' && (
-                        <DropdownMenuItem onClick={() => setRaffleToFinalize(raffle.id)}>
+                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setRaffleToFinalize(raffle.id); }}>
                           <Lock className="mr-2 h-4 w-4" /> Finalizar Ventas
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem 
+                        onSelect={(e) => { e.preventDefault(); setRaffleToDelete(raffle.id); }}
                         className="text-destructive focus:text-destructive"
-                        onClick={() => setRaffleToDelete(raffle.id)}
                       >
                         <Trash2 className="mr-2 h-4 w-4" /> Eliminar Rifa
                       </DropdownMenuItem>
@@ -811,7 +809,6 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
-                                  // Forzamos actualización de datos del comprador al cambiar de vendedor
                                   setEditingNumber({
                                     ...editingNumber, 
                                     seller_id: p.id,
