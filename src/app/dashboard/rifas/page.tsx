@@ -16,7 +16,12 @@ import {
   Phone,
   AlertCircle,
   RefreshCcw,
-  DollarSign
+  DollarSign,
+  Share2,
+  MessageCircle,
+  Dices,
+  Medal,
+  TrendingUp
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -94,7 +99,6 @@ export default function RifasPage() {
       
       if (error) throw error;
 
-      // Generar malla completa de números (00-99)
       const total = activeRaffle?.total_numbers || 100;
       const fullGrid: RaffleNumber[] = Array.from({ length: total }, (_, i) => {
         const numStr = i.toString().padStart(2, '0');
@@ -132,6 +136,8 @@ export default function RifasPage() {
       draw_date: formData.get('drawDate') as string,
       price_per_number: Number(formData.get('price')),
       prize: formData.get('prize') as string,
+      prize_2: formData.get('prize2') as string,
+      prize_3: formData.get('prize3') as string,
       team_id: formData.get('teamId') === 'all' ? null : formData.get('teamId'),
       club_id: clubId,
       status: 'active',
@@ -236,6 +242,27 @@ export default function RifasPage() {
     return { sold, reserved, totalCollected, progress };
   }, [numbers, activeRaffle]);
 
+  // Ranking de mejores vendedores (visual)
+  const topSellers = useMemo(() => {
+    const salesMap: Record<string, number> = {};
+    numbers.forEach(n => {
+      if (n.seller_id) {
+        salesMap[n.seller_id] = (salesMap[n.seller_id] || 0) + 1;
+      }
+    });
+    
+    return Object.entries(salesMap)
+      .map(([id, count]) => {
+        const p = players.find(player => player.id === id);
+        return { 
+          name: p ? `${p.first_name} ${p.last_name}` : 'Desconocido', 
+          count 
+        };
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+  }, [numbers, players]);
+
   if (!selectedRaffleId) {
     return (
       <div className="space-y-6">
@@ -244,7 +271,7 @@ export default function RifasPage() {
             <DialogTrigger asChild>
               <Button className="gap-2 font-headline"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-w-xl">
               <DialogHeader>
                 <DialogTitle className="font-headline text-xl">Crear Nueva Rifa</DialogTitle>
                 <DialogDescription>Define los premios y reglas del sorteo para recaudar fondos.</DialogDescription>
@@ -264,11 +291,26 @@ export default function RifasPage() {
                     <Input id="drawDate" name="drawDate" type="date" required />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="prize">Premio Principal *</Label>
-                  <Input id="prize" name="prize" placeholder="Ej: Bicicleta de montaña" required />
+                
+                <div className="space-y-4 border-t pt-4">
+                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary"><Trophy className="h-4 w-4" /> Premios de la Rifa</h4>
+                  <div className="space-y-2">
+                    <Label htmlFor="prize">1er Premio (Principal) *</Label>
+                    <Input id="prize" name="prize" placeholder="Ej: Bicicleta de montaña" required />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="prize2">2do Premio (Opcional)</Label>
+                      <Input id="prize2" name="prize2" placeholder="Ej: Bono de $100k" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="prize3">3er Premio (Opcional)</Label>
+                      <Input id="prize3" name="prize3" placeholder="Ej: Camiseta oficial" />
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
+
+                <div className="space-y-2 border-t pt-4">
                   <Label>Equipo Responsable (Opcional)</Label>
                   <Select name="teamId" defaultValue="all">
                     <SelectTrigger>
@@ -311,9 +353,16 @@ export default function RifasPage() {
                     </p>
                   </div>
                   <CardTitle className="text-xl font-headline">{raffle.name}</CardTitle>
-                  <CardDescription className="flex items-center gap-1 mt-1">
-                    <Trophy className="h-3.5 w-3.5 text-amber-500" /> {raffle.prize}
-                  </CardDescription>
+                  <div className="space-y-1 mt-2">
+                    <CardDescription className="flex items-center gap-1 text-[10px] font-bold uppercase text-amber-600">
+                      <Trophy className="h-3 w-3" /> 1º: {raffle.prize}
+                    </CardDescription>
+                    {(raffle as any).prize_2 && (
+                      <CardDescription className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                        <Medal className="h-3 w-3" /> 2º: {(raffle as any).prize_2}
+                      </CardDescription>
+                    )}
+                  </div>
                   <Badge variant="secondary" className="mt-2 font-normal text-[10px] w-fit">
                     <Shield className="h-2.5 w-2.5 mr-1" /> 
                     {raffle.team_id ? teams.find(t => t.id === raffle.team_id)?.name : "Rifa del Club"}
@@ -321,8 +370,8 @@ export default function RifasPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="flex justify-between text-[10px] font-black uppercase text-muted-foreground mb-2">
-                    <span>Precio: ${formatNumber(raffle.price_per_number)}</span>
-                    <span>Meta: {raffle.total_numbers} números</span>
+                    <span>Precio: ${raffle.price_per_number ? formatNumber(raffle.price_per_number) : '0'}</span>
+                    <span>Meta: {raffle.total_numbers} boletas</span>
                   </div>
                   <Progress value={0} className="h-1.5" />
                 </CardContent>
@@ -353,17 +402,19 @@ export default function RifasPage() {
         </Button>
         <div className="flex flex-col">
           <h2 className="text-xl font-bold font-headline">{activeRaffle?.name}</h2>
-          <p className="text-muted-foreground text-xs">Premio: {activeRaffle?.prize} • Sorteo: {activeRaffle?.draw_date ? format(new Date(activeRaffle.draw_date), "PPP", { locale: es }) : '...'}</p>
+          <p className="text-muted-foreground text-xs">
+            Premio: {activeRaffle?.prize} • Sorteo: {activeRaffle?.draw_date ? format(new Date(activeRaffle.draw_date), "PPP", { locale: es }) : '...'}
+          </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
           <CardHeader className="border-b">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="font-headline text-lg">Panel de Números (00-99)</CardTitle>
-                <CardDescription>Visualización del estado de las boletas en tiempo real.</CardDescription>
+                <CardTitle className="font-headline text-lg">Malla de Números (00-99)</CardTitle>
+                <CardDescription>Busca números o compradores para actualizar datos.</CardDescription>
               </div>
               <div className="flex gap-3 text-[10px] font-bold uppercase tracking-tight">
                 <div className="flex items-center gap-1.5"><div className="h-3 w-3 rounded border bg-white" /> Libre</div>
@@ -379,43 +430,52 @@ export default function RifasPage() {
               </div>
             ) : (
               <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
-                {numbers.map(num => (
-                  <button
-                    key={num.id}
-                    onClick={() => {
-                      setEditingNumber({
-                        ...num,
-                        status: num.status === 'available' ? 'reserved' : num.status
-                      });
-                    }}
-                    className={cn(
-                      "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group shadow-sm",
-                      num.status === 'available' && "bg-white border-slate-200 text-slate-600 hover:border-primary hover:text-primary",
-                      (num.status === 'reserved' || num.status === 'paid') && "bg-slate-50/50 text-slate-900/10 border-slate-100 shadow-none"
-                    )}
-                  >
-                    {num.status === 'paid' && (
-                      <DollarSign className="h-2.5 w-2.5 absolute top-0.5 right-0.5 text-green-600 animate-in zoom-in duration-300" />
-                    )}
-                    {num.number}
-                  </button>
-                ))}
+                {numbers.map(num => {
+                  const isMatch = searchTerm && (
+                    num.number.includes(searchTerm) || 
+                    num.buyer_name?.toLowerCase().includes(searchTerm.toLowerCase())
+                  );
+                  
+                  return (
+                    <button
+                      key={num.id}
+                      onClick={() => {
+                        setEditingNumber({
+                          ...num,
+                          status: num.status === 'available' ? 'reserved' : num.status
+                        });
+                      }}
+                      className={cn(
+                        "h-10 flex flex-col items-center justify-center rounded border font-black text-xs transition-all relative overflow-hidden group shadow-sm",
+                        num.status === 'available' && "bg-white border-slate-200 text-slate-600 hover:border-primary hover:text-primary",
+                        (num.status === 'reserved' || num.status === 'paid') && "bg-slate-50/50 text-slate-900/10 border-slate-100 shadow-none",
+                        isMatch && "ring-2 ring-primary ring-offset-1 scale-110 z-10 animate-pulse border-primary shadow-lg"
+                      )}
+                    >
+                      {num.status === 'paid' && (
+                        <DollarSign className="h-2.5 w-2.5 absolute top-0.5 right-0.5 text-green-600 animate-in zoom-in duration-300" />
+                      )}
+                      {num.number}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </CardContent>
         </Card>
 
         <div className="space-y-6">
-          <Card className="bg-primary text-primary-foreground shadow-xl border-none">
+          <Card className="bg-primary text-primary-foreground shadow-xl border-none overflow-hidden relative">
+            <div className="absolute -right-4 -top-4 h-24 w-24 bg-white/10 rounded-full blur-2xl" />
             <CardHeader>
               <CardTitle className="text-lg font-headline flex items-center gap-2">
-                <Trophy className="h-5 w-5" /> Resumen de Ventas
+                <TrendingUp className="h-5 w-5" /> Estado de la Rifa
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-bold uppercase opacity-80">
-                  <span>Progreso de Venta</span>
+                  <span>Progreso de Recaudo</span>
                   <span>{Math.round(stats.progress)}%</span>
                 </div>
                 <Progress value={stats.progress} className="h-2 bg-white/20" />
@@ -434,22 +494,52 @@ export default function RifasPage() {
                 <span className="opacity-80">Apartados (Pendientes):</span>
                 <span className="font-bold">{stats.reserved}</span>
               </div>
+              
+              <Button variant="secondary" className="w-full font-headline bg-white text-primary hover:bg-white/90 mt-2 gap-2">
+                <Dices className="h-4 w-4" /> Realizar Sorteo
+              </Button>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Buscar Número</CardTitle>
+              <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Buscador Maestro</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input 
-                  placeholder="Número o comprador..." 
+                  placeholder="Número, comprador o vendedor..." 
                   className="pl-8 bg-muted/30" 
                   value={searchTerm} 
                   onChange={e => setSearchTerm(e.target.value)} 
                 />
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-2 italic">
+                * Los resultados se resaltarán en la malla automáticamente.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                <Medal className="h-4 w-4 text-amber-500" /> Top Vendedores
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 px-4">
+              <div className="space-y-4">
+                {topSellers.length > 0 ? topSellers.map((seller, idx) => (
+                  <div key={idx} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black text-muted-foreground w-4">{idx + 1}.</span>
+                      <span className="text-xs font-bold truncate max-w-[120px]">{seller.name}</span>
+                    </div>
+                    <Badge variant="secondary" className="text-[10px] font-black">{seller.count} boletas</Badge>
+                  </div>
+                )) : (
+                  <p className="text-[10px] text-center text-muted-foreground py-2">Sin ventas registradas aún.</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -512,9 +602,7 @@ export default function RifasPage() {
                               onClick={() => {
                                 setEditingNumber({
                                   ...editingNumber, 
-                                  seller_id: p.id,
-                                  buyer_name: `${p.first_name} ${p.last_name}`,
-                                  buyer_phone: p.phone || ''
+                                  seller_id: p.id
                                 });
                                 setIsSellerPopoverOpen(false);
                               }}
@@ -547,7 +635,14 @@ export default function RifasPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="buyerPhone" className="flex items-center gap-2">Teléfono</Label>
+                    <div className="flex justify-between items-center">
+                      <Label htmlFor="buyerPhone" className="flex items-center gap-2">Teléfono</Label>
+                      {editingNumber.buyer_phone && editingNumber.status === 'reserved' && (
+                        <Button variant="link" size="sm" className="h-auto p-0 text-green-600 gap-1 text-[10px]">
+                          <MessageCircle className="h-3 w-3" /> Cobrar
+                        </Button>
+                      )}
+                    </div>
                     <Input 
                       id="buyerPhone" 
                       value={editingNumber.buyer_phone || ''} 
@@ -580,6 +675,17 @@ export default function RifasPage() {
                     </SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button variant="outline" className="flex-1 gap-2 text-xs" type="button">
+                  <Share2 className="h-3 w-3" /> Compartir Boleta
+                </Button>
+                {editingNumber.status === 'reserved' && (
+                  <Button variant="outline" className="flex-1 gap-2 text-xs text-green-600 border-green-200" type="button">
+                    <MessageCircle className="h-3 w-3" /> Recordar Pago
+                  </Button>
+                )}
               </div>
 
               <DialogFooter className="pt-4 border-t flex flex-col sm:flex-row gap-2">
