@@ -185,6 +185,11 @@ export default function RifasPage() {
     e.preventDefault();
     if (!editingNumber || !clubId || !selectedRaffleId || activeRaffle?.status === 'finished') return;
     
+    if (!editingNumber.seller_id) {
+      toast({ variant: "destructive", title: "Vendedor Obligatorio", description: "Debes asignar un vendedor para gestionar el número." });
+      return;
+    }
+
     setIsSubmitting(true);
     
     const updateData = {
@@ -287,7 +292,7 @@ export default function RifasPage() {
 
       setRaffles(prev => prev.filter(r => r.id !== selectedRaffleId));
       setSelectedRaffleId(null);
-      toast({ title: "Rifa Eliminada", description: "El sorteo ha sido borrado exitosamente." });
+      toast({ title: "Rifa Eliminar", description: "El sorteo ha sido borrado exitosamente." });
       setRaffleToDelete(null);
     } catch (error: any) {
       toast({ variant: 'destructive', title: "Error al eliminar", description: error.message });
@@ -528,7 +533,7 @@ export default function RifasPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => setSelectedEventId(null)} className="rounded-full h-8 w-8">
+          <Button variant="outline" size="icon" onClick={() => setSelectedRaffleId(null)} className="rounded-full h-8 w-8">
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div className="flex flex-col">
@@ -732,7 +737,7 @@ export default function RifasPage() {
             <form onSubmit={handleUpdateNumber} className="space-y-6 py-4">
               <fieldset disabled={activeRaffle?.status === 'finished'} className="space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-slate-700 font-bold">1. Vendedor (Jugador del Club)</Label>
+                  <Label className="text-slate-700 font-bold">1. Vendedor (Jugador del Club) *</Label>
                   <Popover open={isSellerPopoverOpen} onOpenChange={setIsSellerPopoverOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -769,9 +774,12 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
+                                  // Auto-fill buyer name and phone if empty when selecting a seller
                                   setEditingNumber({
                                     ...editingNumber, 
-                                    seller_id: p.id
+                                    seller_id: p.id,
+                                    buyer_name: editingNumber.buyer_name || `${p.first_name} ${p.last_name}`,
+                                    buyer_phone: editingNumber.buyer_phone || (p.phone || '')
                                   });
                                   setIsSellerPopoverOpen(false);
                                 }}
