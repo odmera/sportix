@@ -109,9 +109,13 @@ export interface Raffle {
   price_per_number: number;
   total_numbers: number;
   prize: string;
+  prize_2?: string;
+  prize_3?: string;
+  prize_cost?: number;
   status: 'active' | 'finished';
   club_id: string;
   team_id?: string;
+  winner_number?: string;
 }
 
 export interface RaffleNumber {
