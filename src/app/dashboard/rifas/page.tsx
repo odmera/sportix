@@ -26,7 +26,8 @@ import {
   Trash2,
   Lock,
   Calculator,
-  XCircle
+  XCircle,
+  MoreVertical
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -38,6 +39,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -252,17 +259,18 @@ export default function RifasPage() {
   };
 
   const handleFinalizeRaffle = async () => {
-    if (!selectedRaffleId) return;
+    const id = raffleToFinalize;
+    if (!id) return;
     setIsSubmitting(true);
     try {
       const { error } = await supabase
         .from('raffles')
         .update({ status: 'finished' })
-        .eq('id', selectedRaffleId);
+        .eq('id', id);
 
       if (error) throw error;
 
-      setRaffles(prev => prev.map(r => r.id === selectedRaffleId ? { ...r, status: 'finished' } : r));
+      setRaffles(prev => prev.map(r => r.id === id ? { ...r, status: 'finished' } : r));
       toast({ title: "Rifa Finalizada", description: "Se han cerrado las ventas para este sorteo." });
       setRaffleToFinalize(null);
     } catch (error: any) {
@@ -273,12 +281,18 @@ export default function RifasPage() {
   };
 
   const handleDeleteRaffle = async () => {
-    if (!selectedRaffleId) return;
+    const id = raffleToDelete;
+    if (!id) return;
     
-    const hasManagedNumbers = numbers.some(n => n.status !== 'available');
-    if (hasManagedNumbers) {
-      toast({ variant: "destructive", title: "No se puede eliminar", description: "Esta rifa ya tiene números comprometidos." });
-      return;
+    // Si estamos en la vista de detalle, podemos chequear los números en estado.
+    // Si estamos en la lista, el borrado debería ser manejado con cuidado.
+    if (selectedRaffleId === id) {
+      const hasManagedNumbers = numbers.some(n => n.status !== 'available');
+      if (hasManagedNumbers) {
+        toast({ variant: "destructive", title: "No se puede eliminar", description: "Esta rifa ya tiene números comprometidos." });
+        setRaffleToDelete(null);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -286,13 +300,13 @@ export default function RifasPage() {
       const { error } = await supabase
         .from('raffles')
         .delete()
-        .eq('id', selectedRaffleId);
+        .eq('id', id);
 
       if (error) throw error;
 
-      setRaffles(prev => prev.filter(r => r.id !== selectedRaffleId));
-      setSelectedRaffleId(null);
-      toast({ title: "Rifa Eliminar", description: "El sorteo ha sido borrado exitosamente." });
+      setRaffles(prev => prev.filter(r => r.id !== id));
+      if (selectedRaffleId === id) setSelectedRaffleId(null);
+      toast({ title: "Rifa Eliminada", description: "El sorteo ha sido borrado exitosamente." });
       setRaffleToDelete(null);
     } catch (error: any) {
       toast({ variant: 'destructive', title: "Error al eliminar", description: error.message });
@@ -479,7 +493,30 @@ export default function RifasPage() {
             </>
           ) : raffles.length > 0 ? (
             raffles.map(raffle => (
-              <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary overflow-hidden">
+              <Card key={raffle.id} className="hover:shadow-md transition-all border-t-4 border-t-primary overflow-hidden relative group">
+                <div className="absolute top-2 right-2 z-10">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <MoreVertical className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {raffle.status === 'active' && (
+                        <DropdownMenuItem onClick={() => setRaffleToFinalize(raffle.id)}>
+                          <Lock className="mr-2 h-4 w-4" /> Finalizar Ventas
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem 
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => setRaffleToDelete(raffle.id)}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" /> Eliminar Rifa
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                
                 <CardHeader>
                   <div className="flex justify-between mb-2">
                     <Badge className={cn(
@@ -488,7 +525,7 @@ export default function RifasPage() {
                     )}>
                       {raffle.status === 'finished' ? "FINALIZADA" : "ACTIVA"}
                     </Badge>
-                    <p className="text-xs font-bold text-primary flex items-center gap-1">
+                    <p className="text-xs font-bold text-primary flex items-center gap-1 pr-6">
                       <CalendarIcon className="h-3 w-3" /> {raffle.draw_date ? format(new Date(raffle.draw_date), 'dd MMM', { locale: es }) : 'Por definir'}
                     </p>
                   </div>
@@ -774,7 +811,7 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
-                                  // Auto-fill buyer name and phone always when a new seller is chosen
+                                  // Forzamos actualización de datos del comprador al cambiar de vendedor
                                   setEditingNumber({
                                     ...editingNumber, 
                                     seller_id: p.id,
