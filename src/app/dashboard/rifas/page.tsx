@@ -774,12 +774,12 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
-                                  // Auto-fill buyer name and phone if empty when selecting a seller
+                                  // Auto-fill buyer name and phone always when a new seller is chosen
                                   setEditingNumber({
                                     ...editingNumber, 
                                     seller_id: p.id,
-                                    buyer_name: editingNumber.buyer_name || `${p.first_name} ${p.last_name}`,
-                                    buyer_phone: editingNumber.buyer_phone || (p.phone || '')
+                                    buyer_name: `${p.first_name} ${p.last_name}`,
+                                    buyer_phone: p.phone || ''
                                   });
                                   setIsSellerPopoverOpen(false);
                                 }}
