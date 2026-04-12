@@ -409,69 +409,71 @@ export default function RifasPage() {
             <DialogTrigger asChild>
               <Button className="gap-2 font-headline"><Plus className="h-4 w-4" /> Nueva Rifa</Button>
             </DialogTrigger>
-            <DialogContent className="max-w-xl">
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="font-headline text-xl">Crear Nueva Rifa</DialogTitle>
                 <DialogDescription>Define los premios y reglas del sorteo para recaudar fondos.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleCreateRaffle} className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nombre de la Rifa *</Label>
-                  <Input id="name" name="name" placeholder="Ej: Rifa Pro-Uniformes" required />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="price">Precio por Número ($) *</Label>
-                    <Input id="price" name="price" type="number" placeholder="10000" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="drawDate">Fecha del Sorteo *</Label>
-                    <Input id="drawDate" name="drawDate" type="date" required />
+              <form onSubmit={handleCreateRaffle} className="space-y-6 py-4">
+                <div className="space-y-4">
+                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-2">Información Básica</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor="name">Nombre de la Rifa *</Label>
+                      <Input id="name" name="name" placeholder="Ej: Rifa Pro-Uniformes" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="price">Precio por Número ($) *</Label>
+                      <Input id="price" name="price" type="number" placeholder="10000" required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="drawDate">Fecha del Sorteo *</Label>
+                      <Input id="drawDate" name="drawDate" type="date" required />
+                    </div>
                   </div>
                 </div>
                 
-                <div className="space-y-4 border-t pt-4">
-                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary"><Trophy className="h-4 w-4" /> Premios de la Rifa</h4>
-                  <div className="space-y-2">
-                    <Label htmlFor="prize">1er Premio (Principal) *</Label>
-                    <Input id="prize" name="prize" placeholder="Ej: Bicicleta de montaña" required />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="prize2">2do Premio (Opcional)</Label>
+                <div className="space-y-4">
+                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-2"><Trophy className="h-4 w-4" /> Premios de la Rifa</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-2 md:col-span-3">
+                      <Label htmlFor="prize">1er Premio (Principal) *</Label>
+                      <Input id="prize" name="prize" placeholder="Ej: Bicicleta de montaña" required />
+                    </div>
+                    <div className="space-y-2 md:col-span-1">
+                      <Label htmlFor="prize2">2do Premio</Label>
                       <Input id="prize2" name="prize2" placeholder="Ej: Bono de $100k" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="prize3">3er Premio (Opcional)</Label>
+                    <div className="space-y-2 md:col-span-1">
+                      <Label htmlFor="prize3">3er Premio</Label>
                       <Input id="prize3" name="prize3" placeholder="Ej: Camiseta oficial" />
+                    </div>
+                    <div className="space-y-2 md:col-span-1">
+                      <Label htmlFor="prizeCost">Costo Total ($)</Label>
+                      <Input id="prizeCost" name="prizeCost" type="number" placeholder="Ej: 500000" />
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-4 border-t pt-4">
-                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary"><Calculator className="h-4 w-4" /> Inversión</h4>
+                <div className="space-y-4">
+                  <h4 className="text-sm font-bold flex items-center gap-2 text-primary border-b pb-2">Asignación</h4>
                   <div className="space-y-2">
-                    <Label htmlFor="prizeCost">Costo total de los premios ($)</Label>
-                    <Input id="prizeCost" name="prizeCost" type="number" placeholder="Ej: 500000" />
-                    <p className="text-[10px] text-muted-foreground italic">Este valor se restará del total recaudado para calcular la utilidad neta.</p>
+                    <Label>Equipo Responsable (Opcional)</Label>
+                    <Select name="teamId" defaultValue="all">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Rifa de todo el club" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todo el Club</SelectItem>
+                        {teams.map(t => (
+                          <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t pt-4">
-                  <Label>Equipo Responsable (Opcional)</Label>
-                  <Select name="teamId" defaultValue="all">
-                    <SelectTrigger>
-                      <SelectValue placeholder="Rifa de todo el club" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todo el Club</SelectItem>
-                      {teams.map(t => (
-                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <DialogFooter className="pt-4">
+                <DialogFooter className="pt-4 sticky bottom-0 bg-background pb-2">
                   <Button variant="outline" type="button" onClick={() => setIsCreateDialogOpen(false)}>Cancelar</Button>
                   <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? "Guardando..." : "Crear Rifa"}
