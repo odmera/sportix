@@ -26,6 +26,7 @@ import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { uploadFile } from '@/lib/supabase/storage'
+import { cn } from '@/lib/utils'
 import type { Opponent } from '@/lib/types'
 
 export default function RivalesPage() {
