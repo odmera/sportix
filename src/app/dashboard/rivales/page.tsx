@@ -9,12 +9,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle 
+} from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { uploadFile } from '@/lib/supabase/storage'
 import type { Opponent } from '@/lib/types'
 
@@ -30,6 +40,8 @@ export default function RivalesPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   
+  const [editingOpponent, setEditingOpponent] = useState<Opponent | null>(null)
+  const [opponentToDelete, setOpponentToDelete] = useState<Opponent | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
@@ -64,13 +76,13 @@ export default function RivalesPage() {
     }
   };
 
-  const handleAddOpponent = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveOpponent = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!clubId) return;
     setIsSubmitting(true);
 
     const formData = new FormData(e.currentTarget);
-    let logo_url = null;
+    let logo_url = editingOpponent?.logo_url || null;
 
     try {
       if (selectedFile) {
@@ -78,25 +90,38 @@ export default function RivalesPage() {
         logo_url = await uploadFile('opponents', fileName, selectedFile);
       }
 
-      const newOpponent = {
+      const opponentData = {
         name: formData.get('name') as string,
         logo_url: logo_url,
         club_id: clubId,
-        enabled: true
+        enabled: editingOpponent ? editingOpponent.enabled : true
       };
 
-      const { data, error } = await supabase
-        .from('opponents')
-        .insert(newOpponent)
-        .select()
-        .single();
+      if (editingOpponent) {
+        const { data, error } = await supabase
+          .from('opponents')
+          .update(opponentData)
+          .eq('id', editingOpponent.id)
+          .select()
+          .single();
 
-      if (error) throw error;
+        if (error) throw error;
+        setOpponents(opponents.map(o => o.id === editingOpponent.id ? data : o));
+        toast({ title: "Rival Actualizado" });
+      } else {
+        const { data, error } = await supabase
+          .from('opponents')
+          .insert(opponentData)
+          .select()
+          .single();
 
-      setOpponents([...opponents, data]);
+        if (error) throw error;
+        setOpponents([...opponents, data]);
+        toast({ title: "Rival Registrado" });
+      }
+
       setIsDialogOpen(false);
       resetForm();
-      toast({ title: "Rival Registrado", description: `"${newOpponent.name}" ha sido añadido.` });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error al guardar', description: error.message });
     } finally {
@@ -104,7 +129,27 @@ export default function RivalesPage() {
     }
   };
 
+  const handleDeleteOpponent = async () => {
+    if (!opponentToDelete) return;
+    try {
+      const { error } = await supabase
+        .from('opponents')
+        .delete()
+        .eq('id', opponentToDelete.id);
+
+      if (error) throw error;
+
+      setOpponents(opponents.filter(o => o.id !== opponentToDelete.id));
+      toast({ title: "Rival Eliminado" });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al eliminar', description: error.message });
+    } finally {
+      setOpponentToDelete(null);
+    }
+  };
+
   const resetForm = () => {
+    setEditingOpponent(null);
     setSelectedFile(null);
     setPreviewUrl(null);
   };
@@ -125,6 +170,12 @@ export default function RivalesPage() {
     }
   };
 
+  const openEdit = (opponent: Opponent) => {
+    setEditingOpponent(opponent);
+    setPreviewUrl(opponent.logo_url || null);
+    setIsDialogOpen(true);
+  };
+
   const filteredOpponents = opponents.filter(o => 
     o.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -143,10 +194,10 @@ export default function RivalesPage() {
           </DialogTrigger>
           <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle>Registrar Nuevo Rival</DialogTitle>
+              <DialogTitle>{editingOpponent ? 'Editar Rival' : 'Registrar Nuevo Rival'}</DialogTitle>
               <DialogDescription>Define el nombre y el escudo del club contrincante.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleAddOpponent} className="space-y-6 py-4">
+            <form onSubmit={handleSaveOpponent} className="space-y-6 py-4">
               <div className="flex flex-col items-center gap-4">
                 <Label>Escudo del Rival</Label>
                 <div 
@@ -173,11 +224,11 @@ export default function RivalesPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="name">Nombre del Club Rival *</Label>
-                <Input id="name" name="name" placeholder="Ej: Galaty F.C." required />
+                <Input id="name" name="name" defaultValue={editingOpponent?.name} placeholder="Ej: Galaty F.C." required />
               </div>
               <DialogFooter>
                 <Button type="submit" disabled={isSubmitting} className="w-full">
-                  {isSubmitting ? "Guardando..." : "Guardar Rival"}
+                  {isSubmitting ? "Guardando..." : (editingOpponent ? "Actualizar" : "Guardar Rival")}
                 </Button>
               </DialogFooter>
             </form>
@@ -232,7 +283,10 @@ export default function RivalesPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant="outline" className="text-[9px] font-black uppercase">
+                        <Badge variant="outline" className={cn(
+                          "text-[9px] font-black uppercase",
+                          opponent.enabled ? "text-green-600 border-green-200" : "text-slate-400"
+                        )}>
                           {opponent.enabled ? "Activo" : "Inactivo"}
                         </Badge>
                       </TableCell>
@@ -244,8 +298,12 @@ export default function RivalesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8"><Edit2 className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(opponent)}>
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setOpponentToDelete(opponent)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -262,6 +320,23 @@ export default function RivalesPage() {
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={!!opponentToDelete} onOpenChange={(open) => !open && setOpponentToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará permanentemente al rival "{opponentToDelete?.name}" de la base de datos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteOpponent} className="bg-destructive hover:bg-destructive/90">
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

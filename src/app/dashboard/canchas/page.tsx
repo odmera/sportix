@@ -10,6 +10,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle 
+} from '@/components/ui/alert-dialog'
 import { useToast } from '@/hooks/use-toast'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
@@ -26,6 +36,9 @@ export default function CanchasPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  
+  const [editingField, setEditingField] = useState<Field | null>(null)
+  const [fieldToDelete, setFieldToDelete] = useState<Field | null>(null)
 
   const fetchData = useCallback(async () => {
     if (!clubId) return;
@@ -50,38 +63,71 @@ export default function CanchasPage() {
     fetchData();
   }, [fetchData]);
 
-  const handleAddField = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveField = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!clubId) return;
     setIsSubmitting(true);
 
     const formData = new FormData(e.currentTarget);
-    const newField = {
+    const fieldData = {
       name: formData.get('name') as string,
       city: formData.get('city') as string,
       location: formData.get('location') as string,
       field_type: formData.get('fieldType') as string,
       google_maps_link: formData.get('mapsLink') as string,
       club_id: clubId,
-      enabled: true
+      enabled: editingField ? editingField.enabled : true
     };
 
     try {
-      const { data, error } = await supabase
-        .from('fields')
-        .insert(newField)
-        .select()
-        .single();
+      if (editingField) {
+        const { data, error } = await supabase
+          .from('fields')
+          .update(fieldData)
+          .eq('id', editingField.id)
+          .select()
+          .single();
 
-      if (error) throw error;
+        if (error) throw error;
+        setFields(fields.map(f => f.id === editingField.id ? data : f));
+        toast({ title: "Cancha Actualizada" });
+      } else {
+        const { data, error } = await supabase
+          .from('fields')
+          .insert(fieldData)
+          .select()
+          .single();
 
-      setFields([...fields, data]);
+        if (error) throw error;
+        setFields([...fields, data]);
+        toast({ title: "Cancha Registrada" });
+      }
+
       setIsDialogOpen(false);
-      toast({ title: "Cancha Registrada", description: `"${newField.name}" ha sido añadida.` });
+      setEditingField(null);
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error al guardar', description: error.message });
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteField = async () => {
+    if (!fieldToDelete) return;
+    try {
+      const { error } = await supabase
+        .from('fields')
+        .delete()
+        .eq('id', fieldToDelete.id);
+
+      if (error) throw error;
+
+      setFields(fields.filter(f => f.id !== fieldToDelete.id));
+      toast({ title: "Cancha Eliminada" });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al eliminar', description: error.message });
+    } finally {
+      setFieldToDelete(null);
     }
   };
 
@@ -101,6 +147,11 @@ export default function CanchasPage() {
     }
   };
 
+  const openEdit = (field: Field) => {
+    setEditingField(field);
+    setIsDialogOpen(true);
+  };
+
   const filteredFields = fields.filter(f => 
     f.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
     f.city.toLowerCase().includes(searchTerm.toLowerCase())
@@ -109,7 +160,10 @@ export default function CanchasPage() {
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) setEditingField(null);
+        }}>
           <DialogTrigger asChild>
             <Button className="gap-2">
               <Plus className="h-4 w-4" /> Nueva Cancha
@@ -117,27 +171,27 @@ export default function CanchasPage() {
           </DialogTrigger>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Registrar Nueva Cancha</DialogTitle>
+              <DialogTitle>{editingField ? 'Editar Cancha' : 'Registrar Nueva Cancha'}</DialogTitle>
               <DialogDescription>Ingresa los detalles del escenario deportivo.</DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleAddField} className="space-y-4 py-4">
+            <form onSubmit={handleSaveField} className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Nombre de la Cancha *</Label>
-                <Input id="name" name="name" placeholder="Ej: La Troja" required />
+                <Input id="name" name="name" defaultValue={editingField?.name} placeholder="Ej: La Troja" required />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="city">Ciudad *</Label>
-                  <Input id="city" name="city" placeholder="Ej: Cali" required />
+                  <Input id="city" name="city" defaultValue={editingField?.city} placeholder="Ej: Cali" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="location">Ubicación / Barrio</Label>
-                  <Input id="location" name="location" placeholder="Ej: Pance" />
+                  <Input id="location" name="location" defaultValue={editingField?.location} placeholder="Ej: Pance" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="fieldType">Tipo de Escenario</Label>
-                <Select name="fieldType" defaultValue="Sintética">
+                <Select name="fieldType" defaultValue={editingField?.field_type || "Sintética"}>
                   <SelectTrigger>
                     <SelectValue placeholder="Seleccionar tipo" />
                   </SelectTrigger>
@@ -154,11 +208,11 @@ export default function CanchasPage() {
                 <Label htmlFor="mapsLink" className="flex items-center gap-2">
                   <Globe className="h-3 w-3" /> Link de Google Maps
                 </Label>
-                <Input id="mapsLink" name="mapsLink" placeholder="https://maps.app.goo.gl/..." />
+                <Input id="mapsLink" name="mapsLink" defaultValue={editingField?.google_maps_link} placeholder="https://maps.app.goo.gl/..." />
               </div>
               <DialogFooter>
                 <Button type="submit" disabled={isSubmitting} className="w-full">
-                  {isSubmitting ? "Guardando..." : "Guardar Cancha"}
+                  {isSubmitting ? "Guardando..." : (editingField ? "Actualizar" : "Guardar Cancha")}
                 </Button>
               </DialogFooter>
             </form>
@@ -229,8 +283,8 @@ export default function CanchasPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8"><Edit2 className="h-3.5 w-3.5" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(field)}><Edit2 className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setFieldToDelete(field)}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -247,6 +301,23 @@ export default function CanchasPage() {
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={!!fieldToDelete} onOpenChange={(open) => !open && setFieldToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará la cancha "{fieldToDelete?.name}". No se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteField} className="bg-destructive hover:bg-destructive/90">
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
