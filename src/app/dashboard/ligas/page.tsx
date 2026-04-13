@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Trophy, Search, Edit2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,32 +8,92 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
+import { createClient } from '@/lib/supabase/client'
+import { useUserSession } from '@/contexts/user-role-context'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { League } from '@/lib/types'
-
-const initialLeagues: League[] = [
-  { id: 'l1', name: 'Copa Trinches' },
-  { id: 'l2', name: 'LFA - Liga Fútbol Amateur' },
-  { id: 'l3', name: 'Liga Premier' },
-  { id: 'l4', name: 'Amistoso' },
-];
 
 export default function LigasPage() {
   const { toast } = useToast()
-  const [leagues, setLeagues] = useState<League[]>(initialLeagues)
+  const supabase = createClient()
+  const { clubId } = useUserSession()
+
+  const [leagues, setLeagues] = useState<League[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleAddLeague = (e: React.FormEvent<HTMLFormElement>) => {
+  const fetchData = useCallback(async () => {
+    if (!clubId) return;
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('leagues')
+        .select('*')
+        .eq('club_id', clubId)
+        .order('name', { ascending: true });
+
+      if (error) throw error;
+      setLeagues(data || []);
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al cargar ligas', description: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [clubId, supabase, toast]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleAddLeague = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!clubId) return;
+    setIsSubmitting(true);
+
     const formData = new FormData(e.currentTarget);
-    const newLeague: League = {
-      id: Math.random().toString(36).substr(2, 9),
+    const newLeague = {
       name: formData.get('name') as string,
+      club_id: clubId,
+      enabled: true
     };
-    setLeagues([...leagues, newLeague]);
-    setIsDialogOpen(false);
-    toast({ title: "Liga Registrada", description: `"${newLeague.name}" ha sido añadida.` });
+
+    try {
+      const { data, error } = await supabase
+        .from('leagues')
+        .insert(newLeague)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setLeagues([...leagues, data]);
+      setIsDialogOpen(false);
+      toast({ title: "Liga Registrada", description: `"${newLeague.name}" ha sido añadida.` });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al guardar', description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const toggleEnabled = async (leagueId: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('leagues')
+        .update({ enabled: !currentStatus })
+        .eq('id', leagueId);
+
+      if (error) throw error;
+
+      setLeagues(leagues.map(l => l.id === leagueId ? { ...l, enabled: !currentStatus } : l));
+      toast({ title: "Estado Actualizado" });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
   };
 
   const filteredLeagues = leagues.filter(l => 
@@ -61,7 +120,9 @@ export default function LigasPage() {
                 <Input id="name" name="name" placeholder="Ej: Copa Trinches" required />
               </div>
               <DialogFooter>
-                <Button type="submit">Guardar Liga</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Guardando..." : "Guardar Liga"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -81,21 +142,32 @@ export default function LigasPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="rounded-md border bg-white">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Nombre del Torneo</TableHead>
+                  <TableHead className="text-center">Habilitado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredLeagues.length > 0 ? (
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={3} className="py-8"><Skeleton className="h-12 w-full" /></TableCell>
+                  </TableRow>
+                ) : filteredLeagues.length > 0 ? (
                   filteredLeagues.map((league) => (
                     <TableRow key={league.id}>
                       <TableCell className="font-medium flex items-center gap-2">
                         <Trophy className="h-4 w-4 text-primary" />
                         {league.name}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Switch 
+                          checked={league.enabled} 
+                          onCheckedChange={() => toggleEnabled(league.id, league.enabled)} 
+                        />
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -107,7 +179,7 @@ export default function LigasPage() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={2} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                       No se encontraron ligas.
                     </TableCell>
                   </TableRow>

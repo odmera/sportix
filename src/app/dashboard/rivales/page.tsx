@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Plus, Sword, Search, Edit2, Trash2, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,43 +8,97 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/hooks/use-toast'
+import { createClient } from '@/lib/supabase/client'
+import { useUserSession } from '@/contexts/user-role-context'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Opponent } from '@/lib/types'
-
-const initialOpponents: Opponent[] = [
-  { id: 'o1', name: 'Galaty F.C.' },
-  { id: 'o2', name: 'Ciudad Modelo' },
-  { id: 'o3', name: 'Talen F.C.' },
-  { id: 'o4', name: 'Los Galácticos' },
-  { id: 'o5', name: 'Dep. Cali Amateur' },
-  { id: 'o6', name: 'America Libre' },
-  { id: 'o7', name: 'Barrio Unido' },
-  { id: 'o8', name: 'Inter de Pance' },
-];
 
 export default function RivalesPage() {
   const { toast } = useToast()
-  const [opponents, setOpponents] = useState<Opponent[]>(initialOpponents)
+  const supabase = createClient()
+  const { clubId } = useUserSession()
+
+  const [opponents, setOpponents] = useState<Opponent[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleAddOpponent = (e: React.FormEvent<HTMLFormElement>) => {
+  const fetchData = useCallback(async () => {
+    if (!clubId) return;
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('opponents')
+        .select('*')
+        .eq('club_id', clubId)
+        .order('name', { ascending: true });
+
+      if (error) throw error;
+      setOpponents(data || []);
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al cargar rivales', description: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [clubId, supabase, toast]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleAddOpponent = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!clubId) return;
+    setIsSubmitting(true);
+
     const formData = new FormData(e.currentTarget);
-    const newOpponent: Opponent = {
-      id: Math.random().toString(36).substr(2, 9),
+    const newOpponent = {
       name: formData.get('name') as string,
+      club_id: clubId,
+      enabled: true
     };
-    setOpponents([...opponents, newOpponent]);
-    setIsDialogOpen(false);
-    toast({ title: "Rival Registrado", description: `"${newOpponent.name}" ha sido añadido.` });
+
+    try {
+      const { data, error } = await supabase
+        .from('opponents')
+        .insert(newOpponent)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setOpponents([...opponents, data]);
+      setIsDialogOpen(false);
+      toast({ title: "Rival Registrado", description: `"${newOpponent.name}" ha sido añadido.` });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al guardar', description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const filteredOpponents = useMemo(() => {
-    return opponents.filter(o => 
-      o.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [opponents, searchTerm]);
+  const toggleEnabled = async (opponentId: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('opponents')
+        .update({ enabled: !currentStatus })
+        .eq('id', opponentId);
+
+      if (error) throw error;
+
+      setOpponents(opponents.map(o => o.id === opponentId ? { ...o, enabled: !currentStatus } : o));
+      toast({ title: "Estado Actualizado" });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error', description: error.message });
+    }
+  };
+
+  const filteredOpponents = opponents.filter(o => 
+    o.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -67,7 +120,9 @@ export default function RivalesPage() {
                 <Input id="name" name="name" placeholder="Ej: Galaty F.C." required />
               </div>
               <DialogFooter>
-                <Button type="submit">Guardar Rival</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Guardando..." : "Guardar Rival"}
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -96,12 +151,16 @@ export default function RivalesPage() {
               <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead>Club Rival</TableHead>
-                  <TableHead>ID de Registro</TableHead>
+                  <TableHead className="text-center">Habilitado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredOpponents.length > 0 ? (
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={3} className="py-8"><Skeleton className="h-12 w-full" /></TableCell>
+                  </TableRow>
+                ) : filteredOpponents.length > 0 ? (
                   filteredOpponents.map((opponent) => (
                     <TableRow key={opponent.id} className="hover:bg-muted/30">
                       <TableCell className="font-medium flex items-center gap-3 py-4">
@@ -110,7 +169,12 @@ export default function RivalesPage() {
                         </div>
                         {opponent.name}
                       </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">#{opponent.id}</TableCell>
+                      <TableCell className="text-center">
+                        <Switch 
+                          checked={opponent.enabled} 
+                          onCheckedChange={() => toggleEnabled(opponent.id, opponent.enabled)} 
+                        />
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Button variant="ghost" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
@@ -122,7 +186,7 @@ export default function RivalesPage() {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                      No se encontraron rivales con ese nombre.
+                      No se encontraron rivales.
                     </TableCell>
                   </TableRow>
                 )}

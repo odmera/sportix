@@ -68,19 +68,22 @@ export interface Field {
   name: string;
   city: string;
   location: string;
-  club_id?: string;
+  club_id: string;
+  enabled: boolean;
 }
 
 export interface League {
   id: string;
   name: string;
-  club_id?: string;
+  club_id: string;
+  enabled: boolean;
 }
 
 export interface Opponent {
   id: string;
   name: string;
-  club_id?: string;
+  club_id: string;
+  enabled: boolean;
 }
 
 export interface Match {
