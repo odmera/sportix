@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, MapPin, Search, Edit2, Trash2 } from 'lucide-react'
+import { Plus, MapPin, Search, Edit2, Trash2, Map, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
@@ -59,6 +60,8 @@ export default function CanchasPage() {
       name: formData.get('name') as string,
       city: formData.get('city') as string,
       location: formData.get('location') as string,
+      field_type: formData.get('fieldType') as string,
+      google_maps_link: formData.get('mapsLink') as string,
       club_id: clubId,
       enabled: true
     };
@@ -112,28 +115,49 @@ export default function CanchasPage() {
               <Plus className="h-4 w-4" /> Nueva Cancha
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>Registrar Nueva Cancha</DialogTitle>
               <DialogDescription>Ingresa los detalles del escenario deportivo.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAddField} className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Nombre de la Cancha</Label>
+                <Label htmlFor="name">Nombre de la Cancha *</Label>
                 <Input id="name" name="name" placeholder="Ej: La Troja" required />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="city">Ciudad</Label>
+                  <Label htmlFor="city">Ciudad *</Label>
                   <Input id="city" name="city" placeholder="Ej: Cali" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="location">Ubicación / Barrio</Label>
-                  <Input id="location" name="location" placeholder="Ej: Pance" required />
+                  <Input id="location" name="location" placeholder="Ej: Pance" />
                 </div>
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="fieldType">Tipo de Escenario</Label>
+                <Select name="fieldType" defaultValue="Sintética">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Seleccionar tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Sintética">Sintética</SelectItem>
+                    <SelectItem value="Grama Natural">Grama Natural</SelectItem>
+                    <SelectItem value="Cemento / Placa">Cemento / Placa</SelectItem>
+                    <SelectItem value="Tablado">Tablado (Coliseo)</SelectItem>
+                    <SelectItem value="Arena">Arena</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="mapsLink" className="flex items-center gap-2">
+                  <Globe className="h-3 w-3" /> Link de Google Maps
+                </Label>
+                <Input id="mapsLink" name="mapsLink" placeholder="https://maps.app.goo.gl/..." />
+              </div>
               <DialogFooter>
-                <Button type="submit" disabled={isSubmitting}>
+                <Button type="submit" disabled={isSubmitting} className="w-full">
                   {isSubmitting ? "Guardando..." : "Guardar Cancha"}
                 </Button>
               </DialogFooter>
@@ -148,19 +172,20 @@ export default function CanchasPage() {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por nombre o ciudad..."
-              className="pl-8"
+              className="pl-8 bg-white"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border bg-white">
+          <div className="rounded-md border bg-white overflow-hidden">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-muted/50">
                 <TableRow>
                   <TableHead>Nombre</TableHead>
-                  <TableHead>Ciudad</TableHead>
+                  <TableHead>Ciudad / Tipo</TableHead>
+                  <TableHead className="text-center">Ubicación</TableHead>
                   <TableHead className="text-center">Habilitado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
@@ -168,16 +193,34 @@ export default function CanchasPage() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="py-8"><Skeleton className="h-12 w-full" /></TableCell>
+                    <TableCell colSpan={5} className="py-8"><Skeleton className="h-12 w-full" /></TableCell>
                   </TableRow>
                 ) : filteredFields.length > 0 ? (
                   filteredFields.map((field) => (
-                    <TableRow key={field.id}>
-                      <TableCell className="font-medium flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-primary" />
-                        {field.name}
+                    <TableRow key={field.id} className="hover:bg-muted/30">
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 text-primary" />
+                          {field.name}
+                        </div>
                       </TableCell>
-                      <TableCell>{field.city}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="text-sm">{field.city}</span>
+                          <span className="text-[10px] text-muted-foreground uppercase font-bold">{field.field_type}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {field.google_maps_link ? (
+                          <Button variant="ghost" size="sm" asChild className="h-8 gap-1 text-xs text-primary">
+                            <a href={field.google_maps_link} target="_blank" rel="noopener noreferrer">
+                              <Map className="h-3.5 w-3.5" /> Ver Mapa
+                            </a>
+                          </Button>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground italic">Sin link</span>
+                        )}
+                      </TableCell>
                       <TableCell className="text-center">
                         <Switch 
                           checked={field.enabled} 
@@ -185,16 +228,16 @@ export default function CanchasPage() {
                         />
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8"><Edit2 className="h-3.5 w-3.5" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                       No se encontraron canchas.
                     </TableCell>
                   </TableRow>

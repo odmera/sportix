@@ -68,6 +68,8 @@ export interface Field {
   name: string;
   city: string;
   location: string;
+  field_type?: string;
+  google_maps_link?: string;
   club_id: string;
   enabled: boolean;
 }
@@ -75,6 +77,11 @@ export interface Field {
 export interface League {
   id: string;
   name: string;
+  season_year: string;
+  tournament_status: 'En curso' | 'Finalizado' | 'Archivada';
+  standings_link?: string;
+  official_link?: string;
+  admin_link?: string;
   club_id: string;
   enabled: boolean;
 }
@@ -82,6 +89,7 @@ export interface League {
 export interface Opponent {
   id: string;
   name: string;
+  logo_url?: string;
   club_id: string;
   enabled: boolean;
 }
