@@ -288,7 +288,6 @@ export default function RifasPage() {
     const id = raffleToDelete;
     if (!id) return;
     
-    // Safety check: Don't allow deletion if numbers are managed
     if (selectedRaffleId === id) {
       const hasManagedNumbers = numbers.some(n => n.status !== 'available');
       if (hasManagedNumbers) {
@@ -376,7 +375,6 @@ export default function RifasPage() {
       if (currentStep >= steps) {
         clearInterval(interval);
         
-        // Pick winner after animation
         const winnerIndex = Math.floor(Math.random() * paidNumbers.length);
         const winner = paidNumbers[winnerIndex];
         
