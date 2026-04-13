@@ -14,6 +14,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { uploadFile } from '@/lib/supabase/storage'
 import type { Opponent } from '@/lib/types'
 

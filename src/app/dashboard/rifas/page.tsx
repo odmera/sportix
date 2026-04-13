@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -851,7 +850,6 @@ export default function RifasPage() {
                                   editingNumber.seller_id === p.id && "bg-accent"
                                 )}
                                 onClick={() => {
-                                  // Update seller AND force update buyer fields with new seller data
                                   setEditingNumber({
                                     ...editingNumber, 
                                     seller_id: p.id,
