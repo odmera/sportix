@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo } from 'react'
@@ -28,10 +27,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
-import { format } from 'date-fns'
+import { format, addDays } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
 import { AttendanceDialog } from '@/components/attendance-dialog'
@@ -58,25 +63,43 @@ const initialOpponents: Opponent[] = [
   { id: 'o1', name: 'Galaty F.C.', club_id: '', enabled: true },
   { id: 'o2', name: 'Los Galácticos', club_id: '', enabled: true },
   { id: 'o3', name: 'Dep. Norte', club_id: '', enabled: true },
+  { id: 'o4', name: 'Barrio Unido', club_id: '', enabled: true },
+  { id: 'o5', name: 'Titanes F.C.', club_id: '', enabled: true },
 ];
 
+// Generador de 22 partidos programados
+const generateUpcomingMatches = (): Match[] => {
+  const upcoming: Match[] = [];
+  const baseDate = new Date();
+  
+  for (let i = 1; i <= 22; i++) {
+    const rivalIndex = (i % 5);
+    const rival = initialOpponents[rivalIndex];
+    const teamIndex = (i % 3);
+    const team = mockTeams[teamIndex];
+    
+    upcoming.push({
+      id: `upcoming-${i}`,
+      teamId: team.id,
+      rivalId: rival.id,
+      rivalName: rival.name,
+      date: format(addDays(baseDate, i * 7), "yyyy-MM-dd'T'18:00:00"),
+      fieldId: i % 2 === 0 ? 'f1' : 'f2',
+      fieldName: i % 2 === 0 ? 'La Troja' : 'Super Bowl',
+      leagueId: 'l1',
+      leagueName: 'Copa Trinches',
+      type: 'Liga',
+      status: 'upcoming',
+      club_id: ''
+    });
+  }
+  return upcoming;
+};
+
 const initialMockMatches: Match[] = [
+  ...generateUpcomingMatches(),
   { 
-    id: 'm1', 
-    teamId: 't1', 
-    rivalId: 'o1', 
-    rivalName: 'Galaty F.C.', 
-    date: '2024-05-25T18:00:00', 
-    fieldId: 'f1', 
-    fieldName: 'La Troja', 
-    leagueId: 'l1', 
-    leagueName: 'Copa Trinches', 
-    type: 'Liga', 
-    status: 'upcoming', 
-    club_id: '' 
-  },
-  { 
-    id: 'm2', 
+    id: 'm-hist-1', 
     teamId: 't1', 
     rivalId: 'o2', 
     rivalName: 'Los Galácticos', 
@@ -95,7 +118,7 @@ const initialMockMatches: Match[] = [
     goalscorers: 'Barbas (3), Andrés (2), Óscar (1), Sebas (2)'
   },
   { 
-    id: 'm3', 
+    id: 'm-hist-2', 
     teamId: 't1', 
     rivalId: 'o3', 
     rivalName: 'Dep. Norte', 
@@ -114,7 +137,7 @@ const initialMockMatches: Match[] = [
     goalscorers: 'Barbas (1), Juanito (1)'
   },
   { 
-    id: 'm4', 
+    id: 'm-hist-3', 
     teamId: 't2', 
     rivalId: 'o1', 
     rivalName: 'Galaty F.C.', 
@@ -185,10 +208,9 @@ export default function PartidosPage() {
         const isWin = result.goals_for > result.goals_against;
         const isDraw = result.goals_for === result.goals_against;
         
-        // Simulación sutil de goleadores para el historial basado en stats
         const goalscorersStr = stats
           .filter(s => s.goals > 0)
-          .map(s => `Jugador (x${s.goals})`) // En prod aquí iría el nombre real del jugador
+          .map(s => `Jugador (x${s.goals})`)
           .join(', ');
 
         return {
@@ -211,11 +233,16 @@ export default function PartidosPage() {
     });
   };
 
-  const filteredMatches = matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam);
+  const filteredMatches = useMemo(() => 
+    matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam),
+  [matches, selectedTeam]);
+
+  const upcomingCount = filteredMatches.filter(m => m.status === 'upcoming').length;
+  const playedCount = filteredMatches.filter(m => m.status === 'played').length;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-background/95 backdrop-blur-sm sticky top-[-1.5rem] z-20 pb-4 border-b">
         <div className="flex items-center gap-2">
           <Select value={selectedTeam} onValueChange={setSelectedTeam}>
             <SelectTrigger className="w-[200px] bg-white">
@@ -232,8 +259,8 @@ export default function PartidosPage() {
 
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-primary text-primary-foreground font-headline">
-                <Plus className="mr-2 h-4 w-4" /> Programar Partido
+              <Button className="bg-primary text-primary-foreground font-headline shadow-md">
+                <Plus className="mr-2 h-4 w-4" /> Programar
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
@@ -308,106 +335,120 @@ export default function PartidosPage() {
         </div>
       </div>
 
-      <div className="grid gap-6">
-        <h3 className="font-bold text-lg flex items-center gap-2">
-          <CalendarDays className="h-5 w-5 text-primary" /> Próximos Encuentros
-        </h3>
-        
-        <div className="grid gap-4">
-          {filteredMatches.filter(m => m.status === 'upcoming').length > 0 ? (
-            filteredMatches.filter(m => m.status === 'upcoming').map((match) => {
-              const team = mockTeams.find(t => t.id === match.teamId);
-              return (
-                <Card key={match.id} className={cn("border-l-4 transition-all hover:shadow-md", team?.color.replace('bg-', 'border-'))}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="font-normal">{team?.name}</Badge>
-                        <Badge variant="outline" className="font-normal">{match.leagueName}</Badge>
-                      </div>
-                      <Badge className="bg-primary/10 text-primary border-primary/20">PROGRAMADO</Badge>
-                    </div>
-                    <CardTitle className="text-xl mt-2 flex items-center gap-3">
-                      vs. {match.rivalName}
-                      <Sword className="h-4 w-4 text-muted-foreground" />
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <CalendarIcon className="h-3.5 w-3.5 text-primary" />
-                        {format(new Date(match.date), "dd MMM, yyyy 'a las' HH:mm'hs'", { locale: es })}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <MapPin className="h-3.5 w-3.5 text-primary" />
-                        {match.fieldName}
-                      </div>
-                    </div>
-                    <div className="mt-6 flex flex-wrap gap-2">
-                      <Button size="sm" variant="default" className="gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
-                        <Trophy className="h-4 w-4" /> Registrar Resultado
-                      </Button>
-                      <Button size="sm" variant="outline" className="gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
-                        <LayoutList className="h-4 w-4" /> Control Asistencia
-                      </Button>
-                      <Button size="sm" variant="ghost">Editar</Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })
-          ) : (
-            <p className="text-center text-muted-foreground py-8 border rounded-lg border-dashed bg-muted/5">No hay partidos programados.</p>
-          )}
-        </div>
+      <Tabs defaultValue="upcoming" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-6">
+          <TabsTrigger value="upcoming" className="flex items-center gap-2">
+            <CalendarDays className="h-4 w-4" />
+            Próximos
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{upcomingCount}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="history" className="flex items-center gap-2">
+            <Trophy className="h-4 w-4" />
+            Historial
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{playedCount}</Badge>
+          </TabsTrigger>
+        </TabsList>
 
-        <h3 className="font-bold text-lg flex items-center gap-2 mt-4">
-          <Trophy className="h-5 w-5 text-primary" /> Historial de Partidos
-        </h3>
-
-        <div className="space-y-4">
-          {filteredMatches.filter(m => m.status === 'played').length > 0 ? (
-            filteredMatches.filter(m => m.status === 'played').map((match) => (
-              <div key={match.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg bg-card border shadow-sm hover:shadow-md transition-shadow gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                     <Badge variant="outline" className="text-[10px] py-0 h-4 font-normal">
-                      {mockTeams.find(t => t.id === match.teamId)?.name}
-                     </Badge>
-                     <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                        {format(new Date(match.date), "dd MMM, yyyy", { locale: es })} • {match.leagueName}
-                     </span>
-                  </div>
-                  <p className="font-bold text-lg">{match.rivalName}</p>
-                  {match.goalscorers && (
-                    <p className="text-xs text-muted-foreground italic mt-1 line-clamp-1">
-                      Goles: {match.goalscorers}
-                    </p>
-                  )}
-                </div>
-                <div className="flex items-center justify-between sm:justify-end gap-6">
-                  <div className="flex flex-col items-center">
-                    <div className="text-3xl font-black font-mono tracking-tighter text-primary">{match.result}</div>
-                    <Badge className={cn(
-                      "px-3 py-0.5 font-black uppercase text-[9px] mt-1",
-                      match.win ? "bg-green-600" : (match.goals_for === match.goals_against ? "bg-slate-500" : "bg-destructive")
-                    )}>
-                      {match.win ? "Victoria" : (match.goals_for === match.goals_against ? "Empate" : "Derrota")}
-                    </Badge>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full text-muted-foreground hover:text-primary" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }} title="Ver/Editar Ficha">
-                      <Edit3 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
+        <TabsContent value="upcoming" className="space-y-4 animate-in fade-in-50 duration-300">
+          <div className="grid gap-4">
+            {filteredMatches.filter(m => m.status === 'upcoming').length > 0 ? (
+              filteredMatches.filter(m => m.status === 'upcoming').map((match) => {
+                const team = mockTeams.find(t => t.id === match.teamId);
+                return (
+                  <Card key={match.id} className={cn("border-l-4 transition-all hover:shadow-md", team?.color.replace('bg-', 'border-'))}>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="secondary" className="font-normal text-[10px]">{team?.name}</Badge>
+                          <Badge variant="outline" className="font-normal text-[10px]">{match.leagueName}</Badge>
+                        </div>
+                        <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] uppercase font-black">PROGRAMADO</Badge>
+                      </div>
+                      <CardTitle className="text-xl mt-2 flex items-center gap-3 font-headline">
+                        vs. {match.rivalName}
+                        <Sword className="h-4 w-4 text-muted-foreground opacity-50" />
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-2">
+                          <CalendarIcon className="h-3.5 w-3.5 text-primary" />
+                          {format(new Date(match.date), "dd MMM, yyyy 'a las' HH:mm'hs'", { locale: es })}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-3.5 w-3.5 text-primary" />
+                          {match.fieldName}
+                        </div>
+                      </div>
+                      <div className="mt-6 flex flex-wrap gap-2">
+                        <Button size="sm" variant="default" className="gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
+                          <Trophy className="h-4 w-4" /> Registrar Resultado
+                        </Button>
+                        <Button size="sm" variant="outline" className="gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
+                          <LayoutList className="h-4 w-4" /> Control Asistencia
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })
+            ) : (
+              <div className="text-center text-muted-foreground py-12 border rounded-lg border-dashed bg-muted/5">
+                <CalendarDays className="mx-auto h-12 w-12 opacity-10 mb-4" />
+                <p>No hay partidos programados para este equipo.</p>
               </div>
-            ))
-          ) : (
-            <p className="text-center text-muted-foreground py-8 border rounded-lg border-dashed bg-muted/5">No hay partidos jugados.</p>
-          )}
-        </div>
-      </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="history" className="space-y-4 animate-in fade-in-50 duration-300">
+          <div className="space-y-4">
+            {filteredMatches.filter(m => m.status === 'played').length > 0 ? (
+              filteredMatches.filter(m => m.status === 'played').map((match) => (
+                <div key={match.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg bg-card border shadow-sm hover:shadow-md transition-shadow gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                       <Badge variant="outline" className="text-[10px] py-0 h-4 font-normal">
+                        {mockTeams.find(t => t.id === match.teamId)?.name}
+                       </Badge>
+                       <span className="text-[10px] uppercase font-bold text-muted-foreground">
+                          {format(new Date(match.date), "dd MMM, yyyy", { locale: es })} • {match.leagueName}
+                       </span>
+                    </div>
+                    <p className="font-bold text-lg font-headline">{match.rivalName}</p>
+                    {match.goalscorers && (
+                      <p className="text-xs text-muted-foreground italic mt-1 line-clamp-1">
+                        Goles: {match.goalscorers}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-6">
+                    <div className="flex flex-col items-center">
+                      <div className="text-3xl font-black font-mono tracking-tighter text-primary">{match.result}</div>
+                      <Badge className={cn(
+                        "px-3 py-0.5 font-black uppercase text-[9px] mt-1",
+                        match.win ? "bg-green-600" : (match.goals_for === match.goals_against ? "bg-slate-500" : "bg-destructive")
+                      )}>
+                        {match.win ? "Victoria" : (match.goals_for === match.goals_against ? "Empate" : "Derrota")}
+                      </Badge>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full text-muted-foreground hover:text-primary" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }} title="Ver/Editar Ficha">
+                        <Edit3 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="text-center text-muted-foreground py-12 border rounded-lg border-dashed bg-muted/5">
+                <Trophy className="mx-auto h-12 w-12 opacity-10 mb-4" />
+                <p>Aún no se han registrado resultados históricos.</p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <AttendanceDialog 
         isOpen={isAttendanceOpen} 
