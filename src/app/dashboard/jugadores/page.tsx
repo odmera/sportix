@@ -26,7 +26,8 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowLeft,
-  Check
+  Check,
+  Save
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -83,6 +84,7 @@ export default function JugadoresPage() {
   const supabase = createClient();
   const { clubId } = useUserSession();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   
   const [players, setPlayers] = useState<Player[]>([])
   const [teams, setTeams] = useState<{id: string, name: string}[]>([])
@@ -101,6 +103,9 @@ export default function JugadoresPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // State for form validation
+  const [formValues, setFormValues] = useState<Partial<Player>>({});
 
   const fetchData = useCallback(async () => {
     if (!clubId) return;
@@ -136,6 +141,15 @@ export default function JugadoresPage() {
     });
   }, [players, searchTerm, selectedTeam, activeTab]);
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormValues(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
+    setFormValues(prev => ({ ...prev, [name]: value }));
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -144,17 +158,25 @@ export default function JugadoresPage() {
     }
   };
 
-  const handleSavePlayer = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // Validates Step 1 (Mandatory fields)
+  const isStep1Valid = useMemo(() => {
+    const v = formValues;
+    return !!(v.first_name && v.last_name && v.doc_type && v.doc_num && v.birth_date && v.email && v.team_id && v.position && v.status);
+  }, [formValues]);
+
+  const handleSavePlayer = async (e?: React.FormEvent<HTMLFormElement>) => {
+    if (e) e.preventDefault();
     if (!clubId) return;
+    
+    // Final check of mandatory fields
+    if (!isStep1Valid) {
+      toast({ variant: 'destructive', title: "Datos incompletos", description: "Por favor completa todos los campos marcados como obligatorios en el Paso 1." });
+      setCurrentStep(1);
+      return;
+    }
+
     setIsSubmitting(true);
     
-    const formData = new FormData(e.currentTarget);
-    const getOptionalValue = (name: string) => {
-      const val = formData.get(name) as string;
-      return val && val !== 'none' && val.trim() !== '' ? val : null;
-    };
-
     try {
       let photo_url = editingPlayer?.photo_url || null;
       
@@ -164,27 +186,11 @@ export default function JugadoresPage() {
       }
 
       const playerData = {
-        first_name: formData.get('firstName') as string,
-        last_name: formData.get('lastName') as string,
-        nickname: getOptionalValue('nickname'),
-        shirt_number: formData.get('shirtNumber') ? Number(formData.get('shirtNumber')) : null,
-        preferred_foot: getOptionalValue('preferredFoot'),
-        doc_type: formData.get('docType') as any,
-        doc_num: formData.get('docNum') as string,
-        birth_date: getOptionalValue('birthDate'),
-        height: formData.get('height') ? Number(formData.get('height')) : null,
-        weight: formData.get('weight') ? Number(formData.get('weight')) : null,
-        email: getOptionalValue('email'),
-        phone: getOptionalValue('phone'),
-        health_provider: getOptionalValue('health_provider'),
-        blood_type: getOptionalValue('blood_type'),
-        emergency_contact_name: getOptionalValue('emergency_contact_name'),
-        emergency_contact_phone: getOptionalValue('emergency_contact_phone'),
-        medical_notes: getOptionalValue('medical_notes'),
-        position: formData.get('position') as any,
-        position_secondary: getOptionalValue('position_secondary') === 'none' ? null : getOptionalValue('position_secondary'),
-        team_id: formData.get('teamId') as string,
-        status: (formData.get('status') as any) || 'Activo',
+        ...formValues,
+        nickname: formValues.nickname || null,
+        shirt_number: formValues.shirt_number ? Number(formValues.shirt_number) : null,
+        height: formValues.height ? Number(formValues.height) : null,
+        weight: formValues.weight ? Number(formValues.weight) : null,
         club_id: clubId,
         photo_url: photo_url,
         enabled: editingPlayer ? editingPlayer.enabled : true
@@ -235,6 +241,7 @@ export default function JugadoresPage() {
     setSelectedFile(null);
     setPreviewUrl(null);
     setCurrentStep(1);
+    setFormValues({});
   };
 
   const togglePlayerStatus = async (player: Player) => {
@@ -269,12 +276,41 @@ export default function JugadoresPage() {
 
   const openEditForm = (player: Player) => {
     setEditingPlayer(player);
+    setFormValues({
+      first_name: player.first_name,
+      last_name: player.last_name,
+      nickname: player.nickname,
+      doc_type: player.doc_type,
+      doc_num: player.doc_num,
+      birth_date: player.birth_date,
+      email: player.email,
+      phone: player.phone,
+      team_id: player.team_id,
+      position: player.position,
+      status: player.status,
+      shirt_number: player.shirt_number,
+      preferred_foot: player.preferred_foot,
+      position_secondary: player.position_secondary,
+      height: player.height,
+      weight: player.weight,
+      blood_type: player.blood_type,
+      health_provider: player.health_provider,
+      medical_notes: player.medical_notes,
+      emergency_contact_name: player.emergency_contact_name,
+      emergency_contact_phone: player.emergency_contact_phone
+    });
     setPreviewUrl(player.photo_url || null);
     setIsFormDialogOpen(true);
     setCurrentStep(1);
   };
 
-  const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 4));
+  const nextStep = () => {
+    if (currentStep === 1 && !isStep1Valid) {
+      toast({ variant: 'destructive', title: "Campos faltantes", description: "Completa los campos obligatorios del Paso 1 para continuar." });
+      return;
+    }
+    setCurrentStep(prev => Math.min(prev + 1, 4));
+  }
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
 
   return (
@@ -297,7 +333,9 @@ export default function JugadoresPage() {
                     {editingPlayer ? `Editar: ${editingPlayer.first_name}` : 'Registro de Jugador'}
                   </DialogTitle>
                   <DialogDescription>
-                    Completa los datos en 4 sencillos pasos.
+                    {isStep1Valid 
+                      ? 'Puedes guardar ahora o completar el perfil detallado.' 
+                      : 'Completa la información básica obligatoria para registrar al jugador.'}
                   </DialogDescription>
                 </div>
                 <div className="flex items-center gap-1">
@@ -314,7 +352,7 @@ export default function JugadoresPage() {
               </div>
             </DialogHeader>
             
-            <form onSubmit={handleSavePlayer} className="space-y-0">
+            <form ref={formRef} onSubmit={handleSavePlayer} className="space-y-0">
               <div className="p-6 pt-2">
                 {/* STEP 1: IDENTIDAD Y ASIGNACIÓN OBLIGATORIA */}
                 {currentStep === 1 && (
@@ -340,47 +378,47 @@ export default function JugadoresPage() {
 
                       <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
                         <div className="space-y-2">
-                          <Label>Nombres *</Label>
-                          <Input name="firstName" defaultValue={editingPlayer?.first_name} required placeholder="Juan" />
+                          <Label className="flex gap-1">Nombres <span className="text-destructive">*</span></Label>
+                          <Input name="first_name" value={formValues.first_name || ''} onChange={handleInputChange} required placeholder="Juan" />
                         </div>
                         <div className="space-y-2">
-                          <Label>Apellidos *</Label>
-                          <Input name="lastName" defaultValue={editingPlayer?.last_name} required placeholder="Rodríguez" />
+                          <Label className="flex gap-1">Apellidos <span className="text-destructive">*</span></Label>
+                          <Input name="last_name" value={formValues.last_name || ''} onChange={handleInputChange} required placeholder="Rodríguez" />
                         </div>
                         <div className="space-y-2">
                           <Label>Apodo / Seudónimo</Label>
-                          <Input name="nickname" defaultValue={editingPlayer?.nickname || ''} placeholder="Ej: El Toro" />
+                          <Input name="nickname" value={formValues.nickname || ''} onChange={handleInputChange} placeholder="Ej: El Toro" />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-2">
-                            <Label>Documento *</Label>
-                            <Select name="docType" defaultValue={editingPlayer?.doc_type || 'Cédula'} required>
-                              <SelectTrigger><SelectValue /></SelectTrigger>
+                            <Label className="flex gap-1">Doc. <span className="text-destructive">*</span></Label>
+                            <Select name="doc_type" value={formValues.doc_type} onValueChange={(v) => handleSelectChange('doc_type', v)} required>
+                              <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
                               <SelectContent>
                                 {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                               </SelectContent>
                             </Select>
                           </div>
                           <div className="space-y-2">
-                            <Label>Número *</Label>
-                            <Input name="docNum" defaultValue={editingPlayer?.doc_num} required placeholder="1234..." />
+                            <Label className="flex gap-1">Número <span className="text-destructive">*</span></Label>
+                            <Input name="doc_num" value={formValues.doc_num || ''} onChange={handleInputChange} required placeholder="1234..." />
                           </div>
                         </div>
                         <div className="space-y-2">
-                          <Label>Fecha de Nacimiento *</Label>
-                          <Input name="birthDate" type="date" defaultValue={editingPlayer?.birth_date} required />
+                          <Label className="flex gap-1">Fecha Nacimiento <span className="text-destructive">*</span></Label>
+                          <Input name="birth_date" type="date" value={formValues.birth_date || ''} onChange={handleInputChange} required />
                         </div>
                         <div className="space-y-2">
-                          <Label>Correo Electrónico *</Label>
-                          <Input name="email" type="email" defaultValue={editingPlayer?.email} required placeholder="juan@ejemplo.com" />
+                          <Label className="flex gap-1">Correo Electrónico <span className="text-destructive">*</span></Label>
+                          <Input name="email" type="email" value={formValues.email || ''} onChange={handleInputChange} required placeholder="juan@ejemplo.com" />
                         </div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-dashed">
                       <div className="space-y-2">
-                        <Label>Equipo / Categoría *</Label>
-                        <Select name="teamId" defaultValue={editingPlayer?.team_id} required>
+                        <Label className="flex gap-1">Equipo / Categoría <span className="text-destructive">*</span></Label>
+                        <Select name="team_id" value={formValues.team_id} onValueChange={(v) => handleSelectChange('team_id', v)} required>
                           <SelectTrigger><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
                           <SelectContent>
                             {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
@@ -388,11 +426,24 @@ export default function JugadoresPage() {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Posición Natural *</Label>
-                        <Select name="position" defaultValue={editingPlayer?.position} required>
+                        <Label className="flex gap-1">Posición Natural <span className="text-destructive">*</span></Label>
+                        <Select name="position" value={formValues.position} onValueChange={(v) => handleSelectChange('position', v)} required>
                           <SelectTrigger><SelectValue placeholder="Elegir posición" /></SelectTrigger>
                           <SelectContent>
                             {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Teléfono del Jugador</Label>
+                        <Input name="phone" value={formValues.phone || ''} onChange={handleInputChange} placeholder="300 123 4567" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex gap-1">Condición Actual <span className="text-destructive">*</span></Label>
+                        <Select name="status" value={formValues.status || 'Activo'} onValueChange={(v) => handleSelectChange('status', v)} required>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {playerStatuses.map(status => <SelectItem key={status} value={status}>{status}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
@@ -409,15 +460,15 @@ export default function JugadoresPage() {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div className="space-y-2">
                         <Label>Estatura (cm)</Label>
-                        <Input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" />
+                        <Input type="number" name="height" value={formValues.height || ''} onChange={handleInputChange} placeholder="175" />
                       </div>
                       <div className="space-y-2">
                         <Label>Peso (kg)</Label>
-                        <Input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" />
+                        <Input type="number" name="weight" value={formValues.weight || ''} onChange={handleInputChange} placeholder="70" />
                       </div>
                       <div className="space-y-2">
                         <Label>RH / Sangre</Label>
-                        <Select name="blood_type" defaultValue={editingPlayer?.blood_type || undefined}>
+                        <Select name="blood_type" value={formValues.blood_type || undefined} onValueChange={(v) => handleSelectChange('blood_type', v)}>
                           <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
                           <SelectContent>
                             {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(rh => (
@@ -428,31 +479,31 @@ export default function JugadoresPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>EPS / Seguro</Label>
-                        <Input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura" />
+                        <Input name="health_provider" value={formValues.health_provider || ''} onChange={handleInputChange} placeholder="Ej: Sura" />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label>Observaciones Médicas / Alergias</Label>
-                      <Textarea name="medical_notes" defaultValue={editingPlayer?.medical_notes || ''} placeholder="Ej: Alérgico a la Penicilina..." rows={4} />
+                      <Textarea name="medical_notes" value={formValues.medical_notes || ''} onChange={handleInputChange} placeholder="Ej: Alérgico a la Penicilina..." rows={4} />
                     </div>
                   </div>
                 )}
 
-                {/* STEP 3: ASIGNACIÓN DEPORTIVA (RESTO) */}
+                {/* STEP 3: ASIGNACIÓN DEPORTIVA (SECUNDARIA) */}
                 {currentStep === 3 && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
                     <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
-                      <Trophy className="h-4 w-4" /> Detalles Deportivos
+                      <Trophy className="h-4 w-4" /> Detalles Deportivos Adicionales
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
                         <div className="space-y-2">
                           <Label>Dorsal (#)</Label>
-                          <Input type="number" name="shirtNumber" defaultValue={editingPlayer?.shirt_number} placeholder="10" />
+                          <Input type="number" name="shirt_number" value={formValues.shirt_number || ''} onChange={handleInputChange} placeholder="10" />
                         </div>
                         <div className="space-y-2">
                           <Label>Pie Hábil</Label>
-                          <Select name="preferredFoot" defaultValue={editingPlayer?.preferred_foot}>
+                          <Select name="preferred_foot" value={formValues.preferred_foot || undefined} onValueChange={(v) => handleSelectChange('preferred_foot', v)}>
                             <SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger>
                             <SelectContent>
                               {feet.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
@@ -463,20 +514,11 @@ export default function JugadoresPage() {
                       <div className="space-y-4">
                         <div className="space-y-2">
                           <Label>Posición Secundaria</Label>
-                          <Select name="position_secondary" defaultValue={editingPlayer?.position_secondary || 'none'}>
+                          <Select name="position_secondary" value={formValues.position_secondary || 'none'} onValueChange={(v) => handleSelectChange('position_secondary', v)}>
                             <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">Ninguna</SelectItem>
                               {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{p}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Condición Actual *</Label>
-                          <Select name="status" defaultValue={editingPlayer?.status || "Activo"} required>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              {playerStatuses.map(status => <SelectItem key={status} value={status}>{status}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </div>
@@ -492,33 +534,29 @@ export default function JugadoresPage() {
                       <HeartPulse className="h-4 w-4" /> Contacto y Emergencia
                     </h3>
                     <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label>Teléfono del Jugador</Label>
-                        <Input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" />
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-dashed">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label>Nombre Contacto Emergencia</Label>
-                          <Input name="emergency_contact_name" defaultValue={editingPlayer?.emergency_contact_name || ''} placeholder="Ej: María (Madre)" />
+                          <Input name="emergency_contact_name" value={formValues.emergency_contact_name || ''} onChange={handleInputChange} placeholder="Ej: María (Madre)" />
                         </div>
                         <div className="space-y-2">
                           <Label>Teléfono Emergencia</Label>
-                          <Input name="emergency_contact_phone" defaultValue={editingPlayer?.emergency_contact_phone || ''} placeholder="300 987 6543" />
+                          <Input name="emergency_contact_phone" value={formValues.emergency_contact_phone || ''} onChange={handleInputChange} placeholder="300 987 6543" />
                         </div>
                       </div>
                     </div>
                     <div className="p-4 bg-primary/5 rounded-lg border border-primary/10 flex items-start gap-3">
                       <AlertCircle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                       <p className="text-xs text-primary/80">
-                        Al guardar, el jugador quedará registrado como <strong>Habilitado</strong> para convocatorias automáticamente. Puedes cambiar esto después desde la tabla principal.
+                        Al guardar, el jugador quedará registrado como <strong>Habilitado</strong> para convocatorias automáticamente.
                       </p>
                     </div>
                   </div>
                 )}
               </div>
 
-              <DialogFooter className="p-6 border-t bg-muted/20 flex flex-row items-center justify-between">
-                <div className="flex gap-2">
+              <DialogFooter className="p-6 border-t bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex gap-2 w-full sm:w-auto">
                   <Button type="button" variant="ghost" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
                   {currentStep > 1 && (
                     <Button type="button" variant="outline" onClick={prevStep} className="gap-2">
@@ -527,14 +565,33 @@ export default function JugadoresPage() {
                   )}
                 </div>
                 
-                <div className="flex gap-2">
-                  {currentStep < 4 ? (
-                    <Button type="button" onClick={nextStep} className="gap-2 min-w-[120px]">
+                <div className="flex gap-2 w-full sm:w-auto justify-end">
+                  {/* Smart Save Button: Enabled as soon as Step 1 is valid */}
+                  <Button 
+                    type="button" 
+                    onClick={() => handleSavePlayer()} 
+                    disabled={!isStep1Valid || isSubmitting}
+                    variant={currentStep === 4 ? "default" : "outline"}
+                    className={cn(
+                      "gap-2 min-w-[120px]",
+                      isStep1Valid && currentStep < 4 && "border-primary text-primary hover:bg-primary/5"
+                    )}
+                  >
+                    {isSubmitting ? 'Guardando...' : (
+                      <>
+                        {currentStep === 4 ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+                        {currentStep === 4 ? 'Finalizar' : 'Guardar Ahora'}
+                      </>
+                    )}
+                  </Button>
+
+                  {currentStep < 4 && (
+                    <Button 
+                      type="button" 
+                      onClick={nextStep} 
+                      className="gap-2 min-w-[120px] bg-primary"
+                    >
                       Siguiente <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  ) : (
-                    <Button type="submit" disabled={isSubmitting} className="gap-2 min-w-[140px] shadow-lg bg-primary hover:bg-primary/90">
-                      {isSubmitting ? 'Guardando...' : <><Check className="h-4 w-4" /> Guardar Jugador</>}
                     </Button>
                   )}
                 </div>
