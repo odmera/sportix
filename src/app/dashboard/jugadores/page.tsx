@@ -104,8 +104,9 @@ export default function JugadoresPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  // State for form validation
-  const [formValues, setFormValues] = useState<Partial<Player>>({});
+  const [formValues, setFormValues] = useState<Partial<Player>>({
+    status: 'Activo'
+  });
 
   const fetchData = useCallback(async () => {
     if (!clubId) return;
@@ -158,19 +159,32 @@ export default function JugadoresPage() {
     }
   };
 
-  // Validates Step 1 (Mandatory fields)
+  // Validates mandatory fields from Step 1
   const isStep1Valid = useMemo(() => {
     const v = formValues;
-    return !!(v.first_name && v.last_name && v.doc_type && v.doc_num && v.birth_date && v.email && v.team_id && v.position && v.status);
+    return !!(
+      v.first_name && 
+      v.last_name && 
+      v.doc_type && 
+      v.doc_num && 
+      v.birth_date && 
+      v.email && 
+      v.team_id && 
+      v.position && 
+      v.status
+    );
   }, [formValues]);
 
   const handleSavePlayer = async (e?: React.FormEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
     if (!clubId) return;
     
-    // Final check of mandatory fields
     if (!isStep1Valid) {
-      toast({ variant: 'destructive', title: "Datos incompletos", description: "Por favor completa todos los campos marcados como obligatorios en el Paso 1." });
+      toast({ 
+        variant: 'destructive', 
+        title: "Datos incompletos", 
+        description: "Completa los campos obligatorios marcados con '*' en el Paso 1." 
+      });
       setCurrentStep(1);
       return;
     }
@@ -241,7 +255,7 @@ export default function JugadoresPage() {
     setSelectedFile(null);
     setPreviewUrl(null);
     setCurrentStep(1);
-    setFormValues({});
+    setFormValues({ status: 'Activo' });
   };
 
   const togglePlayerStatus = async (player: Player) => {
@@ -256,21 +270,6 @@ export default function JugadoresPage() {
     } else {
       setPlayers(players.map(p => p.id === player.id ? { ...p, enabled: newEnabled } : p));
       toast({ title: "Estado Actualizado" });
-    }
-  };
-
-  const handleDownloadPhoto = async (url: string, name: string) => {
-    try {
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `foto-${name.toLowerCase().replace(' ', '-')}.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      toast({ variant: 'destructive', title: "Error", description: "No se pudo descargar la imagen." });
     }
   };
 
@@ -306,7 +305,11 @@ export default function JugadoresPage() {
 
   const nextStep = () => {
     if (currentStep === 1 && !isStep1Valid) {
-      toast({ variant: 'destructive', title: "Campos faltantes", description: "Completa los campos obligatorios del Paso 1 para continuar." });
+      toast({ 
+        variant: 'destructive', 
+        title: "Campos faltantes", 
+        description: "Completa los campos obligatorios del Paso 1 para continuar." 
+      });
       return;
     }
     setCurrentStep(prev => Math.min(prev + 1, 4));
@@ -334,8 +337,8 @@ export default function JugadoresPage() {
                   </DialogTitle>
                   <DialogDescription>
                     {isStep1Valid 
-                      ? 'Puedes guardar ahora o completar el perfil detallado.' 
-                      : 'Completa la información básica obligatoria para registrar al jugador.'}
+                      ? 'Puedes guardar ahora o completar el perfil para mayor detalle.' 
+                      : 'Completa la información básica obligatoria para habilitar el guardado.'}
                   </DialogDescription>
                 </div>
                 <div className="flex items-center gap-1">
@@ -566,15 +569,14 @@ export default function JugadoresPage() {
                 </div>
                 
                 <div className="flex gap-2 w-full sm:w-auto justify-end">
-                  {/* Smart Save Button: Enabled as soon as Step 1 is valid */}
                   <Button 
                     type="button" 
                     onClick={() => handleSavePlayer()} 
                     disabled={!isStep1Valid || isSubmitting}
-                    variant={currentStep === 4 ? "default" : "outline"}
+                    variant={isStep1Valid ? "default" : "outline"}
                     className={cn(
-                      "gap-2 min-w-[120px]",
-                      isStep1Valid && currentStep < 4 && "border-primary text-primary hover:bg-primary/5"
+                      "gap-2 min-w-[140px] transition-all",
+                      isStep1Valid && "bg-green-600 hover:bg-green-700 text-white border-green-600 shadow-md"
                     )}
                   >
                     {isSubmitting ? 'Guardando...' : (
