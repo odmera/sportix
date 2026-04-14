@@ -106,59 +106,23 @@ export interface Match {
   leagueName?: string;
   type: string;
   result?: string;
+  goals_for?: number;
+  goals_against?: number;
   status: 'upcoming' | 'played' | 'cancelled';
   win?: boolean;
   club_id: string;
 }
 
-// --- Entidades Financieras ---
-
-export interface Raffle {
-  id: string;
-  name: string;
-  draw_date: string;
-  price_per_number: number;
-  total_numbers: number;
-  prize: string;
-  prize_2?: string;
-  prize_3?: string;
-  prize_cost?: number;
-  status: 'active' | 'finished';
-  club_id: string;
-  team_id?: string;
-  winner_number?: string;
-}
-
-export interface RaffleNumber {
-  id: string;
-  raffle_id: string;
-  number: string;
-  status: 'available' | 'reserved' | 'paid';
-  buyer_name?: string;
-  buyer_phone?: string;
-  seller_id?: string;
-  seller_name?: string;
-}
-
-export interface CollectionEvent {
-  id: string;
-  name: string;
-  deadline: string;
-  amount_required: number;
-  description: string;
-  status: 'active' | 'closed';
-  club_id: string;
-  team_id?: string;
-}
-
-export interface EventPayment {
-  id: string;
-  event_id: string;
+export interface MatchPlayerStats {
+  id?: string;
+  match_id: string;
   player_id: string;
-  player_name: string;
-  amount_paid: number;
-  status: 'paid' | 'pending';
-  date?: string;
+  goals: number;
+  assists: number;
+  yellow_card: boolean;
+  red_card: boolean;
+  saves?: number;
+  goals_conceded?: number;
 }
 
 // Re-exporting legacy names for compatibility
