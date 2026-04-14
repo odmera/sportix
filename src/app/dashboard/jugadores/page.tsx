@@ -23,7 +23,10 @@ import {
   Phone,
   Stethoscope,
   Footprints,
-  AlertCircle
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
+  Check
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -88,6 +91,7 @@ export default function JugadoresPage() {
   const [selectedTeam, setSelectedTeam] = useState('all')
   
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false)
+  const [currentStep, setCurrentStep] = useState(1)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
@@ -230,6 +234,7 @@ export default function JugadoresPage() {
     setEditingPlayer(null);
     setSelectedFile(null);
     setPreviewUrl(null);
+    setCurrentStep(1);
   };
 
   const togglePlayerStatus = async (player: Player) => {
@@ -266,7 +271,11 @@ export default function JugadoresPage() {
     setEditingPlayer(player);
     setPreviewUrl(player.photo_url || null);
     setIsFormDialogOpen(true);
+    setCurrentStep(1);
   };
+
+  const nextStep = () => setCurrentStep(prev => Math.min(prev + 1, 4));
+  const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
 
   return (
     <div className="space-y-6">
@@ -276,217 +285,259 @@ export default function JugadoresPage() {
           if (!open) resetFormState();
         }}>
           <DialogTrigger asChild>
-            <Button className="font-headline bg-primary text-primary-foreground">
+            <Button className="font-headline bg-primary text-primary-foreground shadow-lg hover:shadow-xl transition-all">
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-headline">
-                {editingPlayer ? `Editar: ${editingPlayer.first_name}` : 'Registro de Jugador'}
-              </DialogTitle>
-              <DialogDescription>
-                Ingresa los datos oficiales según el sistema del club. 
-                <span className="block mt-1 text-xs text-primary font-bold">Los campos marcados con (*) son obligatorios.</span>
-              </DialogDescription>
+          <DialogContent className="max-w-3xl max-h-[95vh] overflow-y-auto p-0">
+            <DialogHeader className="p-6 pb-0">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <DialogTitle className="text-2xl font-headline">
+                    {editingPlayer ? `Editar: ${editingPlayer.first_name}` : 'Registro de Jugador'}
+                  </DialogTitle>
+                  <DialogDescription>
+                    Completa los datos en 4 sencillos pasos.
+                  </DialogDescription>
+                </div>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4].map((s) => (
+                    <div 
+                      key={s} 
+                      className={cn(
+                        "h-2 w-8 rounded-full transition-all",
+                        currentStep === s ? "bg-primary w-12" : (currentStep > s ? "bg-primary/40" : "bg-muted")
+                      )} 
+                    />
+                  ))}
+                </div>
+              </div>
             </DialogHeader>
             
-            <form onSubmit={handleSavePlayer} className="space-y-8 py-4">
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
-                  <Users className="h-4 w-4" /> 1. Información de Identidad
-                </h3>
-                
-                <div className="flex flex-col md:flex-row gap-6 items-start">
-                  <div className="space-y-2 flex flex-col items-center">
-                    <Label>Foto del Jugador</Label>
-                    <div 
-                      className="h-32 w-32 rounded-lg border-2 border-dashed border-muted-foreground/25 flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden bg-muted/50"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      {previewUrl ? (
-                        <img src={previewUrl} alt="Preview" className="h-full w-full object-cover" />
-                      ) : (
-                        <>
-                          <Camera className="h-8 w-8 text-muted-foreground mb-1" />
-                          <span className="text-[10px] text-muted-foreground text-center px-2">Click para subir</span>
-                        </>
-                      )}
-                    </div>
-                    <input 
-                      type="file" 
-                      ref={fileInputRef} 
-                      className="hidden" 
-                      accept="image/*" 
-                      onChange={handleFileChange}
-                    />
-                    {previewUrl && (
-                      <Button type="button" variant="link" size="sm" className="text-xs h-auto p-0" onClick={() => { setSelectedFile(null); setPreviewUrl(null); }}>
-                        Quitar foto
-                      </Button>
-                    )}
-                  </div>
+            <form onSubmit={handleSavePlayer} className="space-y-0">
+              <div className="p-6 pt-2">
+                {/* STEP 1: IDENTIDAD Y ASIGNACIÓN OBLIGATORIA */}
+                {currentStep === 1 && (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
+                    <div className="flex flex-col md:flex-row gap-6 items-start">
+                      <div className="space-y-2 flex flex-col items-center shrink-0">
+                        <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Foto Oficial</Label>
+                        <div 
+                          className="h-32 w-32 rounded-full border-2 border-dashed border-primary/20 flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors overflow-hidden bg-muted/30 shadow-inner"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          {previewUrl ? (
+                            <img src={previewUrl} alt="Preview" className="h-full w-full object-cover" />
+                          ) : (
+                            <>
+                              <Camera className="h-8 w-8 text-primary/40 mb-1" />
+                              <span className="text-[10px] text-muted-foreground text-center px-2">Subir Foto</span>
+                            </>
+                          )}
+                        </div>
+                        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+                      </div>
 
-                  <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-                    <div className="space-y-2">
-                      <Label>Nombres *</Label>
-                      <input name="firstName" defaultValue={editingPlayer?.first_name} required placeholder="Ej: Juan" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                        <div className="space-y-2">
+                          <Label>Nombres *</Label>
+                          <Input name="firstName" defaultValue={editingPlayer?.first_name} required placeholder="Juan" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Apellidos *</Label>
+                          <Input name="lastName" defaultValue={editingPlayer?.last_name} required placeholder="Rodríguez" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Apodo / Seudónimo</Label>
+                          <Input name="nickname" defaultValue={editingPlayer?.nickname || ''} placeholder="Ej: El Toro" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-2">
+                            <Label>Documento *</Label>
+                            <Select name="docType" defaultValue={editingPlayer?.doc_type || 'Cédula'} required>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Número *</Label>
+                            <Input name="docNum" defaultValue={editingPlayer?.doc_num} required placeholder="1234..." />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Fecha de Nacimiento *</Label>
+                          <Input name="birthDate" type="date" defaultValue={editingPlayer?.birth_date} required />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Correo Electrónico *</Label>
+                          <Input name="email" type="email" defaultValue={editingPlayer?.email} required placeholder="juan@ejemplo.com" />
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label>Apellidos *</Label>
-                      <input name="lastName" defaultValue={editingPlayer?.last_name} required placeholder="Ej: Rodríguez" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Apodo / Seudónimo</Label>
-                      <input name="nickname" defaultValue={editingPlayer?.nickname || ''} placeholder="Ej: El Toro" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-dashed">
                       <div className="space-y-2">
-                        <Label>Tipo Doc *</Label>
-                        <Select name="docType" defaultValue={editingPlayer?.doc_type} required>
-                          <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
+                        <Label>Equipo / Categoría *</Label>
+                        <Select name="teamId" defaultValue={editingPlayer?.team_id} required>
+                          <SelectTrigger><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
                           <SelectContent>
-                            {docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                            {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label>Número *</Label>
-                        <input name="docNum" defaultValue={editingPlayer?.doc_num} required placeholder="12345678" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+                        <Label>Posición Natural *</Label>
+                        <Select name="position" defaultValue={editingPlayer?.position} required>
+                          <SelectTrigger><SelectValue placeholder="Elegir posición" /></SelectTrigger>
+                          <SelectContent>
+                            {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </div>
-                </div>
+                )}
+
+                {/* STEP 2: PERFIL FÍSICO Y SALUD */}
+                {currentStep === 2 && (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
+                    <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
+                      <Dumbbell className="h-4 w-4" /> Perfil Físico y Salud
+                    </h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="space-y-2">
+                        <Label>Estatura (cm)</Label>
+                        <Input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Peso (kg)</Label>
+                        <Input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>RH / Sangre</Label>
+                        <Select name="blood_type" defaultValue={editingPlayer?.blood_type || undefined}>
+                          <SelectTrigger><SelectValue placeholder="Tipo" /></SelectTrigger>
+                          <SelectContent>
+                            {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(rh => (
+                              <SelectItem key={rh} value={rh}>{rh}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>EPS / Seguro</Label>
+                        <Input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura" />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Observaciones Médicas / Alergias</Label>
+                      <Textarea name="medical_notes" defaultValue={editingPlayer?.medical_notes || ''} placeholder="Ej: Alérgico a la Penicilina..." rows={4} />
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3: ASIGNACIÓN DEPORTIVA (RESTO) */}
+                {currentStep === 3 && (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
+                    <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
+                      <Trophy className="h-4 w-4" /> Detalles Deportivos
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label>Dorsal (#)</Label>
+                          <Input type="number" name="shirtNumber" defaultValue={editingPlayer?.shirt_number} placeholder="10" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Pie Hábil</Label>
+                          <Select name="preferredFoot" defaultValue={editingPlayer?.preferred_foot}>
+                            <SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger>
+                            <SelectContent>
+                              {feet.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label>Posición Secundaria</Label>
+                          <Select name="position_secondary" defaultValue={editingPlayer?.position_secondary || 'none'}>
+                            <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">Ninguna</SelectItem>
+                              {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{p}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Condición Actual *</Label>
+                          <Select name="status" defaultValue={editingPlayer?.status || "Activo"} required>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {playerStatuses.map(status => <SelectItem key={status} value={status}>{status}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: CONTACTO Y EMERGENCIA */}
+                {currentStep === 4 && (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
+                    <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
+                      <HeartPulse className="h-4 w-4" /> Contacto y Emergencia
+                    </h3>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Teléfono del Jugador</Label>
+                        <Input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-dashed">
+                        <div className="space-y-2">
+                          <Label>Nombre Contacto Emergencia</Label>
+                          <Input name="emergency_contact_name" defaultValue={editingPlayer?.emergency_contact_name || ''} placeholder="Ej: María (Madre)" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Teléfono Emergencia</Label>
+                          <Input name="emergency_contact_phone" defaultValue={editingPlayer?.emergency_contact_phone || ''} placeholder="300 987 6543" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="p-4 bg-primary/5 rounded-lg border border-primary/10 flex items-start gap-3">
+                      <AlertCircle className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                      <p className="text-xs text-primary/80">
+                        Al guardar, el jugador quedará registrado como <strong>Habilitado</strong> para convocatorias automáticamente. Puedes cambiar esto después desde la tabla principal.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-4 pt-4 border-t">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
-                  <Trophy className="h-4 w-4" /> 2. Asignación Deportiva
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label>Dorsal (#)</Label>
-                    <input type="number" name="shirtNumber" defaultValue={editingPlayer?.shirt_number} placeholder="10" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Pie Hábil</Label>
-                    <Select name="preferredFoot" defaultValue={editingPlayer?.preferred_foot}>
-                      <SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger>
-                      <SelectContent>
-                        {feet.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Equipo / Categoría *</Label>
-                    <Select name="teamId" defaultValue={editingPlayer?.team_id} required>
-                      <SelectTrigger><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
-                      <SelectContent>
-                        {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Posición Natural *</Label>
-                    <Select name="position" defaultValue={editingPlayer?.position} required>
-                      <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
-                      <SelectContent>
-                        {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
+              <DialogFooter className="p-6 border-t bg-muted/20 flex flex-row items-center justify-between">
+                <div className="flex gap-2">
+                  <Button type="button" variant="ghost" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
+                  {currentStep > 1 && (
+                    <Button type="button" variant="outline" onClick={prevStep} className="gap-2">
+                      <ArrowLeft className="h-4 w-4" /> Anterior
+                    </Button>
+                  )}
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Posición Secundaria</Label>
-                    <Select name="position_secondary" defaultValue={editingPlayer?.position_secondary || 'none'}>
-                      <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Sin posición secundaria</SelectItem>
-                        {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{p}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Condición Actual *</Label>
-                    <Select name="status" defaultValue={editingPlayer?.status || "Activo"} required>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {playerStatuses.map(status => <SelectItem key={status} value={status}>{status}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                
+                <div className="flex gap-2">
+                  {currentStep < 4 ? (
+                    <Button type="button" onClick={nextStep} className="gap-2 min-w-[120px]">
+                      Siguiente <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  ) : (
+                    <Button type="submit" disabled={isSubmitting} className="gap-2 min-w-[140px] shadow-lg bg-primary hover:bg-primary/90">
+                      {isSubmitting ? 'Guardando...' : <><Check className="h-4 w-4" /> Guardar Jugador</>}
+                    </Button>
+                  )}
                 </div>
-              </div>
-
-              <div className="space-y-4 pt-4 border-t">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
-                  <Dumbbell className="h-4 w-4" /> 3. Perfil Físico y Salud
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="space-y-2">
-                    <Label>Estatura (cm)</Label>
-                    <input type="number" name="height" defaultValue={editingPlayer?.height || ''} placeholder="175" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Peso (kg)</Label>
-                    <input type="number" name="weight" defaultValue={editingPlayer?.weight || ''} placeholder="70" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Fecha de Nacimiento</Label>
-                    <input type="date" name="birthDate" defaultValue={editingPlayer?.birth_date || ''} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tipo de Sangre (RH)</Label>
-                    <Select name="blood_type" defaultValue={editingPlayer?.blood_type || undefined}>
-                      <SelectTrigger><SelectValue placeholder="Seleccionar RH" /></SelectTrigger>
-                      <SelectContent>
-                        {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(rh => (
-                          <SelectItem key={rh} value={rh}>{rh}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>EPS / Aseguradora</Label>
-                  <input name="health_provider" defaultValue={editingPlayer?.health_provider || ''} placeholder="Ej: Sura, Sanitas" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Observaciones Médicas / Alergias</Label>
-                  <Textarea name="medical_notes" defaultValue={editingPlayer?.medical_notes || ''} placeholder="Ej: Alérgico a la Penicilina, Asmático..." />
-                </div>
-              </div>
-
-              <div className="space-y-4 pt-4 border-t">
-                <h3 className="text-sm font-semibold flex items-center gap-2 text-primary border-b pb-2 uppercase tracking-wider">
-                  <HeartPulse className="h-4 w-4" /> 4. Contacto y Emergencia
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Correo Electrónico</Label>
-                    <input name="email" type="email" defaultValue={editingPlayer?.email || ''} placeholder="ejemplo@correo.com" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Teléfono del Jugador</Label>
-                    <input name="phone" defaultValue={editingPlayer?.phone || ''} placeholder="300 123 4567" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Nombre Contacto Emergencia</Label>
-                    <input name="emergency_contact_name" defaultValue={editingPlayer?.emergency_contact_name || ''} placeholder="Ej: María (Madre)" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Teléfono Emergencia</Label>
-                    <input name="emergency_contact_phone" defaultValue={editingPlayer?.emergency_contact_phone || ''} placeholder="300 987 6543" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
-                  </div>
-                </div>
-              </div>
-
-              <DialogFooter className="pt-6 border-t">
-                <Button type="button" variant="outline" onClick={() => setIsFormDialogOpen(false)}>Cancelar</Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Guardando...' : (editingPlayer ? 'Guardar Cambios' : 'Registrar Jugador')}
-                </Button>
               </DialogFooter>
             </form>
           </DialogContent>
