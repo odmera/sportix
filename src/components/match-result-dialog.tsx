@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
@@ -23,18 +24,17 @@ import {
   ShieldCheck, 
   AlertCircle,
   Save,
-  Trash2
+  Search
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import type { Match, Player, MatchPlayerStats } from "@/lib/types"
 
 // --- MOCK PLAYERS ---
 const MOCK_PLAYERS: Partial<Player>[] = [
-  { id: 'p1', first_name: 'Óscar', last_name: 'Mera', position: 'Portero' },
-  { id: 'p2', first_name: 'Barbas', last_name: 'García', position: 'Delantero' },
-  { id: 'p3', first_name: 'Andrés', last_name: 'Silva', position: 'Defensa' },
+  { id: 'p1', first_name: 'Óscar', last_name: 'Mera', position: 'Portero', nickname: 'Oskitar' },
+  { id: 'p2', first_name: 'Barbas', last_name: 'García', position: 'Delantero', nickname: 'El Capi' },
+  { id: 'p3', first_name: 'Andrés', last_name: 'Silva', position: 'Defensa', nickname: 'Muro' },
   { id: 'p4', first_name: 'Juanito', last_name: 'Pérez', position: 'Mediocentro' },
   { id: 'p5', first_name: 'Mateo', last_name: 'Casas', position: 'Lateral' },
   { id: 'p6', first_name: 'Carlos', last_name: 'Ruiz', position: 'Extremo' },
@@ -57,11 +57,14 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
   const [goalsFor, setGoalsFor] = useState<number>(0);
   const [goalsAgainst, setGoalsAgainst] = useState<number>(0);
   const [playerStats, setPlayerStats] = useState<Record<string, MatchPlayerStats>>({});
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     if (isOpen) {
-      setGoalsFor(0);
-      setGoalsAgainst(0);
+      setGoalsFor(match?.goals_for || 0);
+      setGoalsAgainst(match?.goals_against || 0);
+      setSearchTerm("");
+      
       const initialStats: Record<string, MatchPlayerStats> = {};
       MOCK_PLAYERS.forEach(p => {
         if (p.id) {
@@ -84,6 +87,13 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
   const totalPlayerGoals = useMemo(() => {
     return Object.values(playerStats).reduce((acc, curr) => acc + curr.goals, 0);
   }, [playerStats]);
+
+  const filteredPlayers = useMemo(() => {
+    return MOCK_PLAYERS.filter(p => 
+      `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [searchTerm]);
 
   const hasMismatch = totalPlayerGoals !== goalsFor;
 
@@ -109,7 +119,8 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
           <div className="flex flex-col gap-4">
             <div>
               <DialogTitle className="text-2xl font-headline flex items-center gap-2">
-                <Trophy className="h-6 w-6 text-primary" /> Registrar Resultado
+                <Trophy className="h-6 w-6 text-primary" /> 
+                {match.status === 'played' ? 'Editar Ficha del Partido' : 'Registrar Resultado'}
               </DialogTitle>
               <DialogDescription className="text-xs font-bold uppercase tracking-wider mt-1">
                 vs. {match.rivalName} • {match.leagueName}
@@ -138,6 +149,16 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
               </div>
             </div>
 
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Buscar por nombre o apodo..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-8 h-10 text-sm"
+              />
+            </div>
+
             {hasMismatch && goalsFor > 0 && (
               <div className="flex items-center gap-2 p-2 bg-amber-50 border border-amber-100 rounded text-[10px] font-bold text-amber-700 animate-in fade-in">
                 <AlertCircle className="h-3 w-3" />
@@ -150,104 +171,113 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
         <ScrollArea className="flex-1 bg-muted/5">
           <div className="p-4 space-y-3">
             <h4 className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-2">Estadísticas por Jugador</h4>
-            {MOCK_PLAYERS.map((player) => {
-              const stats = playerStats[player.id!] || {};
-              const isGoalie = player.position === 'Portero';
+            {filteredPlayers.length > 0 ? (
+              filteredPlayers.map((player) => {
+                const stats = playerStats[player.id!] || {};
+                const isGoalie = player.position === 'Portero';
 
-              return (
-                <div key={player.id} className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-all">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8 border shadow-sm">
-                          <AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">
-                            {player.first_name?.[0]}{player.last_name?.[0]}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="font-bold text-sm leading-tight">{player.first_name} {player.last_name}</p>
-                          <p className="text-[9px] uppercase font-bold text-muted-foreground">{player.position}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className={cn("h-8 w-8 rounded-full transition-colors", stats.yellow_card ? "bg-amber-400 text-white hover:bg-amber-500" : "text-muted-foreground hover:bg-amber-100")}
-                          onClick={() => updateStat(player.id!, 'yellow_card', !stats.yellow_card)}
-                        >
-                          <ShieldAlert className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className={cn("h-8 w-8 rounded-full transition-colors", stats.red_card ? "bg-red-600 text-white hover:bg-red-700" : "text-muted-foreground hover:bg-red-100")}
-                          onClick={() => updateStat(player.id!, 'red_card', !stats.red_card)}
-                        >
-                          <ShieldAlert className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-dashed">
-                      <div className="space-y-1.5">
-                        <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1">
-                          <Target className="h-2.5 w-2.5 text-primary" /> Goles
-                        </Label>
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals', Math.max(0, stats.goals - 1))}><Minus className="h-3 w-3"/></Button>
-                          <span className="text-sm font-black w-4 text-center">{stats.goals}</span>
-                          <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals', stats.goals + 1)}><Plus className="h-3 w-3"/></Button>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1">
-                          <Zap className="h-2.5 w-2.5 text-amber-500" /> Pases Gol
-                        </Label>
-                        <div className="flex items-center gap-2">
-                          <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'assists', Math.max(0, stats.assists - 1))}><Minus className="h-3 w-3"/></Button>
-                          <span className="text-sm font-black w-4 text-center">{stats.assists}</span>
-                          <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'assists', stats.assists + 1)}><Plus className="h-3 w-3"/></Button>
-                        </div>
-                      </div>
-
-                      {isGoalie && (
-                        <>
-                          <div className="space-y-1.5">
-                            <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1">
-                              <ShieldCheck className="h-2.5 w-2.5 text-green-600" /> Atajadas
-                            </Label>
-                            <div className="flex items-center gap-2">
-                              <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'saves', Math.max(0, (stats.saves || 0) - 1))}><Minus className="h-3 w-3"/></Button>
-                              <span className="text-sm font-black w-4 text-center">{stats.saves}</span>
-                              <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'saves', (stats.saves || 0) + 1)}><Plus className="h-3 w-3"/></Button>
-                            </div>
+                return (
+                  <div key={player.id} className="bg-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-all">
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-8 w-8 border shadow-sm">
+                            <AvatarFallback className="text-[10px] font-bold bg-primary/10 text-primary">
+                              {player.first_name?.[0]}{player.last_name?.[0]}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <p className="font-bold text-sm leading-tight">
+                              {player.first_name} {player.last_name}
+                              {player.nickname && <span className="ml-1 text-[10px] text-primary italic font-normal">"{player.nickname}"</span>}
+                            </p>
+                            <p className="text-[9px] uppercase font-bold text-muted-foreground">{player.position}</p>
                           </div>
-                          <div className="space-y-1.5">
-                            <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1 text-destructive">
-                              Goles Recib.
-                            </Label>
-                            <div className="flex items-center gap-2">
-                              <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals_conceded', Math.max(0, (stats.goals_conceded || 0) - 1))}><Minus className="h-3 w-3"/></Button>
-                              <span className="text-sm font-black w-4 text-center">{stats.goals_conceded}</span>
-                              <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals_conceded', (stats.goals_conceded || 0) + 1)}><Plus className="h-3 w-3"/></Button>
-                            </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className={cn("h-8 w-8 rounded-full transition-colors", stats.yellow_card ? "bg-amber-400 text-white hover:bg-amber-500" : "text-muted-foreground hover:bg-amber-100")}
+                            onClick={() => updateStat(player.id!, 'yellow_card', !stats.yellow_card)}
+                          >
+                            <ShieldAlert className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className={cn("h-8 w-8 rounded-full transition-colors", stats.red_card ? "bg-red-600 text-white hover:bg-red-700" : "text-muted-foreground hover:bg-red-100")}
+                            onClick={() => updateStat(player.id!, 'red_card', !stats.red_card)}
+                          >
+                            <ShieldAlert className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 border-t border-dashed">
+                        <div className="space-y-1.5">
+                          <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1">
+                            <Target className="h-2.5 w-2.5 text-primary" /> Goles
+                          </Label>
+                          <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals', Math.max(0, stats.goals - 1))}><Minus className="h-3 w-3"/></Button>
+                            <span className="text-sm font-black w-4 text-center">{stats.goals}</span>
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals', stats.goals + 1)}><Plus className="h-3 w-3"/></Button>
                           </div>
-                        </>
-                      )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1">
+                            <Zap className="h-2.5 w-2.5 text-amber-500" /> Pases Gol
+                          </Label>
+                          <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'assists', Math.max(0, stats.assists - 1))}><Minus className="h-3 w-3"/></Button>
+                            <span className="text-sm font-black w-4 text-center">{stats.assists}</span>
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'assists', stats.assists + 1)}><Plus className="h-3 w-3"/></Button>
+                          </div>
+                        </div>
+
+                        {isGoalie && (
+                          <>
+                            <div className="space-y-1.5">
+                              <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1">
+                                <ShieldCheck className="h-2.5 w-2.5 text-green-600" /> Atajadas
+                              </Label>
+                              <div className="flex items-center gap-2">
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'saves', Math.max(0, (stats.saves || 0) - 1))}><Minus className="h-3 w-3"/></Button>
+                                <span className="text-sm font-black w-4 text-center">{stats.saves}</span>
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'saves', (stats.saves || 0) + 1)}><Plus className="h-3 w-3"/></Button>
+                              </div>
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label className="text-[9px] font-black uppercase tracking-tighter flex items-center gap-1 text-destructive">
+                                Goles Recib.
+                              </Label>
+                              <div className="flex items-center gap-2">
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals_conceded', Math.max(0, (stats.goals_conceded || 0) - 1))}><Minus className="h-3 w-3"/></Button>
+                                <span className="text-sm font-black w-4 text-center">{stats.goals_conceded}</span>
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals_conceded', (stats.goals_conceded || 0) + 1)}><Plus className="h-3 w-3"/></Button>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            ) : (
+              <div className="text-center py-12 text-muted-foreground text-sm">
+                No se encontraron jugadores para "{searchTerm}".
+              </div>
+            )}
           </div>
         </ScrollArea>
 
         <DialogFooter className="p-4 border-t bg-card shrink-0 gap-3 sm:gap-0">
           <Button variant="ghost" onClick={onClose} className="w-full sm:w-auto h-11 text-muted-foreground">Cancelar</Button>
           <Button onClick={handleSave} className="w-full sm:w-auto h-11 gap-2 bg-primary font-headline shadow-lg">
-            <Save className="h-4 w-4" /> Guardar Resultado
+            <Save className="h-4 w-4" /> Guardar Cambios
           </Button>
         </DialogFooter>
       </DialogContent>

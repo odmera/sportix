@@ -23,7 +23,7 @@ import {
   RotateCcw, 
   UserCheck, 
   Users,
-  Shield
+  Search
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -31,9 +31,9 @@ import type { Match } from "@/lib/types"
 
 // --- MOCK DATA ---
 const MOCK_PLAYERS = [
-  { id: 'p1', name: 'Óscar', position: 'Arquero' },
-  { id: 'p2', name: 'Barbas', position: 'Delantero' },
-  { id: 'p3', name: 'Andrés', position: 'Defensa' },
+  { id: 'p1', name: 'Óscar', position: 'Arquero', nickname: 'Oskitar' },
+  { id: 'p2', name: 'Barbas', position: 'Delantero', nickname: 'El Capi' },
+  { id: 'p3', name: 'Andrés', position: 'Defensa', nickname: 'Muro' },
   { id: 'p4', name: 'Juanito', position: 'Mediocentro' },
   { id: 'p5', name: 'Mateo', position: 'Lateral' },
   { id: 'p6', name: 'Carlos', position: 'Extremo' },
@@ -61,6 +61,7 @@ interface AttendanceDialogProps {
 export function AttendanceDialog({ isOpen, onClose, match }: AttendanceDialogProps) {
   const [attendance, setAttendance] = useState<Record<string, PlayerAttendance>>({});
   const [showNotes, setShowNotes] = useState<Record<string, boolean>>({});
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
     if (isOpen) {
@@ -69,6 +70,7 @@ export function AttendanceDialog({ isOpen, onClose, match }: AttendanceDialogPro
         initial[p.id] = { status: 'present', note: '' };
       });
       setAttendance(initial);
+      setSearchTerm("");
     }
   }, [isOpen]);
 
@@ -81,6 +83,13 @@ export function AttendanceDialog({ isOpen, onClose, match }: AttendanceDialogPro
       excused: values.filter(v => v.status === 'excused').length,
     };
   }, [attendance]);
+
+  const filteredPlayers = useMemo(() => {
+    return MOCK_PLAYERS.filter(p => 
+      p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [searchTerm]);
 
   const handleStatusChange = (playerId: string, status: AttendanceStatus) => {
     setAttendance(prev => ({
@@ -161,92 +170,111 @@ export function AttendanceDialog({ isOpen, onClose, match }: AttendanceDialogPro
               <p className="text-sm font-black text-amber-600 leading-none mt-0.5">{stats.excused}</p>
             </div>
           </div>
+
+          <div className="relative mt-3">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Input 
+              placeholder="Buscar jugador o apodo..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-8 h-9 text-xs"
+            />
+          </div>
         </DialogHeader>
 
         <ScrollArea className="flex-1">
           <div className="p-4 space-y-2">
-            {MOCK_PLAYERS.map((player) => {
-              const record = attendance[player.id] || { status: 'present', note: '' };
-              const isActive = (s: AttendanceStatus) => record.status === s;
-              
-              return (
-                <div key={player.id} className="p-2 rounded-lg border bg-card shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 overflow-hidden">
-                      <Avatar className="h-8 w-8 shrink-0 border border-background">
-                        <AvatarFallback className="bg-primary/10 text-primary font-bold text-[10px]">
-                          {player.name[0]}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="overflow-hidden">
-                        <p className="font-bold text-xs truncate leading-none">{player.name}</p>
-                        <p className="text-[9px] uppercase font-bold text-muted-foreground leading-none mt-1">
-                          {player.position}
-                        </p>
+            {filteredPlayers.length > 0 ? (
+              filteredPlayers.map((player) => {
+                const record = attendance[player.id] || { status: 'present', note: '' };
+                const isActive = (s: AttendanceStatus) => record.status === s;
+                
+                return (
+                  <div key={player.id} className="p-2 rounded-lg border bg-card shadow-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        <Avatar className="h-8 w-8 shrink-0 border border-background">
+                          <AvatarFallback className="bg-primary/10 text-primary font-bold text-[10px]">
+                            {player.name[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="overflow-hidden">
+                          <p className="font-bold text-xs truncate leading-none">
+                            {player.name}
+                            {player.nickname && <span className="ml-1 text-[10px] text-primary italic">"{player.nickname}"</span>}
+                          </p>
+                          <p className="text-[9px] uppercase font-bold text-muted-foreground leading-none mt-1">
+                            {player.position}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button 
+                          size="icon" 
+                          variant={isActive('present') ? 'default' : 'outline'}
+                          className={cn(
+                            "h-8 w-8 rounded-full transition-all",
+                            isActive('present') && "bg-green-600 hover:bg-green-700 shadow-sm"
+                          )}
+                          onClick={() => handleStatusChange(player.id, 'present')}
+                        >
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          size="icon" 
+                          variant={isActive('absent') ? 'default' : 'outline'}
+                          className={cn(
+                            "h-8 w-8 rounded-full transition-all",
+                            isActive('absent') && "bg-destructive hover:bg-destructive shadow-sm"
+                          )}
+                          onClick={() => handleStatusChange(player.id, 'absent')}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          size="icon" 
+                          variant={isActive('excused') ? 'default' : 'outline'}
+                          className={cn(
+                            "h-8 w-8 rounded-full transition-all",
+                            isActive('excused') && "bg-amber-500 hover:bg-amber-600 shadow-sm"
+                          )}
+                          onClick={() => handleStatusChange(player.id, 'excused')}
+                        >
+                          <AlertTriangle className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          size="icon" 
+                          variant="ghost"
+                          className={cn(
+                            "h-8 w-8 rounded-full",
+                            (record.note || showNotes[player.id]) ? "text-primary bg-primary/10" : "text-muted-foreground"
+                          )}
+                          onClick={() => setShowNotes(prev => ({ ...prev, [player.id]: !prev[player.id] }))}
+                        >
+                          <StickyNote className="h-4 w-4" />
+                        </Button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button 
-                        size="icon" 
-                        variant={isActive('present') ? 'default' : 'outline'}
-                        className={cn(
-                          "h-8 w-8 rounded-full transition-all",
-                          isActive('present') && "bg-green-600 hover:bg-green-700 shadow-sm"
-                        )}
-                        onClick={() => handleStatusChange(player.id, 'present')}
-                      >
-                        <Check className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        size="icon" 
-                        variant={isActive('absent') ? 'default' : 'outline'}
-                        className={cn(
-                          "h-8 w-8 rounded-full transition-all",
-                          isActive('absent') && "bg-destructive hover:bg-destructive shadow-sm"
-                        )}
-                        onClick={() => handleStatusChange(player.id, 'absent')}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        size="icon" 
-                        variant={isActive('excused') ? 'default' : 'outline'}
-                        className={cn(
-                          "h-8 w-8 rounded-full transition-all",
-                          isActive('excused') && "bg-amber-500 hover:bg-amber-600 shadow-sm"
-                        )}
-                        onClick={() => handleStatusChange(player.id, 'excused')}
-                      >
-                        <AlertTriangle className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        size="icon" 
-                        variant="ghost"
-                        className={cn(
-                          "h-8 w-8 rounded-full",
-                          (record.note || showNotes[player.id]) ? "text-primary bg-primary/10" : "text-muted-foreground"
-                        )}
-                        onClick={() => setShowNotes(prev => ({ ...prev, [player.id]: !prev[player.id] }))}
-                      >
-                        <StickyNote className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {(showNotes[player.id] || record.note) && (
+                      <div className="mt-2 pt-2 border-t animate-in fade-in slide-in-from-top-1 duration-200">
+                        <Input 
+                          value={record.note}
+                          onChange={(e) => handleNoteChange(player.id, e.target.value)}
+                          placeholder="Nota (lesión, trabajo...)"
+                          className="h-7 text-[10px] bg-muted/50 border-none"
+                        />
+                      </div>
+                    )}
                   </div>
-
-                  {(showNotes[player.id] || record.note) && (
-                    <div className="mt-2 pt-2 border-t animate-in fade-in slide-in-from-top-1 duration-200">
-                      <Input 
-                        value={record.note}
-                        onChange={(e) => handleNoteChange(player.id, e.target.value)}
-                        placeholder="Nota (lesión, trabajo...)"
-                        className="h-7 text-[10px] bg-muted/50 border-none"
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })
+            ) : (
+              <div className="text-center py-8 text-muted-foreground text-xs italic">
+                No se encontraron jugadores que coincidan con la búsqueda.
+              </div>
+            )}
           </div>
         </ScrollArea>
 
