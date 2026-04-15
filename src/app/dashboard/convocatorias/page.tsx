@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo } from 'react'
@@ -16,7 +15,8 @@ import {
   Trophy,
   Info,
   Check,
-  ChevronRight
+  ChevronRight,
+  ArrowLeft
 } from 'lucide-react'
 import {
   Card,
@@ -42,6 +42,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import Link from 'next/link'
 
 // --- MOCK DATA ---
 const MOCK_MATCH = {
@@ -102,25 +103,7 @@ export default function ConvocatoriasPage() {
   };
 
   const generateGroupMsg = () => {
-    const body = `BUENAS TARDES 📣
-
-PRÓXIMA FECHA DE ${MOCK_MATCH.leagueName} ⚽️🥅
-
-PARTIDO ESTE *${MOCK_MATCH.date.toUpperCase()}*
-
-*${MOCK_MATCH.teamName.toUpperCase()}* VS *${MOCK_MATCH.rivalName.toUpperCase()}*
-
-CANCHA: *${MOCK_MATCH.fieldName.toUpperCase()}* 🏟️
-HORA: *${MOCK_MATCH.time}* 🕣
-
-RESPONSABILIDAD Y COMPROMISO ✅
-
-Llevar:
-- Medias blancas 🧦
-- Cuota del partido 💵
-- Canilleras 🛡️
-
-Apuntarse en la lista o confirmar en la plataforma.`;
+    const body = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${MOCK_MATCH.leagueName} ⚽️🥅\n\nPARTIDO ESTE *${MOCK_MATCH.date.toUpperCase()}*\n\n*${MOCK_MATCH.teamName.toUpperCase()}* VS *${MOCK_MATCH.rivalName.toUpperCase()}*\n\nCANCHA: *${MOCK_MATCH.fieldName.toUpperCase()}* 🏟️\nHORA: *${MOCK_MATCH.time}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nApuntarse en la lista o confirmar en la plataforma.`;
     setPreviewPreview({ title: "Convocatoria Grupal", body });
   };
 
@@ -139,11 +122,18 @@ Apuntarse en la lista o confirmar en la plataforma.`;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" asChild className="rounded-full h-8 w-8">
+          <Link href="/dashboard/partidos"><ArrowLeft className="h-4 w-4" /></Link>
+        </Button>
+        <h1 className="text-xl font-bold font-headline">Regresar a Partidos</h1>
+      </div>
+
       {/* 1. HEADER DEL PARTIDO */}
       <Card className="border-t-4 border-t-primary shadow-lg overflow-hidden">
         <div className="bg-primary/5 p-4 border-b flex items-center justify-between">
           <Badge variant="outline" className="bg-white font-bold">{MOCK_MATCH.leagueName}</Badge>
-          <Badge className="bg-primary text-white text-[10px] font-black uppercase">Próximo Encuentro</Badge>
+          <Badge className="bg-primary text-white text-[10px] font-black uppercase">Citación de Jugadores</Badge>
         </div>
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -152,21 +142,15 @@ Apuntarse en la lista o confirmar en la plataforma.`;
                 {MOCK_MATCH.teamName} <span className="text-primary opacity-40">vs</span> {MOCK_MATCH.rivalName}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-medium text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-primary" /> {MOCK_MATCH.date}
-                </div>
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-primary" /> {MOCK_MATCH.fieldName}
-                </div>
-                <div className="flex items-center gap-2">
-                  <ChevronRight className="h-4 w-4 text-primary" /> Hora: {MOCK_MATCH.time}
-                </div>
+                <div className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {MOCK_MATCH.date}</div>
+                <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {MOCK_MATCH.fieldName}</div>
+                <div className="flex items-center gap-2"><ChevronRight className="h-4 w-4 text-primary" /> Hora: {MOCK_MATCH.time}</div>
               </div>
             </div>
             <div className="flex flex-col items-center justify-center p-4 bg-muted/30 rounded-2xl border-2 border-dashed border-primary/20 min-w-[140px]">
               <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Convocados</p>
               <div className="text-4xl font-black text-primary">
-                {selectedIds.length} <span className="text-xl text-muted-foreground font-normal">/ 16</span>
+                {selectedIds.length} <span className="text-xl text-muted-foreground font-normal">/ 25</span>
               </div>
             </div>
           </div>
@@ -250,7 +234,6 @@ Apuntarse en la lista o confirmar en la plataforma.`;
         })}
       </div>
 
-      {/* 4. PREVIEW DIALOG */}
       <Dialog open={!!previewMessage} onOpenChange={(open) => !open && setPreviewPreview(null)}>
         <DialogContent className="max-w-md p-0 overflow-hidden">
           <DialogHeader className="p-6 pb-0">
@@ -276,22 +259,13 @@ Apuntarse en la lista o confirmar en la plataforma.`;
         </DialogContent>
       </Dialog>
 
-      {/* FOOTER INFO */}
       <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
         <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
         <div className="text-xs text-amber-800 space-y-1">
-          <p className="font-bold">Nota Logística:</p>
-          <p>La convocatoria se realiza antes del partido. Una vez finalizado el encuentro, recuerda marcar la **Asistencia Real** en el módulo de Partidos para las estadísticas históricas.</p>
+          <p className="font-bold">Logística de Backend:</p>
+          <p>Para persistir estos datos, se debe usar una tabla intermedia <strong>match_convocations</strong> con los campos <code>match_id</code> y <code>player_id</code>. El cupo máximo se ha fijado en 25 por solicitud del delegado.</p>
         </div>
       </div>
-
-      {/* INTEGRATION COMMENTS FOR BACKEND */}
-      {/* 
-        Scalability Plan:
-        1. On Save: INSERT INTO match_convocations (match_id, player_id, club_id)
-        2. Filter: Only show players with enabled = true AND team_id matching the match.
-        3. Real-time: Use onSnapshot to see who has confirmed (future feature).
-      */}
     </div>
   );
 }

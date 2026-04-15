@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from 'react'
-import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check, ClipboardCheck, LayoutList, Edit3 } from 'lucide-react'
+import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check, ClipboardCheck, LayoutList, Edit3, Users, MessageCircle, Share2 } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -41,6 +41,7 @@ import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
 import { AttendanceDialog } from '@/components/attendance-dialog'
 import { MatchResultDialog } from '@/components/match-result-dialog'
+import Link from 'next/link'
 import type { Field, League, Opponent, Match, MatchPlayerStats } from '@/lib/types'
 
 const mockTeams = [
@@ -67,7 +68,6 @@ const initialOpponents: Opponent[] = [
   { id: 'o5', name: 'Titanes F.C.', club_id: '', enabled: true },
 ];
 
-// Generador de 22 partidos programados
 const generateUpcomingMatches = (): Match[] => {
   const upcoming: Match[] = [];
   const baseDate = new Date();
@@ -117,44 +117,6 @@ const initialMockMatches: Match[] = [
     club_id: '',
     goalscorers: 'Barbas (3), Andrés (2), Óscar (1), Sebas (2)'
   },
-  { 
-    id: 'm-hist-2', 
-    teamId: 't1', 
-    rivalId: 'o3', 
-    rivalName: 'Dep. Norte', 
-    date: '2024-05-11T14:00:00', 
-    fieldId: 'f1', 
-    fieldName: 'La Troja', 
-    leagueId: 'l1', 
-    leagueName: 'Copa Trinches', 
-    type: 'Liga', 
-    status: 'played', 
-    goals_for: 2,
-    goals_against: 1,
-    result: '2 - 1',
-    win: true,
-    club_id: '',
-    goalscorers: 'Barbas (1), Juanito (1)'
-  },
-  { 
-    id: 'm-hist-3', 
-    teamId: 't2', 
-    rivalId: 'o1', 
-    rivalName: 'Galaty F.C.', 
-    date: '2024-05-04T16:00:00', 
-    fieldId: 'f2', 
-    fieldName: 'Super Bowl', 
-    leagueId: 'l2', 
-    leagueName: 'LFA', 
-    type: 'Liga', 
-    status: 'played', 
-    goals_for: 4,
-    goals_against: 4,
-    result: '4 - 4',
-    win: false,
-    club_id: '',
-    goalscorers: 'Mateo (2), Carlos (2)'
-  },
 ];
 
 export default function PartidosPage() {
@@ -174,7 +136,6 @@ export default function PartidosPage() {
   const handleCreateMatch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    
     const rivalId = formData.get('rivalId') as string;
     const rivalName = opponents.find(o => o.id === rivalId)?.name || 'Rival';
     
@@ -195,50 +156,27 @@ export default function PartidosPage() {
 
     setMatches([newMatch, ...matches]);
     setIsCreateOpen(false);
-    
-    toast({
-      title: "Partido Programado",
-      description: `Encuentro vs ${newMatch.rivalName} creado.`,
-    });
+    toast({ title: "Partido Programado", description: `Encuentro vs ${newMatch.rivalName} creado.` });
   };
 
   const handleSaveResult = (matchId: string, result: { goals_for: number, goals_against: number }, stats: MatchPlayerStats[]) => {
     setMatches(prev => prev.map(m => {
       if (m.id === matchId) {
         const isWin = result.goals_for > result.goals_against;
-        const isDraw = result.goals_for === result.goals_against;
-        
-        const goalscorersStr = stats
-          .filter(s => s.goals > 0)
-          .map(s => `Jugador (x${s.goals})`)
-          .join(', ');
-
-        return {
-          ...m,
-          status: 'played',
-          goals_for: result.goals_for,
-          goals_against: result.goals_against,
-          result: `${result.goals_for} - ${result.goals_against}`,
-          win: isWin,
-          is_draw: isDraw,
-          goalscorers: goalscorersStr || 'Sin goles registrados'
-        };
+        const goalscorersStr = stats.filter(s => s.goals > 0).map(s => `Jugador (x${s.goals})`).join(', ');
+        return { ...m, status: 'played', goals_for: result.goals_for, goals_against: result.goals_against, result: `${result.goals_for} - ${result.goals_against}`, win: isWin, goalscorers: goalscorersStr || 'Sin goles registrados' };
       }
       return m;
     }));
-
-    toast({
-      title: "Resultado Guardado",
-      description: "Las estadísticas del partido han sido registradas.",
-    });
+    toast({ title: "Resultado Guardado" });
   };
 
-  const filteredMatches = useMemo(() => 
-    matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam),
-  [matches, selectedTeam]);
+  const handleShareGroupWhatsApp = (match: Match) => {
+    const text = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${match.leagueName} ⚽️🥅\n\nPARTIDO EL *${format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }).toUpperCase()}*\n\nVS *${match.rivalName?.toUpperCase()}*\n\nCANCHA: *${match.fieldName?.toUpperCase()}* 🏟️\nHORA: *${format(new Date(match.date), "HH:mm")}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nFavor confirmar asistencia en la plataforma.`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
 
-  const upcomingCount = filteredMatches.filter(m => m.status === 'upcoming').length;
-  const playedCount = filteredMatches.filter(m => m.status === 'played').length;
+  const filteredMatches = useMemo(() => matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam), [matches, selectedTeam]);
 
   return (
     <div className="space-y-6">
@@ -251,9 +189,7 @@ export default function PartidosPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos los equipos</SelectItem>
-              {mockTeams.map(t => (
-                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-              ))}
+              {mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
             </SelectContent>
           </Select>
 
@@ -270,65 +206,19 @@ export default function PartidosPage() {
               </DialogHeader>
               <form onSubmit={handleCreateMatch} className="space-y-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Tu Equipo</Label>
-                    <Select name="teamId" required defaultValue={selectedTeam !== 'all' ? selectedTeam : undefined}>
-                      <SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger>
-                      <SelectContent>{mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Rival</Label>
-                    <Select name="rivalId" required>
-                      <SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger>
-                      <SelectContent>{opponents.map(o => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
+                  <div className="space-y-2"><Label>Tu Equipo</Label><Select name="teamId" required><SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger><SelectContent>{mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></div>
+                  <div className="space-y-2"><Label>Rival</Label><Select name="rivalId" required><SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger><SelectContent>{opponents.map(o => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent></Select></div>
                 </div>
-
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Fecha</Label>
-                    <Input name="date" type="date" required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Hora</Label>
-                    <Input name="time" type="time" required />
-                  </div>
+                  <div className="space-y-2"><Label>Fecha</Label><Input name="date" type="date" required /></div>
+                  <div className="space-y-2"><Label>Hora</Label><Input name="time" type="time" required /></div>
                 </div>
-
-                <div className="space-y-2">
-                  <Label>Torneo / Liga</Label>
-                  <Select name="leagueId" required>
-                    <SelectTrigger><SelectValue placeholder="Seleccionar liga" /></SelectTrigger>
-                    <SelectContent>{leagues.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-
+                <div className="space-y-2"><Label>Torneo / Liga</Label><Select name="leagueId" required><SelectTrigger><SelectValue placeholder="Seleccionar liga" /></SelectTrigger><SelectContent>{leagues.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></div>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Cancha</Label>
-                    <Select name="fieldId" required>
-                      <SelectTrigger><SelectValue placeholder="Seleccionar sede" /></SelectTrigger>
-                      <SelectContent>{fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tipo</Label>
-                    <Select name="type" required defaultValue="Liga">
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Liga">Liga</SelectItem>
-                        <SelectItem value="Amistoso">Amistoso</SelectItem>
-                        <SelectItem value="Torneo">Torneo</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <div className="space-y-2"><Label>Cancha</Label><Select name="fieldId" required><SelectTrigger><SelectValue placeholder="Sede" /></SelectTrigger><SelectContent>{fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></div>
+                  <div className="space-y-2"><Label>Tipo</Label><Select name="type" required defaultValue="Liga"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Liga">Liga</SelectItem><SelectItem value="Amistoso">Amistoso</SelectItem><SelectItem value="Torneo">Torneo</SelectItem></SelectContent></Select></div>
                 </div>
-
-                <DialogFooter className="pt-4">
-                  <Button type="submit" className="w-full font-headline">Guardar Partido</Button>
-                </DialogFooter>
+                <DialogFooter className="pt-4"><Button type="submit" className="w-full font-headline">Guardar Partido</Button></DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
@@ -337,131 +227,77 @@ export default function PartidosPage() {
 
       <Tabs defaultValue="upcoming" className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-6">
-          <TabsTrigger value="upcoming" className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4" />
-            Próximos
-            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{upcomingCount}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="history" className="flex items-center gap-2">
-            <Trophy className="h-4 w-4" />
-            Historial
-            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{playedCount}</Badge>
-          </TabsTrigger>
+          <TabsTrigger value="upcoming" className="flex items-center gap-2">Calendar Próximos <Badge variant="secondary" className="ml-1">{filteredMatches.filter(m => m.status === 'upcoming').length}</Badge></TabsTrigger>
+          <TabsTrigger value="history" className="flex items-center gap-2">Trophy Historial <Badge variant="secondary" className="ml-1">{filteredMatches.filter(m => m.status === 'played').length}</Badge></TabsTrigger>
         </TabsList>
 
-        <TabsContent value="upcoming" className="space-y-4 animate-in fade-in-50 duration-300">
+        <TabsContent value="upcoming" className="space-y-4">
           <div className="grid gap-4">
-            {filteredMatches.filter(m => m.status === 'upcoming').length > 0 ? (
-              filteredMatches.filter(m => m.status === 'upcoming').map((match) => {
-                const team = mockTeams.find(t => t.id === match.teamId);
-                return (
-                  <Card key={match.id} className={cn("border-l-4 transition-all hover:shadow-md", team?.color.replace('bg-', 'border-'))}>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="font-normal text-[10px]">{team?.name}</Badge>
-                          <Badge variant="outline" className="font-normal text-[10px]">{match.leagueName}</Badge>
-                        </div>
-                        <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] uppercase font-black">PROGRAMADO</Badge>
+            {filteredMatches.filter(m => m.status === 'upcoming').map((match) => {
+              const team = mockTeams.find(t => t.id === match.teamId);
+              return (
+                <Card key={match.id} className={cn("border-l-4 transition-all hover:shadow-md", team?.color.replace('bg-', 'border-'))}>
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="text-[10px]">{team?.name}</Badge>
+                        <Badge variant="outline" className="text-[10px]">{match.leagueName}</Badge>
                       </div>
-                      <CardTitle className="text-xl mt-2 flex items-center gap-3 font-headline">
-                        vs. {match.rivalName}
-                        <Sword className="h-4 w-4 text-muted-foreground opacity-50" />
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <CalendarIcon className="h-3.5 w-3.5 text-primary" />
-                          {format(new Date(match.date), "dd MMM, yyyy 'a las' HH:mm'hs'", { locale: es })}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-3.5 w-3.5 text-primary" />
-                          {match.fieldName}
-                        </div>
-                      </div>
-                      <div className="mt-6 flex flex-wrap gap-2">
-                        <Button size="sm" variant="default" className="gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
-                          <Trophy className="h-4 w-4" /> Registrar Resultado
-                        </Button>
-                        <Button size="sm" variant="outline" className="gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
-                          <LayoutList className="h-4 w-4" /> Control Asistencia
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
-            ) : (
-              <div className="text-center text-muted-foreground py-12 border rounded-lg border-dashed bg-muted/5">
-                <CalendarDays className="mx-auto h-12 w-12 opacity-10 mb-4" />
-                <p>No hay partidos programados para este equipo.</p>
-              </div>
-            )}
+                      <Badge className="bg-primary/10 text-primary text-[10px] uppercase font-black">PROGRAMADO</Badge>
+                    </div>
+                    <CardTitle className="text-xl mt-2 flex items-center gap-3 font-headline">vs. {match.rivalName} <Sword className="h-4 w-4 text-muted-foreground opacity-50" /></CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5 text-primary" />{format(new Date(match.date), "dd MMM, yyyy HH:mm", { locale: es })}hs</div>
+                      <div className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-primary" />{match.fieldName}</div>
+                    </div>
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      <Button size="sm" variant="default" className="gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}><Trophy className="h-4 w-4" /> Resultados</Button>
+                      <Button size="sm" variant="outline" className="gap-2" asChild>
+                        <Link href="/dashboard/convocatorias">
+                          <Users className="h-4 w-4" /> Citar Jugadores
+                        </Link>
+                      </Button>
+                      <Button size="sm" variant="outline" className="gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}><LayoutList className="h-4 w-4" /> Asistencia</Button>
+                      <Button size="sm" variant="outline" className="gap-2 border-green-600 text-green-600 hover:bg-green-50" onClick={() => handleShareGroupWhatsApp(match)}>
+                        <Share2 className="h-4 w-4" /> WhatsApp Grupo
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-4 animate-in fade-in-50 duration-300">
+        <TabsContent value="history" className="space-y-4">
           <div className="space-y-4">
-            {filteredMatches.filter(m => m.status === 'played').length > 0 ? (
-              filteredMatches.filter(m => m.status === 'played').map((match) => (
-                <div key={match.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg bg-card border shadow-sm hover:shadow-md transition-shadow gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                       <Badge variant="outline" className="text-[10px] py-0 h-4 font-normal">
-                        {mockTeams.find(t => t.id === match.teamId)?.name}
-                       </Badge>
-                       <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                          {format(new Date(match.date), "dd MMM, yyyy", { locale: es })} • {match.leagueName}
-                       </span>
-                    </div>
-                    <p className="font-bold text-lg font-headline">{match.rivalName}</p>
-                    {match.goalscorers && (
-                      <p className="text-xs text-muted-foreground italic mt-1 line-clamp-1">
-                        Goles: {match.goalscorers}
-                      </p>
-                    )}
+            {filteredMatches.filter(m => m.status === 'played').map((match) => (
+              <div key={match.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-lg bg-card border shadow-sm hover:shadow-md transition-shadow gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                     <Badge variant="outline" className="text-[10px]">{mockTeams.find(t => t.id === match.teamId)?.name}</Badge>
+                     <span className="text-[10px] uppercase font-bold text-muted-foreground">{format(new Date(match.date), "dd MMM, yyyy", { locale: es })} • {match.leagueName}</span>
                   </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-6">
-                    <div className="flex flex-col items-center">
-                      <div className="text-3xl font-black font-mono tracking-tighter text-primary">{match.result}</div>
-                      <Badge className={cn(
-                        "px-3 py-0.5 font-black uppercase text-[9px] mt-1",
-                        match.win ? "bg-green-600" : (match.goals_for === match.goals_against ? "bg-slate-500" : "bg-destructive")
-                      )}>
-                        {match.win ? "Victoria" : (match.goals_for === match.goals_against ? "Empate" : "Derrota")}
-                      </Badge>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full text-muted-foreground hover:text-primary" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }} title="Ver/Editar Ficha">
-                        <Edit3 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
+                  <p className="font-bold text-lg font-headline">{match.rivalName}</p>
+                  {match.goalscorers && <p className="text-xs text-muted-foreground italic mt-1 truncate">Goles: {match.goalscorers}</p>}
                 </div>
-              ))
-            ) : (
-              <div className="text-center text-muted-foreground py-12 border rounded-lg border-dashed bg-muted/5">
-                <Trophy className="mx-auto h-12 w-12 opacity-10 mb-4" />
-                <p>Aún no se han registrado resultados históricos.</p>
+                <div className="flex items-center gap-6">
+                  <div className="flex flex-col items-center">
+                    <div className="text-3xl font-black font-mono text-primary">{match.result}</div>
+                    <Badge className={cn("px-3 py-0.5 text-[9px] mt-1", match.win ? "bg-green-600" : "bg-slate-500")}>{match.win ? "Victoria" : "Empate"}</Badge>
+                  </div>
+                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}><Edit3 className="h-4 w-4" /></Button>
+                </div>
               </div>
-            )}
+            ))}
           </div>
         </TabsContent>
       </Tabs>
 
-      <AttendanceDialog 
-        isOpen={isAttendanceOpen} 
-        onClose={() => setIsAttendanceOpen(false)} 
-        match={selectedMatch} 
-      />
-
-      <MatchResultDialog 
-        isOpen={isResultOpen} 
-        onClose={() => setIsResultOpen(false)} 
-        match={selectedMatch}
-        onSave={handleSaveResult}
-      />
+      <AttendanceDialog isOpen={isAttendanceOpen} onClose={() => setIsAttendanceOpen(false)} match={selectedMatch} />
+      <MatchResultDialog isOpen={isResultOpen} onClose={() => setIsResultOpen(false)} match={selectedMatch} onSave={handleSaveResult} />
     </div>
   );
 }
