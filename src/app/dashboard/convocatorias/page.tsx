@@ -74,7 +74,7 @@ export default function ConvocatoriasPage() {
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [convocationType, setConvocationType] = useState<string>("closed");
+  const [convocationType, setConvocationType] = useState<string>("open");
   const [previewData, setPreviewData] = useState<{title: string, body: string, phone?: string} | null>(null);
 
   const filteredPlayers = useMemo(() => {
@@ -118,7 +118,7 @@ export default function ConvocatoriasPage() {
 
     body += `RESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nApuntarse en la lista o confirmar en la plataforma.`;
     
-    setPreviewData({ title: convocationType === 'closed' ? "Convocatoria Cerrada" : "Convocatoria Abierta", body });
+    setPreviewData({ title: convocationType === 'open' ? "Convocatoria Abierta" : "Convocatoria Cerrada", body });
   };
 
   return (
@@ -135,9 +135,9 @@ export default function ConvocatoriasPage() {
         <div className="bg-primary/5 p-4 border-b flex items-center justify-between">
           <Badge variant="outline" className="bg-white font-bold">{MOCK_MATCH.leagueName}</Badge>
           <div className="flex items-center gap-2">
-             <Badge className={cn("text-[10px] font-black uppercase", convocationType === 'closed' ? "bg-amber-600" : "bg-green-600")}>
-                {convocationType === 'closed' ? <Lock className="h-2.5 w-2.5 mr-1 inline" /> : <Globe className="h-2.5 w-2.5 mr-1 inline" />}
-                {convocationType === 'closed' ? 'Cerrada' : 'Abierta'}
+             <Badge className={cn("text-[10px] font-black uppercase", convocationType === 'open' ? "bg-green-600" : "bg-amber-600")}>
+                {convocationType === 'open' ? <Globe className="h-2.5 w-2.5 mr-1 inline" /> : <Lock className="h-2.5 w-2.5 mr-1 inline" />}
+                {convocationType === 'open' ? 'Abierta' : 'Cerrada'}
              </Badge>
           </div>
         </div>
@@ -167,11 +167,11 @@ export default function ConvocatoriasPage() {
       <div className="space-y-4 sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-2">
         <Tabs value={convocationType} onValueChange={setConvocationType} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="closed" className="gap-2">
-              <Lock className="h-3.5 w-3.5" /> Convocatoria Cerrada
-            </TabsTrigger>
             <TabsTrigger value="open" className="gap-2">
               <Globe className="h-3.5 w-3.5" /> Convocatoria Abierta
+            </TabsTrigger>
+            <TabsTrigger value="closed" className="gap-2">
+              <Lock className="h-3.5 w-3.5" /> Convocatoria Cerrada
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -268,8 +268,8 @@ export default function ConvocatoriasPage() {
         <div className="text-xs text-amber-800 space-y-1">
           <p className="font-bold">Modo Convocatoria:</p>
           <p>
-            En modo <strong>Cerrada</strong>, el mensaje de WhatsApp listará automáticamente a los jugadores seleccionados abajo. 
-            En modo <strong>Abierta</strong>, se enviará una citación general para que todos confirmen disponibilidad.
+            En modo <strong>Abierta</strong>, se enviará una citación general para que todos confirmen disponibilidad. 
+            En modo <strong>Cerrada</strong>, el mensaje de WhatsApp listará automáticamente a los jugadores seleccionados abajo.
           </p>
         </div>
       </div>
