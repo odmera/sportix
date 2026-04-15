@@ -17,7 +17,9 @@ import {
   Info,
   Check,
   ChevronRight,
-  ArrowLeft
+  ArrowLeft,
+  Lock,
+  Globe
 } from 'lucide-react'
 import {
   Card,
@@ -31,7 +33,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -72,6 +74,7 @@ export default function ConvocatoriasPage() {
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [convocationType, setConvocationType] = useState<string>("closed");
   const [previewData, setPreviewData] = useState<{title: string, body: string, phone?: string} | null>(null);
 
   const filteredPlayers = useMemo(() => {
@@ -81,6 +84,12 @@ export default function ConvocatoriasPage() {
     });
     return sorted.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [searchTerm]);
+
+  const selectedPlayersNames = useMemo(() => {
+    return MOCK_PLAYERS
+      .filter(p => selectedIds.includes(p.id))
+      .map(p => p.name);
+  }, [selectedIds]);
 
   const togglePlayer = (id: string) => {
     setSelectedIds(prev => 
@@ -97,8 +106,19 @@ export default function ConvocatoriasPage() {
   };
 
   const generateGroupMsg = () => {
-    const body = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${MOCK_MATCH.leagueName} ⚽️🥅\n\nPARTIDO ESTE *${MOCK_MATCH.date.toUpperCase()}*\n\n*${MOCK_MATCH.teamName.toUpperCase()}* VS *${MOCK_MATCH.rivalName.toUpperCase()}*\n\nCANCHA: *${MOCK_MATCH.fieldName.toUpperCase()}* 🏟️\nHORA: *${MOCK_MATCH.time}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nApuntarse en la lista o confirmar en la plataforma.`;
-    setPreviewData({ title: "Convocatoria Grupal", body });
+    let body = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${MOCK_MATCH.leagueName} ⚽️🥅\n\nPARTIDO ESTE *${MOCK_MATCH.date.toUpperCase()}*\n\n*${MOCK_MATCH.teamName.toUpperCase()}* VS *${MOCK_MATCH.rivalName.toUpperCase()}*\n\nCANCHA: *${MOCK_MATCH.fieldName.toUpperCase()}* 🏟️\nHORA: *${MOCK_MATCH.time}* 🕣\n\n`;
+
+    if (convocationType === "closed" && selectedPlayersNames.length > 0) {
+      body += `*LISTA DE CONVOCADOS ✅:*\n`;
+      selectedPlayersNames.forEach((name, index) => {
+        body += `${index + 1}. ${name}\n`;
+      });
+      body += `\n`;
+    }
+
+    body += `RESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nApuntarse en la lista o confirmar en la plataforma.`;
+    
+    setPreviewData({ title: convocationType === 'closed' ? "Convocatoria Cerrada" : "Convocatoria Abierta", body });
   };
 
   return (
@@ -114,7 +134,12 @@ export default function ConvocatoriasPage() {
       <Card className="border-t-4 border-t-primary shadow-lg overflow-hidden">
         <div className="bg-primary/5 p-4 border-b flex items-center justify-between">
           <Badge variant="outline" className="bg-white font-bold">{MOCK_MATCH.leagueName}</Badge>
-          <Badge className="bg-primary text-white text-[10px] font-black uppercase">Citación de Jugadores</Badge>
+          <div className="flex items-center gap-2">
+             <Badge className={cn("text-[10px] font-black uppercase", convocationType === 'closed' ? "bg-amber-600" : "bg-green-600")}>
+                {convocationType === 'closed' ? <Lock className="h-2.5 w-2.5 mr-1 inline" /> : <Globe className="h-2.5 w-2.5 mr-1 inline" />}
+                {convocationType === 'closed' ? 'Cerrada' : 'Abierta'}
+             </Badge>
+          </div>
         </div>
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -129,7 +154,7 @@ export default function ConvocatoriasPage() {
               </div>
             </div>
             <div className="flex flex-col items-center justify-center p-4 bg-muted/30 rounded-2xl border-2 border-dashed border-primary/20 min-w-[140px]">
-              <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Convocados</p>
+              <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Citados</p>
               <div className="text-4xl font-black text-primary">
                 {selectedIds.length} <span className="text-xl text-muted-foreground font-normal">/ 25</span>
               </div>
@@ -138,23 +163,36 @@ export default function ConvocatoriasPage() {
         </CardContent>
       </Card>
 
-      {/* 2. BUSCADOR Y ACCIONES RÁPIDAS */}
-      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Buscar jugador..." 
-            className="pl-8 bg-white shadow-sm" 
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <div className="flex gap-2 w-full sm:w-auto">
-          <Button variant="outline" size="sm" onClick={selectAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">TODOS</Button>
-          <Button variant="outline" size="sm" onClick={clearAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">LIMPIAR</Button>
-          <Button size="sm" onClick={generateGroupMsg} disabled={selectedIds.length === 0} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-green-600 hover:bg-green-700 text-white">
-            <Share2 className="h-3.5 w-3.5" /> WHATSAPP GRUPO
-          </Button>
+      {/* 2. CONFIGURACIÓN Y BUSCADOR */}
+      <div className="space-y-4 sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-2">
+        <Tabs value={convocationType} onValueChange={setConvocationType} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="closed" className="gap-2">
+              <Lock className="h-3.5 w-3.5" /> Convocatoria Cerrada
+            </TabsTrigger>
+            <TabsTrigger value="open" className="gap-2">
+              <Globe className="h-3.5 w-3.5" /> Convocatoria Abierta
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Buscar jugador..." 
+              className="pl-8 bg-white shadow-sm" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <div className="flex gap-2 w-full sm:w-auto">
+            <Button variant="outline" size="sm" onClick={selectAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">TODOS</Button>
+            <Button variant="outline" size="sm" onClick={clearAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">LIMPIAR</Button>
+            <Button size="sm" onClick={generateGroupMsg} disabled={convocationType === 'closed' && selectedIds.length === 0} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-green-600 hover:bg-green-700 text-white">
+              <Share2 className="h-3.5 w-3.5" /> WHATSAPP GRUPO
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -228,8 +266,11 @@ export default function ConvocatoriasPage() {
       <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
         <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
         <div className="text-xs text-amber-800 space-y-1">
-          <p className="font-bold">Logística de Backend:</p>
-          <p>Para persistir estos datos, se debe usar una tabla intermedia <strong>match_convocations</strong> con los campos <code>match_id</code> y <code>player_id</code>. El cupo máximo se ha fijado en 25 por solicitud del delegado.</p>
+          <p className="font-bold">Modo Convocatoria:</p>
+          <p>
+            En modo <strong>Cerrada</strong>, el mensaje de WhatsApp listará automáticamente a los jugadores seleccionados abajo. 
+            En modo <strong>Abierta</strong>, se enviará una citación general para que todos confirmen disponibilidad.
+          </p>
         </div>
       </div>
     </div>
