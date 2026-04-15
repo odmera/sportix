@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from 'react'
@@ -41,6 +42,7 @@ import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
 import { AttendanceDialog } from '@/components/attendance-dialog'
 import { MatchResultDialog } from '@/components/match-result-dialog'
+import { ConvocationMessageDialog } from '@/components/convocation-message-dialog'
 import Link from 'next/link'
 import type { Field, League, Opponent, Match, MatchPlayerStats } from '@/lib/types'
 
@@ -128,6 +130,7 @@ export default function PartidosPage() {
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
   const [isResultOpen, setIsResultOpen] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [previewMsgData, setPreviewMsgData] = useState<{title: string, body: string} | null>(null);
 
   const [opponents] = useState<Opponent[]>(initialOpponents);
   const [fields] = useState<Field[]>(initialFields);
@@ -171,9 +174,9 @@ export default function PartidosPage() {
     toast({ title: "Resultado Guardado" });
   };
 
-  const handleShareGroupWhatsApp = (match: Match) => {
+  const handleOpenGroupPreview = (match: Match) => {
     const text = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${match.leagueName} ⚽️🥅\n\nPARTIDO EL *${format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }).toUpperCase()}*\n\nVS *${match.rivalName?.toUpperCase()}*\n\nCANCHA: *${match.fieldName?.toUpperCase()}* 🏟️\nHORA: *${format(new Date(match.date), "HH:mm")}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nFavor confirmar asistencia en la plataforma.`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    setPreviewMsgData({ title: "WhatsApp Grupo", body: text });
   };
 
   const filteredMatches = useMemo(() => matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam), [matches, selectedTeam]);
@@ -256,11 +259,11 @@ export default function PartidosPage() {
                       <Button size="sm" variant="default" className="gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}><Trophy className="h-4 w-4" /> Resultados</Button>
                       <Button size="sm" variant="outline" className="gap-2" asChild>
                         <Link href="/dashboard/convocatorias">
-                          <Users className="h-4 w-4" /> Citar Jugadores
+                          <Users className="h-4 w-4" /> Preparar convocatoria
                         </Link>
                       </Button>
                       <Button size="sm" variant="outline" className="gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}><LayoutList className="h-4 w-4" /> Asistencia</Button>
-                      <Button size="sm" variant="outline" className="gap-2 border-green-600 text-green-600 hover:bg-green-50" onClick={() => handleShareGroupWhatsApp(match)}>
+                      <Button size="sm" variant="outline" className="gap-2 border-green-600 text-green-600 hover:bg-green-50" onClick={() => handleOpenGroupPreview(match)}>
                         <Share2 className="h-4 w-4" /> WhatsApp Grupo
                       </Button>
                     </div>
@@ -298,6 +301,15 @@ export default function PartidosPage() {
 
       <AttendanceDialog isOpen={isAttendanceOpen} onClose={() => setIsAttendanceOpen(false)} match={selectedMatch} />
       <MatchResultDialog isOpen={isResultOpen} onClose={() => setIsResultOpen(false)} match={selectedMatch} onSave={handleSaveResult} />
+      
+      {previewMsgData && (
+        <ConvocationMessageDialog 
+          isOpen={!!previewMsgData}
+          onClose={() => setPreviewMsgData(null)}
+          initialMessage={previewMsgData.body}
+          title={previewMsgData.title}
+        />
+      )}
     </div>
   );
 }

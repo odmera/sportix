@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from 'react'
@@ -31,18 +32,11 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import Link from 'next/link'
+import { ConvocationMessageDialog } from '@/components/convocation-message-dialog'
 
 // --- MOCK DATA ---
 const MOCK_MATCH = {
@@ -78,7 +72,7 @@ export default function ConvocatoriasPage() {
   const { toast } = useToast();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [previewMessage, setPreviewPreview] = useState<{title: string, body: string} | null>(null);
+  const [previewData, setPreviewData] = useState<{title: string, body: string, phone?: string} | null>(null);
 
   const filteredPlayers = useMemo(() => {
     const sorted = [...MOCK_PLAYERS].sort((a, b) => {
@@ -99,25 +93,12 @@ export default function ConvocatoriasPage() {
 
   const generateIndividualMsg = (player: any) => {
     const body = `Hola *${player.name}*, estás convocado para el partido vs *${MOCK_MATCH.rivalName}* el día *${MOCK_MATCH.date}* a las *${MOCK_MATCH.time}* en *${MOCK_MATCH.fieldName}*. Por favor confirma tu asistencia. ⚽`;
-    setPreviewPreview({ title: `Convocatoria Individual: ${player.name}`, body });
+    setPreviewData({ title: `Individual: ${player.name}`, body, phone: player.phone });
   };
 
   const generateGroupMsg = () => {
     const body = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${MOCK_MATCH.leagueName} ⚽️🥅\n\nPARTIDO ESTE *${MOCK_MATCH.date.toUpperCase()}*\n\n*${MOCK_MATCH.teamName.toUpperCase()}* VS *${MOCK_MATCH.rivalName.toUpperCase()}*\n\nCANCHA: *${MOCK_MATCH.fieldName.toUpperCase()}* 🏟️\nHORA: *${MOCK_MATCH.time}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nApuntarse en la lista o confirmar en la plataforma.`;
-    setPreviewPreview({ title: "Convocatoria Grupal", body });
-  };
-
-  const copyToClipboard = () => {
-    if (!previewMessage) return;
-    navigator.clipboard.writeText(previewMessage.body);
-    toast({ title: "Mensaje Copiado", description: "El texto está listo para pegar en WhatsApp." });
-  };
-
-  const openWhatsApp = (phone?: string) => {
-    if (!previewMessage) return;
-    const encoded = encodeURIComponent(previewMessage.body);
-    const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
-    window.open(url, '_blank');
+    setPreviewData({ title: "Convocatoria Grupal", body });
   };
 
   return (
@@ -171,8 +152,8 @@ export default function ConvocatoriasPage() {
         <div className="flex gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" onClick={selectAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">TODOS</Button>
           <Button variant="outline" size="sm" onClick={clearAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">LIMPIAR</Button>
-          <Button size="sm" onClick={generateGroupMsg} disabled={selectedIds.length === 0} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-green-600 hover:bg-green-700">
-            <Share2 className="h-3.5 w-3.5" /> GRUPO
+          <Button size="sm" onClick={generateGroupMsg} disabled={selectedIds.length === 0} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-green-600 hover:bg-green-700 text-white">
+            <Share2 className="h-3.5 w-3.5" /> WHATSAPP GRUPO
           </Button>
         </div>
       </div>
@@ -234,30 +215,15 @@ export default function ConvocatoriasPage() {
         })}
       </div>
 
-      <Dialog open={!!previewMessage} onOpenChange={(open) => !open && setPreviewPreview(null)}>
-        <DialogContent className="max-w-md p-0 overflow-hidden">
-          <DialogHeader className="p-6 pb-0">
-            <DialogTitle className="text-xl font-headline flex items-center gap-2">
-              <MessageCircle className="h-5 w-5 text-green-600" /> {previewMessage?.title}
-            </DialogTitle>
-            <DialogDescription>Previsualización del mensaje antes de enviar.</DialogDescription>
-          </DialogHeader>
-          <div className="p-6">
-            <div className="bg-muted p-4 rounded-xl text-sm font-mono whitespace-pre-wrap border leading-relaxed shadow-inner">
-              {previewMessage?.body}
-            </div>
-          </div>
-          <DialogFooter className="p-6 bg-muted/30 border-t gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setPreviewPreview(null)} className="w-full sm:w-auto h-11">Cancelar</Button>
-            <Button onClick={copyToClipboard} variant="secondary" className="w-full sm:w-auto h-11 gap-2">
-              <Copy className="h-4 w-4" /> Copiar
-            </Button>
-            <Button onClick={() => openWhatsApp()} className="w-full sm:w-auto h-11 gap-2 bg-green-600 hover:bg-green-700 shadow-lg">
-              <ExternalLink className="h-4 w-4" /> Enviar WhatsApp
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {previewData && (
+        <ConvocationMessageDialog 
+          isOpen={!!previewData}
+          onClose={() => setPreviewData(null)}
+          initialMessage={previewData.body}
+          title={previewData.title}
+          phone={previewData.phone}
+        />
+      )}
 
       <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
         <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
