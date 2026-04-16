@@ -7,7 +7,6 @@ import {
   XCircle, 
   Clock, 
   ArrowLeft, 
-  MessageCircle, 
   RotateCcw, 
   AlertCircle,
   Calendar,
@@ -15,7 +14,8 @@ import {
   Users,
   StickyNote,
   Share2,
-  ChevronRight
+  ChevronRight,
+  ExternalLink
 } from 'lucide-react'
 import {
   Card,
@@ -28,7 +28,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -66,12 +65,6 @@ const INITIAL_PLAYERS: PlayerConfirmation[] = [
   { id: 'p6', name: 'Carlos Ruiz', position: 'Extremo', status: 'pending', note: '' },
   { id: 'p7', name: 'Santi López', position: 'Volante', status: 'confirmed', note: '' },
   { id: 'p8', name: 'Pipe Rodríguez', position: 'Defensa', status: 'pending', note: '' },
-  { id: 'p9', name: 'Lucho Díaz', position: 'Portero', status: 'pending', note: '' },
-  { id: 'p10', name: 'Nico Sánchez', position: 'Delantero', status: 'pending', note: '' },
-  { id: 'p11', name: 'Sebas Villa', position: 'Mediocentro', status: 'pending', note: '' },
-  { id: 'p12', name: 'Dani Marín', position: 'Lateral', status: 'pending', note: '' },
-  { id: 'p13', name: 'Kevin Rivas', position: 'Defensa', status: 'pending', note: '' },
-  { id: 'p14', name: 'Matias Gallo', position: 'Extremo', status: 'pending', note: '' },
 ];
 
 export default function ConfirmacionesPage() {
@@ -95,7 +88,6 @@ export default function ConfirmacionesPage() {
   }, [players]);
 
   const updateStatus = (id: string, status: ConfirmationStatus) => {
-    // INFO: Aquí se haría el UPDATE en la tabla 'match_confirmations' de Supabase
     setPlayers(prev => prev.map(p => p.id === id ? { ...p, status } : p));
   };
 
@@ -105,7 +97,7 @@ export default function ConfirmacionesPage() {
 
   const resetConfirmations = () => {
     setPlayers(prev => prev.map(p => ({ ...p, status: 'pending', note: '' })));
-    toast({ title: "Reset exitoso", description: "Todas las respuestas han vuelto a pendiente." });
+    toast({ title: "Reset exitoso" });
   };
 
   const generateBulkMsg = () => {
@@ -115,14 +107,21 @@ export default function ConfirmacionesPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" asChild className="rounded-full h-8 w-8">
-          <Link href="/dashboard/partidos"><ArrowLeft className="h-4 w-4" /></Link>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" asChild className="rounded-full h-8 w-8">
+            <Link href="/dashboard/partidos"><ArrowLeft className="h-4 w-4" /></Link>
+          </Button>
+          <h1 className="text-xl font-bold font-headline">Control RSVP</h1>
+        </div>
+        <Button variant="secondary" size="sm" asChild className="h-8 gap-2 text-[10px] font-bold">
+           <Link href={`/rsvp/${MOCK_MATCH.id}`} target="_blank">
+             <ExternalLink className="h-3.5 w-3.5" /> VER VISTA JUGADOR
+           </Link>
         </Button>
-        <h1 className="text-xl font-bold font-headline">Regresar a Partidos</h1>
       </div>
 
-      {/* 1. HEADER DEL PARTIDO */}
+      {/* HEADER DEL PARTIDO */}
       <Card className="border-l-4 border-l-primary shadow-sm overflow-hidden">
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -132,10 +131,10 @@ export default function ConfirmacionesPage() {
                   {MOCK_MATCH.leagueName}
                 </Badge>
                 <div className="h-1 w-1 rounded-full bg-muted-foreground/30" />
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Control RSVP</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Control de Convocados</span>
               </div>
               <h2 className="text-3xl font-black font-headline tracking-tighter">
-                {MOCK_MATCH.teamName} <span className="text-primary opacity-40">vs</span> {MOCK_MATCH.rivalName}
+                vs {MOCK_MATCH.rivalName}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-medium text-muted-foreground">
                 <div className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {MOCK_MATCH.date}</div>
@@ -145,7 +144,7 @@ export default function ConfirmacionesPage() {
             
             <div className="flex flex-col gap-2 min-w-[200px]">
                <div className="flex justify-between text-[10px] font-black uppercase mb-1">
-                  <span>Progreso de confirmación</span>
+                  <span>Progreso</span>
                   <span>{Math.round((stats.confirmed / stats.total) * 100)}%</span>
                </div>
                <Progress value={(stats.confirmed / stats.total) * 100} className="h-2" />
@@ -168,7 +167,7 @@ export default function ConfirmacionesPage() {
         </CardContent>
       </Card>
 
-      {/* 2. ACCIONES RÁPIDAS */}
+      {/* ACCIONES RÁPIDAS */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between sticky top-0 z-10 bg-background/95 backdrop-blur-sm py-2">
         <div className="flex gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" onClick={resetConfirmations} className="flex-1 sm:flex-none text-[10px] font-bold h-9 gap-2">
@@ -185,7 +184,7 @@ export default function ConfirmacionesPage() {
         )}
       </div>
 
-      {/* 3. LISTA DE JUGADORES */}
+      {/* LISTA DE JUGADORES */}
       <div className="grid grid-cols-1 gap-3">
         {sortedPlayers.map((player) => (
           <Card 
@@ -278,8 +277,7 @@ export default function ConfirmacionesPage() {
         <div className="text-xs text-primary/80 space-y-1">
           <p className="font-bold">Consejo para el Delegado:</p>
           <p>
-            Utiliza las <strong>notas</strong> para registrar quién llega tarde o quién tiene compromisos parciales. 
-            Esto te ayudará a planear los cambios antes de que empiece el partido.
+            Esta página es privada para ti. Los jugadores usan el link público que envías por WhatsApp para registrar su respuesta.
           </p>
         </div>
       </div>
