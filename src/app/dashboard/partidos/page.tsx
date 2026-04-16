@@ -2,7 +2,7 @@
 "use client"
 
 import { useState, useMemo } from 'react'
-import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check, ClipboardCheck, LayoutList, Edit3, Users, MessageCircle, Share2 } from 'lucide-react'
+import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check, ClipboardCheck, LayoutList, Edit3, Users, MessageCircle, Share2, ChevronRight, UserCheck } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -260,6 +260,11 @@ export default function PartidosPage() {
                       <Button size="sm" variant="outline" className="gap-2" asChild>
                         <Link href="/dashboard/convocatorias">
                           <Users className="h-4 w-4" /> Preparar convocatoria
+                        </Link>
+                      </Button>
+                      <Button size="sm" variant="outline" className="gap-2 text-primary border-primary/20 hover:bg-primary/5" asChild>
+                        <Link href="/dashboard/confirmaciones">
+                          <UserCheck className="h-4 w-4" /> Confirmaciones
                         </Link>
                       </Button>
                       <Button size="sm" variant="outline" className="gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}><LayoutList className="h-4 w-4" /> Asistencia</Button>
