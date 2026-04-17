@@ -63,6 +63,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
@@ -576,49 +582,89 @@ export default function PartidosPage() {
                 <CalendarDays className="h-3 w-3" /> MÁS ADELANTE
               </h3>
               <div className="grid gap-3">
-                {groupedUpcoming.later.map((match) => {
-                  const team = mockTeams.find(t => t.id === match.teamId);
-                  return (
-                    <div key={match.id} className="flex items-center gap-4 p-4 rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow group">
-                       <div className="flex flex-col items-center justify-center min-w-[50px] border-r pr-4">
-                          <span className="text-[10px] font-black text-muted-foreground uppercase">{format(new Date(match.date), "MMM", { locale: es })}</span>
-                          <span className="text-xl font-black text-primary">{format(new Date(match.date), "dd")}</span>
-                       </div>
-                       
-                       <div className="flex-1 overflow-hidden">
-                          <div className="flex items-center gap-2 mb-1">
-                             <Badge variant="outline" className="text-[8px] h-4 py-0 uppercase font-black tracking-tighter opacity-70">{match.leagueName}</Badge>
-                             <span className="text-[9px] font-bold text-muted-foreground uppercase">{match.fieldName}</span>
-                          </div>
-                          <div className="flex items-center gap-3">
-                             <p className="font-bold text-sm truncate">vs. {match.rivalName}</p>
-                             <div className="flex -space-x-2 group-hover:space-x-1 transition-all">
-                                <Avatar className="h-5 w-5 border-2 border-white ring-1 ring-slate-100">
-                                   <AvatarFallback className={cn("text-[8px] text-white font-black", team?.color)}>
-                                      <Shield className="h-2 w-2" />
-                                   </AvatarFallback>
-                                </Avatar>
-                                <Avatar className="h-5 w-5 border-2 border-white ring-1 ring-slate-100">
-                                   <AvatarImage src={match.rivalLogo} />
-                                   <AvatarFallback className="bg-slate-100 text-slate-400 text-[8px]">
-                                      <Shield className="h-2 w-2" />
-                                   </AvatarFallback>
-                                </Avatar>
-                             </div>
-                          </div>
-                       </div>
+                <TooltipProvider>
+                  {groupedUpcoming.later.map((match) => {
+                    const team = mockTeams.find(t => t.id === match.teamId);
+                    return (
+                      <div key={match.id} className="flex items-center gap-4 p-4 rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow group">
+                        <div className="flex flex-col items-center justify-center min-w-[50px] border-r pr-4">
+                            <span className="text-[10px] font-black text-muted-foreground uppercase">{format(new Date(match.date), "MMM", { locale: es })}</span>
+                            <span className="text-xl font-black text-primary">{format(new Date(match.date), "dd")}</span>
+                        </div>
+                        
+                        <div className="flex-1 overflow-hidden">
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge variant="outline" className="text-[8px] h-4 py-0 uppercase font-black tracking-tighter opacity-70">{match.leagueName}</Badge>
+                              <span className="text-[9px] font-bold text-muted-foreground uppercase">{match.fieldName}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <p className="font-bold text-sm truncate">vs. {match.rivalName}</p>
+                              <div className="flex -space-x-2 group-hover:space-x-1 transition-all">
+                                  <Avatar className="h-5 w-5 border-2 border-white ring-1 ring-slate-100">
+                                    <AvatarFallback className={cn("text-[8px] text-white font-black", team?.color)}>
+                                        <Shield className="h-2 w-2" />
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <Avatar className="h-5 w-5 border-2 border-white ring-1 ring-slate-100">
+                                    <AvatarImage src={match.rivalLogo} />
+                                    <AvatarFallback className="bg-slate-100 text-slate-400 text-[8px]">
+                                        <Shield className="h-2 w-2" />
+                                    </AvatarFallback>
+                                  </Avatar>
+                              </div>
+                            </div>
+                        </div>
 
-                       <div className="flex items-center gap-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" asChild>
-                             <Link href="/dashboard/convocatorias"><Users className="h-4 w-4" /></Link>
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleOpenGroupPreview(match)}>
-                             <Share2 className="h-4 w-4 text-green-600" />
-                          </Button>
-                       </div>
-                    </div>
-                  );
-                })}
+                        <div className="flex items-center gap-1">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" asChild>
+                                  <Link href="/dashboard/convocatorias"><Users className="h-4 w-4" /></Link>
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Preparar convocatoria</p></TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" asChild>
+                                  <Link href="/dashboard/confirmaciones"><UserCheck className="h-4 w-4" /></Link>
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Ver confirmaciones</p></TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
+                                  <LayoutList className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Tomar asistencia</p></TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
+                                  <Trophy className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Cargar resultado</p></TooltipContent>
+                            </Tooltip>
+
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleOpenGroupPreview(match)}>
+                                  <Share2 className="h-4 w-4 text-green-600" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Enviar WhatsApp</p></TooltipContent>
+                            </Tooltip>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </TooltipProvider>
               </div>
             </div>
           )}
