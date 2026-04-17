@@ -1,12 +1,12 @@
-"use client"
 
-import { AdminView } from "@/components/vouchers/admin-view"
+"use client"
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function GestionarValesPage() {
-
-  return (
-     <>
-        <AdminView />
-     </>
-  )
+  const router = useRouter();
+  useEffect(() => {
+    router.replace('/dashboard');
+  }, [router]);
+  return null;
 }

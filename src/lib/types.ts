@@ -1,3 +1,4 @@
+
 export interface UserProfile {
   name: string;
   logoUrl?: string;
@@ -17,9 +18,6 @@ export interface ClubMember {
   user_id?: string;
   club_id: string;
 }
-
-// Compatibilidad
-export type TeamMember = ClubMember;
 
 // --- Entidades de Fútbol Amateur ---
 
@@ -86,7 +84,6 @@ export interface Player {
   club_id: string;
   team_id: string; 
   status: 'Activo' | 'Lesionado' | 'Suspendido';
-  // Campos de rendimiento
   attendance_rate?: number;
   yellow_cards?: number;
   red_cards?: number;
@@ -159,8 +156,8 @@ export interface MatchPlayerStats {
   goals_conceded?: number;
 }
 
-// Re-exporting legacy names for compatibility
-export type Appointment = any;
-export type Service = any;
-export type Sale = any;
-export type Voucher = any;
+// Re-exporting aliases for backward compatibility (Sport Management Only)
+export type CollectionEvent = any;
+export type EventPayment = any;
+export type Raffle = any;
+export type RaffleNumber = any;

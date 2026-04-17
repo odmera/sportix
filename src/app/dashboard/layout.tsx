@@ -9,7 +9,6 @@ import {
   LogOut,
   Settings,
   Users,
-  Calendar,
   ClipboardCheck,
   Shield,
   MapPin,
@@ -17,11 +16,9 @@ import {
   Sword,
   BarChart3,
   CircleHelp,
-  WalletCards,
   UserCircle,
   Ticket,
   TrendingUp,
-  CreditCard,
   LucideIcon
 } from 'lucide-react'
 
@@ -60,7 +57,6 @@ interface MenuItem {
 const iconMap: Record<string, LucideIcon> = {
   'LayoutDashboard': LayoutDashboard,
   'Users': Users,
-  'Calendar': Calendar,
   'ClipboardCheck': ClipboardCheck,
   'MapPin': MapPin,
   'Trophy': Trophy,
@@ -69,11 +65,9 @@ const iconMap: Record<string, LucideIcon> = {
   'Settings': Settings,
   'BarChart3': BarChart3,
   'CircleHelp': CircleHelp,
-  'WalletCards': WalletCards,
   'UserCircle': UserCircle,
   'Ticket': Ticket,
   'TrendingUp': TrendingUp,
-  'CreditCard': CreditCard
 };
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -98,16 +92,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const [clubName, setClubName] = React.useState('Sportix');
   const [clubLogo, setClubLogo] = React.useState<string | null>(null);
 
-  // Determinar el título y descripción activos para el header global
   const activeItem = React.useMemo(() => {
     const allItems = Object.values(groupedMenu).flat();
     let found = allItems.find(item => item.href === pathname);
-    
-    // Si no hay match exacto (ej: estamos en una subruta), buscar por prefijo
     if (!found && pathname !== '/dashboard') {
       found = allItems.find(item => item.href !== '/dashboard' && pathname.startsWith(item.href));
     }
-    
     return found;
   }, [groupedMenu, pathname]);
 
@@ -116,7 +106,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       setIsLoading(true);
       const { data: { user: authUser } } = await supabase.auth.getUser();
 
-      if (!authUser) {
+      if (!auth) {
         router.push('/');
         return;
       }
@@ -129,15 +119,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       if (authUser.email === SUPER_ADMIN_EMAIL) {
          setRoleName('Super Admin');
          finalRole = 'admin';
-
-         const { data: firstClub } = await supabase
-            .from('clubs')
-            .select('id')
-            .limit(1)
-            .single();
-        
-        if (firstClub) finalClubId = firstClub.id;
-
+         const { data: firstClub } = await supabase.from('clubs').select('id').limit(1).single();
+         if (firstClub) finalClubId = firstClub.id;
       } else {
         const { data: teamUserData, error: teamUserError } = await supabase
             .from('team_users')
@@ -151,16 +134,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         } else {
           finalClubId = teamUserData.club_id;
           finalRoleId = teamUserData.role_id;
-          
           const { data: roleInfo } = await supabase.from('roles').select('name').eq('id', finalRoleId).single();
           if(roleInfo) setRoleName(roleInfo.name);
-
-          const { data: memberData } = await supabase
-            .from('team_members')
-            .select('member_function')
-            .eq('user_id', authUser.id)
-            .single();
-
+          const { data: memberData } = await supabase.from('club_members').select('member_function').eq('user_id', authUser.id).single();
           if (memberData) {
             finalRole = memberData.member_function === 'PROFESIONAL_SERVICIOS' ? 'professional' : 'admin';
           }
@@ -170,13 +146,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       setClubId(finalClubId);
       setUserRole(finalRole);
 
-      const fetchPermissionsAndDetails = async (cId: string, rId: string | null) => {
-        const { data: clubData } = await supabase
-          .from('clubs')
-          .select('name, logo_url, primary_color')
-          .eq('id', cId)
-          .single();
-        
+      if(finalClubId) {
+        const { data: clubData } = await supabase.from('clubs').select('name, logo_url, primary_color').eq('id', finalClubId).single();
         if (clubData) {
           setClubName(clubData.name);
           setClubLogo(clubData.logo_url);
@@ -192,12 +163,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 href: p.path || p.href || '/dashboard'
               }));
             }
-        } else if (rId) {
-            const { data: permissionData } = await supabase
-                .from('role_permissions')
-                .select('permissions(*)')
-                .eq('role_id', rId);
-
+        } else if (finalRoleId) {
+            const { data: permissionData } = await supabase.from('role_permissions').select('permissions(*)').eq('role_id', finalRoleId);
             if (permissionData) {
                 fetchedMenuItems = permissionData.map((p: any) => ({
                   ...p.permissions,
@@ -228,9 +195,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         });
 
         setGroupedMenu(groups);
-      };
-      
-      if(finalClubId) await fetchPermissionsAndDetails(finalClubId, finalRoleId);
+      }
       setIsLoading(false);
     };
     
