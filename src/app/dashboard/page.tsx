@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react'
@@ -174,7 +173,7 @@ export default function TeamDashboard() {
                     <span className="font-medium text-foreground mr-1">{team.playerCount}</span> jugadores
                   </div>
                   <div className="flex -space-x-2 overflow-hidden py-1">
-                    {team.staff.map((s, i) => (
+                    {team.staff.map((s) => (
                       <Avatar key={s.id} className="h-7 w-7 border-2 border-background ring-1 ring-slate-100" title={`${getStaffRoleLabel(s.role)}: ${s.member_name}`}>
                         <AvatarFallback className={cn("text-[8px] font-black text-white", getStaffRoleBadgeClass(s.role))}>
                           {s.member_name.charAt(0)}
