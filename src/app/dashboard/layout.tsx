@@ -19,6 +19,7 @@ import {
   UserCircle,
   Ticket,
   TrendingUp,
+  Briefcase,
   LucideIcon
 } from 'lucide-react'
 
@@ -68,6 +69,7 @@ const iconMap: Record<string, LucideIcon> = {
   'UserCircle': UserCircle,
   'Ticket': Ticket,
   'TrendingUp': TrendingUp,
+  'Briefcase': Briefcase,
 };
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
