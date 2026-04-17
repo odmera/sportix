@@ -28,6 +28,7 @@ import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ClubMember } from "@/lib/types"
 import { SUPER_ADMIN_EMAIL } from "@/lib/config"
+import { Briefcase } from "lucide-react"
 
 interface Role {
   id: string;
@@ -122,12 +123,6 @@ export default function EquipoPage() {
     fetchInitialData();
   }, [supabase, toast]);
 
-  const getRoleName = (roleId?: string | null) => {
-    if (!roleId) return '-'
-    const role = roles.find(r => r.id === roleId);
-    return role ? role.name : 'N/A';
-  }
-  
   const getFunctionName = (functionValue?: string) => {
     if (!functionValue) return '-';
     switch (functionValue) {
