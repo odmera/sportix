@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -25,7 +24,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { format, startOfDay, endOfDay } from "date-fns"
 import { createClient } from "@/lib/supabase/client"
-import type { TeamMember, Service, Sale } from "@/lib/types"
+import type { ClubMember, Service, Sale } from "@/lib/types"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function CajaPage() {
@@ -33,14 +32,14 @@ export default function CajaPage() {
   const supabase = createClient()
   const formRef = useRef<HTMLFormElement>(null)
 
-  const [professionals, setProfessionals] = useState<TeamMember[]>([])
+  const [professionals, setProfessionals] = useState<ClubMember[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [recentTransactions, setRecentTransactions] = useState<Sale[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [selectedServicePrice, setSelectedServicePrice] = useState<number | ''>('');
-  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+  const [clubId, setClubId] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState('efectivo');
   
   useEffect(() => {
@@ -51,38 +50,38 @@ export default function CajaPage() {
       if (user) {
         const { data: userData, error: userError } = await supabase
           .from('team_users')
-          .select('establishment_id')
+          .select('club_id')
           .eq('id', user.id)
           .single();
 
         if (userError || !userData) {
-          toast({ variant: "destructive", title: "Error", description: "No se pudo obtener la información de tu establecimiento." });
+          toast({ variant: "destructive", title: "Error", description: "No se pudo obtener la información de tu club." });
           setIsLoading(false);
           return;
         }
 
-        const currentEstablishmentId = userData.establishment_id;
-        setEstablishmentId(currentEstablishmentId);
+        const currentClubId = userData.club_id;
+        setClubId(currentClubId);
 
         // Fetch active service professionals
         const { data: professionalsData, error: professionalsError } = await supabase
-          .from('team_members')
+          .from('club_members')
           .select('*')
-          .eq('establishment_id', currentEstablishmentId)
+          .eq('club_id', currentClubId)
           .eq('member_function', 'PROFESIONAL_SERVICIOS')
           .eq('enabled', true);
 
         if (professionalsError) {
           toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los profesionales." });
         } else {
-          setProfessionals(professionalsData as TeamMember[]);
+          setProfessionals(professionalsData as ClubMember[]);
         }
 
         // Fetch active services
         const { data: servicesData, error: servicesError } = await supabase
           .from('services')
           .select('*')
-          .eq('establishment_id', currentEstablishmentId)
+          .eq('club_id', currentClubId)
           .eq('enabled', true);
         
         if (servicesError) {
@@ -98,7 +97,7 @@ export default function CajaPage() {
         const { data: salesData, error: salesError } = await supabase
           .from('sales')
           .select('*')
-          .eq('establishment_id', currentEstablishmentId)
+          .eq('club_id', currentClubId)
           .gte('created_at', todayStart)
           .lte('created_at', todayEnd)
           .order('created_at', { ascending: false });
@@ -127,7 +126,7 @@ export default function CajaPage() {
     const amount = parseFloat(formData.get('amount') as string);
     const payment_method = formData.get('paymentMethod') as string;
 
-    if (!professional_id || !service_id || !amount || !establishmentId || !payment_method) {
+    if (!professional_id || !service_id || !amount || !clubId || !payment_method) {
         toast({ variant: "destructive", title: "Error", description: "Faltan datos para registrar la venta." });
         setIsSubmitting(false);
         return;
@@ -146,7 +145,7 @@ export default function CajaPage() {
     const { data: saleData, error } = await supabase
       .from('sales')
       .insert({
-        establishment_id: establishmentId,
+        club_id: clubId,
         professional_id,
         service_id,
         amount,
@@ -323,5 +322,3 @@ export default function CajaPage() {
     </div>
   )
 }
-
-    

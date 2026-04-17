@@ -61,9 +61,9 @@ export async function POST(req: Request) {
             }
         }
 
-        // --- Step 3: Insert into team_members table ---
+        // --- Step 3: Insert into club_members table ---
         const { data: teamMemberData, error: teamMemberError } = await supabaseAdmin
-            .from('team_members')
+            .from('club_members')
             .insert({
                 first_name: firstName,
                 last_name: lastName,
@@ -77,11 +77,11 @@ export async function POST(req: Request) {
             .single();
         
         if (teamMemberError) {
-            console.error('Error inserting into team_members:', teamMemberError);
+            console.error('Error inserting into club_members:', teamMemberError);
             if (userId) {
                 await supabaseAdmin.auth.admin.deleteUser(userId);
             }
-            return NextResponse.json({ error: `Error al registrar el miembro del equipo: ${teamMemberError.message}` }, { status: 500 });
+            return NextResponse.json({ error: `Error al registrar el miembro del club: ${teamMemberError.message}` }, { status: 500 });
         }
 
         return NextResponse.json({ message: 'Miembro creado exitosamente', data: teamMemberData }, { status: 201 });

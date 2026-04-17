@@ -1,5 +1,3 @@
-
-
 "use client"
 
 import { useState, useMemo, DragEvent, useEffect } from 'react'
@@ -45,7 +43,7 @@ import { addDays, subDays, format, isSameDay, startOfDay, endOfDay, setHours, se
 import { es } from 'date-fns/locale'
 import { AppointmentDialog } from '@/components/appointment-dialog'
 import { PaymentDialog } from '@/components/payment-dialog'
-import type { Appointment, Service, TeamMember, RecurringAppointment } from '@/lib/types'
+import type { Appointment, Service, ClubMember, RecurringAppointment } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import { useUserSession } from '@/contexts/user-role-context'
@@ -94,7 +92,7 @@ const generateDaySlots = (start: string, end: string): TimeSlot[] => {
 export default function AgendaPage() {
   const { toast } = useToast()
   const supabase = createClient()
-  const { establishmentId, userRole } = useUserSession()
+  const { clubId } = useUserSession()
 
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
@@ -108,7 +106,7 @@ export default function AgendaPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [recurringAppointments, setRecurringAppointments] = useState<RecurringAppointment[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [professionals, setProfessionals] = useState<TeamMember[]>([]);
+  const [professionals, setProfessionals] = useState<ClubMember[]>([]);
 
   const [actionToConfirm, setActionToConfirm] = useState<{ appointment: Appointment; type: 'cancel' | 'no-show' } | null>(null);
   
@@ -123,19 +121,19 @@ export default function AgendaPage() {
   
   useEffect(() => {
     const fetchInitialData = async () => {
-      if (!establishmentId) return;
+      if (!clubId) return;
 
       const { data: membersData, error: membersError } = await supabase
-        .from('team_members')
+        .from('club_members')
         .select('*')
-        .eq('establishment_id', establishmentId)
+        .eq('club_id', clubId)
         .eq('enabled', true)
         .eq('member_function', 'PROFESIONAL_SERVICIOS');
       
       if (membersError) {
         toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los profesionales.' });
       } else if (membersData) {
-        setProfessionals(membersData as TeamMember[]);
+        setProfessionals(membersData as ClubMember[]);
         if (membersData.length > 0 && !selectedProfessionalId) {
             setSelectedProfessionalId(membersData[0].id);
         }
@@ -144,7 +142,7 @@ export default function AgendaPage() {
        const { data: servicesData, error: servicesError } = await supabase
         .from('services')
         .select('*')
-        .eq('establishment_id', establishmentId)
+        .eq('club_id', clubId)
         .eq('enabled', true);
        
        if (servicesError) {
@@ -156,7 +154,7 @@ export default function AgendaPage() {
         const { data: recurringData, error: recurringError } = await supabase
             .from('recurring_appointments')
             .select('*')
-            .eq('establishment_id', establishmentId)
+            .eq('club_id', clubId)
             .eq('enabled', true);
         if (recurringError) {
             toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los turnos fijos.' });
@@ -165,15 +163,15 @@ export default function AgendaPage() {
         }
     };
 
-    if (establishmentId) {
+    if (clubId) {
       fetchInitialData();
     }
-  }, [establishmentId, supabase, toast, selectedProfessionalId]);
+  }, [clubId, supabase, toast, selectedProfessionalId]);
 
 
   useEffect(() => {
     const fetchAppointments = async () => {
-        if (!selectedDate || !establishmentId) {
+        if (!selectedDate || !clubId) {
             setIsLoading(false);
             return;
         };
@@ -185,7 +183,7 @@ export default function AgendaPage() {
         const { data, error } = await supabase
             .from('appointments')
             .select('*')
-            .eq('establishment_id', establishmentId)
+            .eq('club_id', clubId)
             .gte('start_time', from)
             .lte('start_time', to);
         
@@ -207,12 +205,12 @@ export default function AgendaPage() {
         setIsLoading(false);
     }
     
-    if(services.length > 0 && professionals.length > 0 && establishmentId && selectedDate) {
+    if(services.length > 0 && professionals.length > 0 && clubId && selectedDate) {
         fetchAppointments();
-    } else if (!establishmentId || !selectedDate) {
+    } else if (!clubId || !selectedDate) {
         setIsLoading(false);
     }
-  }, [selectedDate, establishmentId, supabase, toast, services, professionals]);
+  }, [selectedDate, clubId, supabase, toast, services, professionals]);
 
 
   const scheduleSlots = useMemo(() => {
@@ -258,7 +256,7 @@ export default function AgendaPage() {
                         client_name: recApp.client_name,
                         service_id: recApp.service_id,
                         professional_id: recApp.professional_id,
-                        establishment_id: recApp.establishment_id,
+                        club_id: recApp.club_id,
                         created_by: recApp.created_by,
                         status: 'confirmada',
                         price: service.price,
@@ -356,7 +354,7 @@ export default function AgendaPage() {
   };
 
   const handleCreateAppointment = async (formData: { clientName: string, serviceId: string, notes: string }) => {
-    if (!selectedSlot || !selectedProfessionalId || !establishmentId) {
+    if (!selectedSlot || !selectedProfessionalId || !clubId) {
       toast({ variant: 'destructive', title: 'Error', description: 'Falta información para crear la cita.' });
       return;
     }
@@ -378,7 +376,7 @@ export default function AgendaPage() {
     newStartTime = setMinutes(newStartTime, minutes);
     
     const newAppointmentData = {
-        establishment_id: establishmentId,
+        club_id: clubId,
         professional_id: selectedProfessionalId,
         service_id: formData.serviceId,
         client_name: formData.clientName,
@@ -431,7 +429,7 @@ export default function AgendaPage() {
             }
 
             const cancellationData = {
-                establishment_id: appointment.establishment_id,
+                club_id: appointment.club_id,
                 professional_id: appointment.professional_id,
                 service_id: appointment.service_id,
                 client_name: appointment.client_name,
@@ -505,8 +503,8 @@ export default function AgendaPage() {
     if (!appointmentToPay) return;
 
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user || !establishmentId) {
-        toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario o establecimiento." });
+    if (!user || !clubId) {
+        toast({ variant: "destructive", title: "Error", description: "No se ha podido identificar al usuario o club." });
         return;
     }
 
@@ -516,7 +514,7 @@ export default function AgendaPage() {
     // If it's a recurring (virtual) appointment, we need to create a real one first
     if(appointmentToPay.is_recurring) {
         const realAppointmentData = {
-            establishment_id: appointmentToPay.establishment_id,
+            club_id: appointmentToPay.club_id,
             professional_id: appointmentToPay.professional_id,
             service_id: appointmentToPay.service_id,
             client_name: appointmentToPay.client_name,
@@ -549,7 +547,7 @@ export default function AgendaPage() {
     }
 
     const newSale = {
-        establishment_id: establishmentId,
+        club_id: clubId,
         professional_id: appointmentToPay.professional_id,
         service_id: appointmentToPay.service_id,
         amount: finalAmount,

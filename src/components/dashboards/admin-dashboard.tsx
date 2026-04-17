@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -19,7 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { appointments } from '@/lib/placeholder-data'
 import { formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -34,7 +32,7 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   
   const [isLoading, setIsLoading] = useState(true);
-  const [establishmentId, setEstablishmentId] = useState<string | null>(null);
+  const [clubId, setClubId] = useState<string | null>(null);
   
   const [totalSales, setTotalSales] = useState(0);
   const [totalAppointments, setTotalAppointments] = useState(0);
@@ -54,34 +52,35 @@ export default function AdminDashboard() {
 
         const { data: teamUserData, error: teamUserError } = await supabase
             .from('team_users')
-            .select('establishment_id')
+            .select('club_id')
             .eq('id', user.id)
             .single();
 
-        if (teamUserError || !teamUserData) {
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar tu establecimiento.' });
+        if (teamUserError || !userData) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar tu club.' });
             setIsLoading(false);
             return;
         }
 
-        const currentEstablishmentId = teamUserData.establishment_id;
-        setEstablishmentId(currentEstablishmentId);
-        
-        if (!currentEstablishmentId) {
-          setIsLoading(false);
-          return;
-        }
+        const currentClubId = teamUserData.club_id;
+        setClubId(currentClubId);
         
         const todayStart = startOfDay(new Date()).toISOString();
         const todayEnd = endOfDay(new Date()).toISOString();
 
-        const { data: sales, error: salesError } = await supabase.from('sales').select('*').eq('establishment_id', currentEstablishmentId).gte('created_at', todayStart).lte('created_at', todayEnd);
-        const { data: vouchers, error: vouchersError } = await supabase.from('vouchers').select('*').eq('establishment_id', currentEstablishmentId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd);
-        const { data: members, error: membersError } = await supabase.from('team_members').select('*').eq('establishment_id', currentEstablishmentId).eq('enabled', true);
+        const [salesRes, vouchersRes, membersRes] = await Promise.all([
+          supabase.from('sales').select('*').eq('club_id', currentClubId).gte('created_at', todayStart).lte('created_at', todayEnd),
+          supabase.from('vouchers').select('*').eq('club_id', currentClubId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd),
+          supabase.from('club_members').select('*').eq('club_id', currentClubId).eq('enabled', true)
+        ]);
 
-        if (salesError || vouchersError || membersError) {
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar todos los datos del dashboard.' });
+        if (salesRes.error || vouchersRes.error || membersRes.error) {
+            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los datos del dashboard.' });
         } else {
+            const sales = salesRes.data || [];
+            const vouchers = vouchersRes.data || [];
+            const members = membersRes.data || [];
+
             const total = sales.reduce((acc, sale) => acc + sale.amount, 0);
             setTotalSales(total);
             setTotalAppointments(sales.length);
@@ -108,37 +107,14 @@ export default function AdminDashboard() {
         setIsLoading(false);
     };
 
-    if(establishmentId) fetchDashboardData();
-  }, [supabase, toast, establishmentId]);
-
-  useEffect(() => {
-    const fetchEstablishmentId = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: teamUserData, error: teamUserError } = await supabase
-          .from('team_users')
-          .select('establishment_id')
-          .eq('id', user.id)
-          .single();
-        if (teamUserData) {
-          setEstablishmentId(teamUserData.establishment_id);
-        }
-      }
-    };
-    fetchEstablishmentId();
-  }, [supabase]);
+    fetchDashboardData();
+  }, [supabase, toast]);
 
   if (isLoading) {
     return (
         <div className="grid gap-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-            </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <Skeleton className="lg:col-span-2 h-80" />
-                <Skeleton className="h-80" />
+                <Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" />
             </div>
         </div>
     )
@@ -164,7 +140,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
               <div className="text-2xl font-bold font-headline">+{totalAppointments}</div>
-              <p className="text-xs text-muted-foreground">Total de citas cobradas hoy</p>
+              <p className="text-xs text-muted-foreground">Total de hoy</p>
           </CardContent>
           </Card>
           <Card>
@@ -174,7 +150,6 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
               <div className="text-2xl font-bold font-headline">+{activeProfessionals}</div>
-              <p className="text-xs text-muted-foreground">Miembros del equipo habilitados</p>
           </CardContent>
           </Card>
       </div>
@@ -202,7 +177,6 @@ export default function AdminDashboard() {
                                 <TableRow key={prof.id}>
                                   <TableCell className="flex items-center gap-2">
                                       <Avatar className="h-9 w-9">
-                                          <AvatarImage src={prof.avatar} alt={prof.name} data-ai-hint="person portrait"/>
                                           <AvatarFallback>{prof.name.charAt(0)}</AvatarFallback>
                                       </Avatar>
                                       <span className="font-medium">{prof.name}</span>
@@ -215,72 +189,27 @@ export default function AdminDashboard() {
                             </TableBody>
                           </Table>
                       ) : (
-                          <div className="flex items-center justify-center h-full text-center text-sm text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                              <p>No hay datos financieros para mostrar hoy.</p>
-                          </div>
+                          <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No hay datos hoy.</div>
                       )}
                   </CardContent>
               </Card>
           </div>
           <div className="lg:col-span-1 space-y-6">
               <Card>
-                <CardHeader>
-                  <CardTitle className="font-headline">Estadísticas del Mes</CardTitle>
-                  <CardDescription>Un resumen del rendimiento del negocio en lo que va del mes (Datos de ejemplo).</CardDescription>
-                </CardHeader>
+                <CardHeader><CardTitle className="font-headline">Estadísticas del Mes</CardTitle></CardHeader>
                 <CardContent className="grid gap-4">
                     <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                            <Scissors className="h-6 w-6" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">Servicios Totales (Mes)</p>
-                            <p className="text-2xl font-bold font-headline">213</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground">
-                            <Star className="h-6 w-6 text-amber-500" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">Servicio Más Rentable</p>
-                            <p className="text-lg font-semibold font-headline">Corte y Barba</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
-                            <Award className="h-6 w-6" />
-                        </div>
-                        <div>
-                            <p className="text-sm text-muted-foreground">Día de Mayor Ingreso</p>
-                            <p className="text-lg font-semibold font-headline">Sábado</p>
-                        </div>
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Scissors className="h-6 w-6" /></div>
+                        <div><p className="text-sm text-muted-foreground">Servicios (Mes)</p><p className="text-2xl font-bold">213</p></div>
                     </div>
                 </CardContent>
               </Card>
               <Card>
-                  <CardHeader>
-                      <CardTitle className="font-headline">Inventario Bajo</CardTitle>
-                      <CardDescription>Productos que necesitan ser reabastecidos pronto.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="relative">
-                      <div className="blur-sm opacity-40">
-                        <Table>
-                          <TableHeader>
-                              <TableRow>
-                              <TableHead>Producto</TableHead>
-                              <TableHead className="text-right">En Stock</TableHead>
-                              </TableRow>
-                          </TableHeader>
-                        </Table>
-                      </div>
-                      <ComingSoonOverlay />
-                  </CardContent>
+                  <CardHeader><CardTitle className="font-headline">Inventario Bajo</CardTitle></CardHeader>
+                  <CardContent className="relative"><div className="blur-sm opacity-40"><p>Cargando...</p></div><ComingSoonOverlay /></CardContent>
               </Card>
           </div>
       </div>
     </div>
   )
 }
-
-    

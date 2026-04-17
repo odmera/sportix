@@ -25,7 +25,7 @@ export async function POST(req: Request) {
         if (authError) throw new Error(`Error Auth: ${authError.message}`);
         newUserId = authData.user!.id;
 
-        // 2. Create Club (Antiguo Establishment)
+        // 2. Create Club
         const { data: clubData, error: clubError } = await supabaseAdmin
             .from('clubs')
             .insert({
@@ -80,8 +80,8 @@ export async function POST(req: Request) {
             role_id: newRoleId,
         });
 
-        // 6. Create Team Member (Owner)
-        await supabaseAdmin.from('team_members').insert({
+        // 6. Create Club Member (Owner)
+        await supabaseAdmin.from('club_members').insert({
             first_name: admin.fullName.split(' ')[0],
             last_name: admin.fullName.split(' ').slice(1).join(' '),
             email: admin.email,

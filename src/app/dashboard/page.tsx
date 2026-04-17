@@ -1,18 +1,16 @@
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { 
   Users, 
   Calendar, 
   Trophy, 
-  TrendingUp, 
   Plus, 
   Shield, 
   ArrowRight, 
   ChevronLeft,
   Search,
   Briefcase,
-  UserCircle,
   MoreVertical,
   Edit2
 } from 'lucide-react'
@@ -32,14 +30,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useUserSession } from '@/contexts/user-role-context'
 import { cn } from '@/lib/utils'
-import type { StaffAssignment, StaffRole } from '@/lib/types'
+import { createClient } from '@/lib/supabase/client'
+import { useToast } from '@/hooks/use-toast'
+import type { Team, StaffRole } from '@/lib/types'
 
 // Helper para traducir roles de staff
 const getStaffRoleLabel = (role: StaffRole) => {
@@ -62,64 +62,55 @@ const getStaffRoleBadgeClass = (role: StaffRole) => {
   }
 };
 
-// Datos de ejemplo para los equipos del club con staff asociado
-const mockTeams = [
-  {
-    id: '1',
-    name: 'Real Amigos A',
-    category: 'Masculino',
-    level: 'Semiprofesional',
-    ageCategory: 'Juvenil A',
-    playerCount: 22,
-    color: 'bg-red-600',
-    staff: [
-      { id: 's1', member_name: 'Juan Pérez', role: 'DIRECTOR_TECNICO' as StaffRole, enabled: true },
-      { id: 's2', member_name: 'Carlos Ruiz', role: 'DELEGADO' as StaffRole, enabled: true }
-    ]
-  },
-  {
-    id: '2',
-    name: 'Real Amigos B',
-    category: 'Masculino',
-    level: 'Amateur',
-    ageCategory: 'Libre',
-    playerCount: 18,
-    color: 'bg-blue-600',
-    staff: [
-      { id: 's3', member_name: 'Roberto Gómez', role: 'DIRECTOR_TECNICO' as StaffRole, enabled: true },
-      { id: 's4', member_name: 'Ana Martínez', role: 'COMMUNITY_MANAGER' as StaffRole, enabled: true }
-    ]
-  },
-  {
-    id: '3',
-    name: 'Real Amigas',
-    category: 'Femenino',
-    level: 'Profesional',
-    ageCategory: 'Libre',
-    playerCount: 20,
-    color: 'bg-pink-500',
-    staff: [
-      { id: 's5', member_name: 'Ana Martínez', role: 'DIRECTOR_TECNICO' as StaffRole, enabled: true },
-      { id: 's6', member_name: 'Luis Méndez', role: 'ASISTENTE_TECNICO' as StaffRole, enabled: true },
-      { id: 's7', member_name: 'Marta Soler', role: 'DELEGADO' as StaffRole, enabled: true }
-    ]
-  }
+// Mock Staff for details (since assignments table integration is next step)
+const mockStaff = [
+  { id: 's1', member_name: 'Juan Pérez', role: 'DIRECTOR_TECNICO' as StaffRole },
+  { id: 's2', member_name: 'Carlos Ruiz', role: 'DELEGADO' as StaffRole }
 ];
 
 export default function TeamDashboard() {
-  const { isLoading } = useUserSession();
-  const [selectedTeam, setSelectedTeam] = useState<typeof mockTeams[0] | null>(null);
+  const { clubId, isLoading: isSessionLoading } = useUserSession();
+  const { toast } = useToast();
+  const supabase = createClient();
+
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [isLoadingTeams, setIsLoadingTeams] = useState(true);
+  const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [searchTerm, setSearchInput] = useState('');
 
-  if (isLoading) {
+  useEffect(() => {
+    const fetchTeams = async () => {
+      if (!clubId) {
+        setIsLoadingTeams(false);
+        return;
+      }
+      setIsLoadingTeams(true);
+      try {
+        const { data, error } = await supabase
+          .from('teams')
+          .select('*')
+          .eq('club_id', clubId)
+          .order('name', { ascending: true });
+        
+        if (error) throw error;
+        setTeams(data || []);
+      } catch (error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los equipos.' });
+      } finally {
+        setIsLoadingTeams(false);
+      }
+    };
+
+    if (!isSessionLoading) {
+      fetchTeams();
+    }
+  }, [clubId, isSessionLoading, supabase, toast]);
+
+  if (isSessionLoading || isLoadingTeams) {
     return (
       <div className="grid gap-6">
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28" />)}
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <Skeleton className="lg:col-span-2 h-80" />
-          <Skeleton className="h-80" />
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-48" />)}
         </div>
       </div>
     );
@@ -147,7 +138,7 @@ export default function TeamDashboard() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mockTeams
+          {teams
             .filter(t => t.name.toLowerCase().includes(searchTerm.toLowerCase()))
             .map((team) => (
             <Card 
@@ -155,25 +146,25 @@ export default function TeamDashboard() {
               className="group cursor-pointer hover:shadow-lg transition-all hover:border-primary/50 relative overflow-hidden"
               onClick={() => setSelectedTeam(team)}
             >
-              <div className={cn("absolute top-0 left-0 w-1.5 h-full", team.color)} />
+              <div className={cn("absolute top-0 left-0 w-1.5 h-full", team.identity_color || "bg-primary")} />
               <CardHeader className="pb-2">
                 <div className="flex justify-between items-start">
-                  <div className={cn("h-12 w-12 rounded-lg flex items-center justify-center text-white group-hover:scale-110 transition-transform", team.color)}>
+                  <div className={cn("h-12 w-12 rounded-lg flex items-center justify-center text-white group-hover:scale-110 transition-transform", team.identity_color || "bg-primary")}>
                     <Shield className="h-7 w-7" />
                   </div>
                   <Badge variant="outline" className="font-normal">{team.level}</Badge>
                 </div>
                 <CardTitle className="text-xl mt-4 font-headline">{team.name}</CardTitle>
-                <CardDescription>{team.category} • {team.ageCategory}</CardDescription>
+                <CardDescription>{team.category} • {team.age_category}</CardDescription>
               </CardHeader>
               <CardContent className="pb-4">
                 <div className="space-y-3 mt-2">
                   <div className="flex items-center text-sm text-muted-foreground">
                     <Users className="mr-2 h-4 w-4" />
-                    <span className="font-medium text-foreground mr-1">{team.playerCount}</span> jugadores
+                    <span className="font-medium text-foreground mr-1">--</span> jugadores
                   </div>
                   <div className="flex -space-x-2 overflow-hidden py-1">
-                    {team.staff.map((s) => (
+                    {mockStaff.map((s) => (
                       <Avatar key={s.id} className="h-7 w-7 border-2 border-background ring-1 ring-slate-100" title={`${getStaffRoleLabel(s.role)}: ${s.member_name}`}>
                         <AvatarFallback className={cn("text-[8px] font-black text-white", getStaffRoleBadgeClass(s.role))}>
                           {s.member_name.charAt(0)}
@@ -181,7 +172,7 @@ export default function TeamDashboard() {
                       </Avatar>
                     ))}
                     <div className="pl-6 text-[10px] text-muted-foreground flex items-center">
-                      {team.staff.length} staff
+                      Staff asignado
                     </div>
                   </div>
                 </div>
@@ -194,12 +185,19 @@ export default function TeamDashboard() {
               </CardFooter>
             </Card>
           ))}
+          {teams.length === 0 && (
+            <div className="col-span-full py-12 text-center border-2 border-dashed rounded-xl bg-muted/30">
+              <Shield className="mx-auto h-12 w-12 text-muted-foreground/30 mb-4" />
+              <p className="text-muted-foreground font-medium">No se han registrado equipos en este club.</p>
+              <Button variant="link" className="mt-2">Crear el primer equipo</Button>
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
-  // --- VISTA DETALLADA DEL EQUIPO SELECCIONADO ---
+  // --- VISTA DETALLADA DEL EQUIPO SELECCIONADO (MOCK PARA DATOS NO DISPONIBLES) ---
   return (
     <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -215,7 +213,7 @@ export default function TeamDashboard() {
           <div>
             <h2 className="text-2xl font-bold font-headline flex items-center gap-2">
               {selectedTeam.name}
-              <Badge className={cn("ml-2 font-normal text-white text-xs", selectedTeam.color)}>{selectedTeam.ageCategory}</Badge>
+              <Badge className={cn("ml-2 font-normal text-white text-xs", selectedTeam.identity_color)}>{selectedTeam.age_category}</Badge>
             </h2>
           </div>
         </div>
@@ -236,7 +234,7 @@ export default function TeamDashboard() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{selectedTeam.playerCount}</div>
+            <div className="text-2xl font-bold">--</div>
             <p className="text-xs text-muted-foreground">Jugadores inscritos</p>
           </CardContent>
         </Card>
@@ -246,8 +244,8 @@ export default function TeamDashboard() {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">En 3 días</div>
-            <p className="text-xs text-muted-foreground">vs. Rival F.C.</p>
+            <div className="text-2xl font-bold">Sin programar</div>
+            <p className="text-xs text-muted-foreground">--</p>
           </CardContent>
         </Card>
         <Card>
@@ -256,7 +254,7 @@ export default function TeamDashboard() {
             <Trophy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">8</div>
+            <div className="text-2xl font-bold">0</div>
             <p className="text-xs text-muted-foreground">Esta temporada</p>
           </CardContent>
         </Card>
@@ -266,13 +264,13 @@ export default function TeamDashboard() {
             <Briefcase className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{selectedTeam.staff.length}</div>
+            <div className="text-2xl font-bold">{mockStaff.length}</div>
             <p className="text-xs text-muted-foreground">Encargados asignados</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* --- SECCIÓN CUERPO TÉCNICO --- */}
+      {/* --- SECCIÓN CUERPO TÉCNICO (MOCK) --- */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
            <div>
@@ -285,7 +283,7 @@ export default function TeamDashboard() {
         </CardHeader>
         <CardContent>
            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {selectedTeam.staff.map((s) => (
+              {mockStaff.map((s) => (
                 <div key={s.id} className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
                    <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10 border shadow-sm">
@@ -305,11 +303,6 @@ export default function TeamDashboard() {
                    </Button>
                 </div>
               ))}
-              {selectedTeam.staff.length === 0 && (
-                <p className="col-span-full text-center py-4 text-sm text-muted-foreground italic border-2 border-dashed rounded-xl">
-                   No hay staff técnico asignado a este equipo.
-                </p>
-              )}
            </div>
         </CardContent>
       </Card>
@@ -317,69 +310,26 @@ export default function TeamDashboard() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="font-headline">Últimos Resultados</CardTitle>
-            <CardDescription>Resumen de los encuentros recientes de {selectedTeam.name}.</CardDescription>
+            <CardTitle className="font-headline">Resultados Recientes</CardTitle>
+            <CardDescription>Resumen de los encuentros de {selectedTeam.name}.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Rival</TableHead>
-                  <TableHead>Resultado</TableHead>
-                  <TableHead>Estado</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell>20 Mayo</TableCell>
-                  <TableCell className="font-medium">Los Galácticos</TableCell>
-                  <TableCell className="font-bold">3 - 1</TableCell>
-                  <TableCell><Badge className="bg-green-600">Victoria</Badge></TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>13 Mayo</TableCell>
-                  <TableCell className="font-medium">Barrio Norte</TableCell>
-                  <TableCell className="font-bold">1 - 1</TableCell>
-                  <TableCell><Badge variant="secondary">Empate</Badge></TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell>06 Mayo</TableCell>
-                  <TableCell className="font-medium">Dep. Amistad</TableCell>
-                  <TableCell className="font-bold">0 - 2</TableCell>
-                  <TableCell><Badge variant="destructive">Derrota</Badge></TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+            <div className="py-8 text-center text-muted-foreground text-sm italic">
+              No hay partidos jugados registrados para este equipo.
+            </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Rendimiento</CardTitle>
-            <CardDescription>Asistencia promedio por partido.</CardDescription>
+            <CardTitle className="font-headline">Asistencia</CardTitle>
+            <CardDescription>Compromiso promedio de la plantilla.</CardDescription>
           </CardHeader>
           <CardContent className="flex items-center justify-center py-6">
-             <div className="flex flex-col items-center">
-                <div className="relative h-32 w-32">
-                   <svg className="h-full w-full" viewBox="0 0 36 36">
-                      <path
-                        className="stroke-muted fill-none"
-                        strokeWidth="3"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                      <path
-                        className="stroke-primary fill-none"
-                        strokeWidth="3"
-                        strokeDasharray="92, 100"
-                        strokeLinecap="round"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                   </svg>
-                   <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-2xl font-black">92%</span>
-                   </div>
+             <div className="flex flex-col items-center opacity-50">
+                <div className="h-32 w-32 rounded-full border-4 border-muted flex items-center justify-center">
+                   <span className="text-xl font-bold">0%</span>
                 </div>
-                <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">Compromiso Plantilla</p>
+                <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">Sin datos</p>
              </div>
           </CardContent>
         </Card>

@@ -5,7 +5,7 @@ export interface UserProfile {
   accentColor?: string;
 }
 
-export interface TeamMember {
+export interface ClubMember {
   id: string;
   first_name: string;
   last_name: string;
@@ -18,7 +18,22 @@ export interface TeamMember {
   club_id: string;
 }
 
+// Compatibilidad
+export type TeamMember = ClubMember;
+
 // --- Entidades de Fútbol Amateur ---
+
+export interface Team {
+  id: string;
+  name: string;
+  category: string;
+  level: string;
+  age_category: string;
+  identity_color: string;
+  club_id: string;
+  logo_url?: string;
+  created_at?: string;
+}
 
 export type PlayerPosition = 
   | 'Portero' 

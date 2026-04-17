@@ -1,5 +1,3 @@
-
-
 "use client"
 
 import { useState, useRef, useEffect } from "react"
@@ -31,7 +29,7 @@ import { useUserSession } from "@/contexts/user-role-context"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WeeklyScheduleView } from "@/components/weekly-schedule-view"
 
-import type { RecurringAppointment, TeamMember, Service } from "@/lib/types"
+import type { RecurringAppointment, ClubMember, Service } from "@/lib/types"
 
 
 const daysOfWeek = [
@@ -55,10 +53,10 @@ export default function TurnosFijosPage() {
   const { toast } = useToast()
   const supabase = createClient()
   const formRef = useRef<HTMLFormElement>(null)
-  const { establishmentId } = useUserSession()
+  const { clubId } = useUserSession()
 
   const [recurringAppointments, setRecurringAppointments] = useState<RecurringAppointment[]>([])
-  const [professionals, setProfessionals] = useState<TeamMember[]>([])
+  const [professionals, setProfessionals] = useState<ClubMember[]>([])
   const [services, setServices] = useState<Service[]>([])
 
   const [selectedProfessionalId, setSelectedProfessionalId] = useState<string | undefined>();
@@ -69,7 +67,7 @@ export default function TurnosFijosPage() {
 
   useEffect(() => {
     const fetchInitialData = async () => {
-        if (!establishmentId) {
+        if (!clubId) {
           setIsLoading(false);
           return;
         };
@@ -77,16 +75,16 @@ export default function TurnosFijosPage() {
         setIsLoading(true);
 
         const { data: membersData, error: membersError } = await supabase
-          .from('team_members')
+          .from('club_members')
           .select('*')
-          .eq('establishment_id', establishmentId)
+          .eq('club_id', clubId)
           .eq('member_function', 'PROFESIONAL_SERVICIOS')
           .eq('enabled', true);
 
         if (membersError) {
           toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los profesionales.' });
         } else {
-          setProfessionals(membersData as TeamMember[]);
+          setProfessionals(membersData as ClubMember[]);
           if (membersData && membersData.length > 0) {
             setSelectedProfessionalId(membersData[0].id);
           }
@@ -95,29 +93,29 @@ export default function TurnosFijosPage() {
         const { data: servicesData, error: servicesError } = await supabase
           .from('services')
           .select('*')
-          .eq('establishment_id', establishmentId)
+          .eq('club_id', clubId)
           .eq('enabled', true);
         if (servicesError) toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los servicios.' });
         else setServices(servicesData as Service[]);
         
         const { data: recurringData, error: recurringError } = await supabase
-          .from('recurring_appointments')
-          .select('*')
-          .eq('establishment_id', establishmentId)
-          .eq('enabled', true); // Fetch only enabled appointments
+            .from('recurring_appointments')
+            .select('*')
+            .eq('club_id', clubId)
+            .eq('enabled', true); 
         if (recurringError) toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los turnos fijos.' });
         else setRecurringAppointments(recurringData as RecurringAppointment[]);
 
         setIsLoading(false);
     }
     fetchInitialData();
-  }, [establishmentId, supabase, toast])
+  }, [clubId, supabase, toast])
 
 
   const handleRegister = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!establishmentId) {
-      toast({ variant: "destructive", title: "Error", description: "ID de establecimiento no encontrado." });
+    if (!clubId) {
+      toast({ variant: "destructive", title: "Error", description: "ID de club no encontrado." });
       return;
     }
     if (selectedDays.length === 0) {
@@ -201,7 +199,7 @@ export default function TurnosFijosPage() {
       start_time: startTime,
       recurrence_rule: rrule.toString(), // Store the full RRULE string
       start_date: ruleStartDate.toISOString().split('T')[0],
-      establishment_id: establishmentId,
+      club_id: clubId,
       created_by: user.id,
       enabled: true,
     };
