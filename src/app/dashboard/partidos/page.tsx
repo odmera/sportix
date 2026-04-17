@@ -2,7 +2,30 @@
 "use client"
 
 import { useState, useMemo } from 'react'
-import { CalendarDays, MapPin, Plus, Filter, Trophy, Calendar as CalendarIcon, Clock, Sword, PlusCircle, Search, Check, ClipboardCheck, LayoutList, Edit3, Users, MessageCircle, Share2, ChevronRight, UserCheck } from 'lucide-react'
+import { 
+  CalendarDays, 
+  MapPin, 
+  Plus, 
+  Filter, 
+  Trophy, 
+  Calendar as CalendarIcon, 
+  Clock, 
+  Sword, 
+  PlusCircle, 
+  Search, 
+  Check, 
+  ClipboardCheck, 
+  LayoutList, 
+  Edit3, 
+  Users, 
+  MessageCircle, 
+  Share2, 
+  ChevronRight, 
+  UserCheck,
+  Shield,
+  Map,
+  ChevronDown
+} from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -43,13 +66,14 @@ import { cn } from '@/lib/utils'
 import { AttendanceDialog } from '@/components/attendance-dialog'
 import { MatchResultDialog } from '@/components/match-result-dialog'
 import { ConvocationMessageDialog } from '@/components/convocation-message-dialog'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Link from 'next/link'
 import type { Field, League, Opponent, Match, MatchPlayerStats } from '@/lib/types'
 
 const mockTeams = [
-  { id: 't1', name: 'Real Amigos A', color: 'bg-red-500' },
-  { id: 't2', name: 'Real Amigos B', color: 'bg-blue-500' },
-  { id: 't3', name: 'Real Amigas', color: 'bg-pink-500' },
+  { id: 't1', name: 'Real Amigos A', color: 'bg-red-500', logo: null },
+  { id: 't2', name: 'Real Amigos B', color: 'bg-blue-500', logo: null },
+  { id: 't3', name: 'Real Amigas', color: 'bg-pink-500', logo: null },
 ];
 
 const initialFields: Field[] = [
@@ -63,11 +87,11 @@ const initialLeagues: League[] = [
 ];
 
 const initialOpponents: Opponent[] = [
-  { id: 'o1', name: 'Galaty F.C.', club_id: '', enabled: true },
-  { id: 'o2', name: 'Los Galácticos', club_id: '', enabled: true },
-  { id: 'o3', name: 'Dep. Norte', club_id: '', enabled: true },
-  { id: 'o4', name: 'Barrio Unido', club_id: '', enabled: true },
-  { id: 'o5', name: 'Titanes F.C.', club_id: '', enabled: true },
+  { id: 'o1', name: 'Galaty F.C.', club_id: '', enabled: true, logo_url: 'https://picsum.photos/seed/o1/100/100' },
+  { id: 'o2', name: 'Los Galácticos', club_id: '', enabled: true, logo_url: 'https://picsum.photos/seed/o2/100/100' },
+  { id: 'o3', name: 'Dep. Norte', club_id: '', enabled: true, logo_url: 'https://picsum.photos/seed/o3/100/100' },
+  { id: 'o4', name: 'Barrio Unido', club_id: '', enabled: true, logo_url: 'https://picsum.photos/seed/o4/100/100' },
+  { id: 'o5', name: 'Titanes F.C.', club_id: '', enabled: true, logo_url: 'https://picsum.photos/seed/o5/100/100' },
 ];
 
 const generateUpcomingMatches = (): Match[] => {
@@ -132,9 +156,13 @@ export default function PartidosPage() {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [previewMsgData, setPreviewMsgData] = useState<{title: string, body: string} | null>(null);
 
-  const [opponents] = useState<Opponent[]>(initialOpponents);
-  const [fields] = useState<Field[]>(initialFields);
-  const [leagues] = useState<League[]>(initialLeagues);
+  // Form state for creating match
+  const [formRivalId, setFormRivalId] = useState<string>('');
+  const [formMyTeamId, setFormMyTeamId] = useState<string>('');
+
+  const opponents = initialOpponents;
+  const fields = initialFields;
+  const leagues = initialLeagues;
 
   const handleCreateMatch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -159,6 +187,8 @@ export default function PartidosPage() {
 
     setMatches([newMatch, ...matches]);
     setIsCreateOpen(false);
+    setFormRivalId('');
+    setFormMyTeamId('');
     toast({ title: "Partido Programado", description: `Encuentro vs ${newMatch.rivalName} creado.` });
   };
 
@@ -181,6 +211,9 @@ export default function PartidosPage() {
 
   const filteredMatches = useMemo(() => matches.filter(m => selectedTeam === 'all' || m.teamId === selectedTeam), [matches, selectedTeam]);
 
+  const selectedOpponent = useMemo(() => opponents.find(o => o.id === formRivalId), [formRivalId]);
+  const selectedMyTeam = useMemo(() => mockTeams.find(t => t.id === formMyTeamId), [formMyTeamId]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-background/95 backdrop-blur-sm sticky top-[-1.5rem] z-20 pb-4 border-b">
@@ -196,32 +229,149 @@ export default function PartidosPage() {
             </SelectContent>
           </Select>
 
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <Dialog open={isCreateOpen} onOpenChange={(open) => {
+            setIsCreateOpen(open);
+            if(!open) { setFormRivalId(''); setFormMyTeamId(''); }
+          }}>
             <DialogTrigger asChild>
               <Button className="bg-primary text-primary-foreground font-headline shadow-md">
                 <Plus className="mr-2 h-4 w-4" /> Programar
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
-              <DialogHeader>
-                <DialogTitle className="text-2xl font-headline">Nuevo Partido</DialogTitle>
-                <DialogDescription>Completa los detalles básicos del encuentro.</DialogDescription>
+            <DialogContent className="sm:max-w-[550px] p-0 overflow-hidden">
+              <DialogHeader className="p-6 bg-muted/30 border-b">
+                <DialogTitle className="text-2xl font-headline flex items-center gap-2">
+                   <PlusCircle className="h-6 w-6 text-primary" /> Nuevo Partido
+                </DialogTitle>
+                <DialogDescription>Completa la ficha técnica para programar el encuentro.</DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleCreateMatch} className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2"><Label>Tu Equipo</Label><Select name="teamId" required><SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger><SelectContent>{mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select></div>
-                  <div className="space-y-2"><Label>Rival</Label><Select name="rivalId" required><SelectTrigger><SelectValue placeholder="Elegir" /></SelectTrigger><SelectContent>{opponents.map(o => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent></Select></div>
+              
+              <form onSubmit={handleCreateMatch} className="space-y-0">
+                <div className="max-h-[70vh] overflow-y-auto px-6 py-6 space-y-8">
+                  
+                  {/* --- CABECERA VS DINÁMICA --- */}
+                  <div className="flex items-center justify-between gap-4 bg-primary/5 p-6 rounded-2xl border-2 border-dashed border-primary/20">
+                    <div className="flex flex-col items-center gap-2 flex-1">
+                      <Avatar className="h-16 w-16 border-2 border-white shadow-md">
+                        <AvatarFallback className={cn("text-white font-black", selectedMyTeam?.color || "bg-slate-300")}>
+                           <Shield className="h-8 w-8" />
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-[10px] font-black uppercase text-center truncate w-full">
+                        {selectedMyTeam?.name || "Tu Equipo"}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                       <span className="text-2xl font-black text-primary/40 italic">VS</span>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-2 flex-1">
+                      <Avatar className="h-16 w-16 border-2 border-white shadow-md bg-white">
+                        <AvatarImage src={selectedOpponent?.logo_url} className="object-contain p-2" />
+                        <AvatarFallback className="bg-slate-100 text-slate-400">
+                           <Shield className="h-8 w-8" />
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-[10px] font-black uppercase text-center truncate w-full">
+                        {selectedOpponent?.name || "Rival"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* --- BLOQUE DEPORTIVO --- */}
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                       <Sword className="h-3 w-3" /> Configuración Deportiva
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-xs">Selecciona tu equipo</Label>
+                        <Select name="teamId" required onValueChange={setFormMyTeamId}>
+                          <SelectTrigger className="h-11"><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
+                          <SelectContent>
+                            {mockTeams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs">Club Rival</Label>
+                        <Select name="rivalId" required onValueChange={setFormRivalId}>
+                          <SelectTrigger className="h-11"><SelectValue placeholder="Buscar rival" /></SelectTrigger>
+                          <SelectContent>
+                            {opponents.map(o => (
+                              <SelectItem key={o.id} value={o.id}>
+                                <div className="flex items-center gap-2">
+                                  <img src={o.logo_url} className="h-4 w-4 object-contain" />
+                                  <span>{o.name}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs">Torneo / Liga</Label>
+                        <Select name="leagueId" required>
+                          <SelectTrigger className="h-11"><SelectValue placeholder="Seleccionar liga" /></SelectTrigger>
+                          <SelectContent>{leagues.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs">Tipo de Encuentro</Label>
+                        <Select name="type" required defaultValue="Liga">
+                          <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Liga">Liga Oficial</SelectItem>
+                            <SelectItem value="Amistoso">Amistoso / Preparación</SelectItem>
+                            <SelectItem value="Torneo">Copa / Eliminatoria</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* --- BLOQUE LOGÍSTICO --- */}
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                       <MapPin className="h-3 w-3" /> Logística del Campo
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-xs">Fecha del Partido</Label>
+                        <div className="relative">
+                          <CalendarIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input name="date" type="date" className="pl-10 h-11" required />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-xs">Hora de Inicio</Label>
+                        <div className="relative">
+                          <Clock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <Input name="time" type="time" className="pl-10 h-11" required />
+                        </div>
+                      </div>
+                      <div className="space-y-2 col-span-2">
+                        <Label className="text-xs">Sede / Cancha</Label>
+                        <Select name="fieldId" required>
+                          <SelectTrigger className="h-11">
+                             <div className="flex items-center gap-2">
+                               <Map className="h-4 w-4 text-muted-foreground" />
+                               <SelectValue placeholder="Seleccionar sede" />
+                             </div>
+                          </SelectTrigger>
+                          <SelectContent>{fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name} - {f.location}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2"><Label>Fecha</Label><Input name="date" type="date" required /></div>
-                  <div className="space-y-2"><Label>Hora</Label><Input name="time" type="time" required /></div>
-                </div>
-                <div className="space-y-2"><Label>Torneo / Liga</Label><Select name="leagueId" required><SelectTrigger><SelectValue placeholder="Seleccionar liga" /></SelectTrigger><SelectContent>{leagues.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent></Select></div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2"><Label>Cancha</Label><Select name="fieldId" required><SelectTrigger><SelectValue placeholder="Sede" /></SelectTrigger><SelectContent>{fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}</SelectContent></Select></div>
-                  <div className="space-y-2"><Label>Tipo</Label><Select name="type" required defaultValue="Liga"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Liga">Liga</SelectItem><SelectItem value="Amistoso">Amistoso</SelectItem><SelectItem value="Torneo">Torneo</SelectItem></SelectContent></Select></div>
-                </div>
-                <DialogFooter className="pt-4"><Button type="submit" className="w-full font-headline">Guardar Partido</Button></DialogFooter>
+
+                <DialogFooter className="p-6 bg-muted/30 border-t">
+                  <Button type="submit" className="w-full h-12 text-lg font-headline gap-2">
+                    <Check className="h-5 w-5" /> Guardar y Programar
+                  </Button>
+                </DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
