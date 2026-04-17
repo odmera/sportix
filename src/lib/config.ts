@@ -3,10 +3,13 @@
 // For sensitive data, you should use environment variables.
 
 /**
- * The email address of the user who has super administrator privileges.
- * This user bypasses normal role checks and has access to all establishments and permissions.
- *
- * For production, it's highly recommended to move this to an environment variable.
- * Example: `export const SUPER_ADMIN_EMAIL = process.env.NEXT_PUBLIC_SUPER_ADMIN_EMAIL;`
+ * The email addresses of the users who have super administrator privileges.
+ * These users bypass normal role checks and have access to all establishments and permissions.
  */
-export const SUPER_ADMIN_EMAIL = 'odmera77@hotmail.com';
+export const ALLOWED_ADMIN_EMAILS = [
+  'odmera77@hotmail.com',
+  'william@hotmail.com'
+];
+
+// For backward compatibility during migration
+export const SUPER_ADMIN_EMAIL = ALLOWED_ADMIN_EMAILS[0];

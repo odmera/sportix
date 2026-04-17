@@ -27,7 +27,7 @@ import { useToast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ClubMember } from "@/lib/types"
-import { SUPER_ADMIN_EMAIL } from "@/lib/config"
+import { ALLOWED_ADMIN_EMAILS } from "@/lib/config"
 import { Briefcase } from "lucide-react"
 
 interface Role {
@@ -62,8 +62,9 @@ export default function EquipoPage() {
       }
       
       let currentClubId: string | null = null;
+      const isAllowedAdmin = user.email ? ALLOWED_ADMIN_EMAILS.includes(user.email) : false;
       
-      if (user.email === SUPER_ADMIN_EMAIL) {
+      if (isAllowedAdmin) {
           const { data: clubData, error: clubError } = await supabase
               .from('clubs')
               .select('id')
@@ -278,7 +279,7 @@ export default function EquipoPage() {
             ) : clubMembers.length > 0 ? (
                 <div className="rounded-md border overflow-hidden">
                   <Table>
-                    <TableHeader className="bg-muted/50">
+                    <TableHeader>
                       <TableRow>
                         <TableHead>Nombre</TableHead>
                         <TableHead>Función</TableHead>

@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect, useMemo } from 'react'
 import { 
   ArrowRight, 
   Shield, 
@@ -12,7 +13,14 @@ import {
   Facebook, 
   Globe,
   Camera,
-  Palette
+  Palette,
+  Search,
+  ChevronLeft,
+  Calendar,
+  Settings2,
+  Edit2,
+  ExternalLink,
+  PlusCircle
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
@@ -30,7 +38,12 @@ import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { createClient } from '@/lib/supabase/client'
+import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
 
 interface TeamEntry {
   id: string;
@@ -39,9 +52,11 @@ interface TeamEntry {
   level: string;
   ageCategory: string;
   identityColor: string;
+  logoUrl?: string;
 }
 
 const colorPresets = [
+  { name: 'Teal', class: 'bg-primary' },
   { name: 'Rojo', class: 'bg-red-500' },
   { name: 'Azul', class: 'bg-blue-500' },
   { name: 'Verde', class: 'bg-green-500' },
@@ -49,15 +64,23 @@ const colorPresets = [
   { name: 'Morado', class: 'bg-purple-500' },
   { name: 'Naranja', class: 'bg-orange-500' },
   { name: 'Rosa', class: 'bg-pink-500' },
-  { name: 'Cian', class: 'bg-cyan-500' },
 ];
 
 export default function ClubesPage() {
   const { toast } = useToast()
+  const supabase = createClient()
+  
+  const [view, setView] = useState<'list' | 'create'>('list')
   const [loading, setLoading] = useState(false)
+  const [clubs, setClubs] = useState<any[]>([])
+  const [isLoadingClubs, setIsLoadingClubs] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  
   const formRef = useRef<HTMLFormElement>(null)
+  const clubLogoInputRef = useRef<HTMLInputElement>(null)
   
   const [clubColor, setClubColor] = useState('bg-primary')
+  const [clubLogoPreview, setClubLogoPreview] = useState<string | null>(null)
   const [teams, setTeams] = useState<TeamEntry[]>([
     { 
       id: crypto.randomUUID(), 
@@ -68,6 +91,35 @@ export default function ClubesPage() {
       identityColor: 'bg-red-500'
     }
   ])
+
+  useEffect(() => {
+    const checkAccess = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user || !ALLOWED_ADMIN_EMAILS.includes(user.email || '')) {
+        toast({ variant: 'destructive', title: 'Acceso Denegado', description: 'No tienes permisos de Súper Administrador.' })
+        return
+      }
+      fetchClubs()
+    }
+    checkAccess()
+  }, [supabase, toast])
+
+  const fetchClubs = async () => {
+    setIsLoadingClubs(true)
+    try {
+      const { data, error } = await supabase
+        .from('clubs')
+        .select('*, teams(id)')
+        .order('name', { ascending: true })
+      
+      if (error) throw error
+      setClubs(data || [])
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al cargar clubes', description: error.message })
+    } finally {
+      setIsLoadingClubs(false)
+    }
+  }
 
   const addTeam = () => {
     setTeams([...teams, { 
@@ -134,11 +186,12 @@ export default function ClubesPage() {
 
       toast({
         title: "Registro Exitoso",
-        description: `El club "${clubData.club.name}" y sus ${teams.length} equipos han sido creados correctamente.`,
+        description: `El club "${clubData.club.name}" ha sido creado correctamente.`,
       })
       
       formRef.current?.reset();
-      setTeams([{ id: crypto.randomUUID(), name: '', category: 'Masculino', level: 'Amateur', ageCategory: 'Libre', identityColor: 'bg-red-500' }]);
+      setView('list')
+      fetchClubs()
 
     } catch (error: any) {
       toast({
@@ -151,282 +204,374 @@ export default function ClubesPage() {
     }
   }
 
-  return (
-    <main className="max-w-5xl mx-auto space-y-8 pb-12">
-      <div className="text-center space-y-2">
-        <h1 className="text-4xl font-bold font-headline">Configuración de Clubes</h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Registra la entidad principal del club, sus equipos competitivos y asigna un administrador responsable.
-        </p>
-      </div>
+  const filteredClubs = useMemo(() => {
+    return clubs.filter(c => 
+      c.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      `${c.owner_first_name} ${c.owner_last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  }, [clubs, searchTerm])
 
-      <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
-        
-        {/* 1. DATOS DEL CLUB */}
-        <Card className={cn("shadow-md border-t-4", clubColor.replace('bg-', 'border-'))}>
-          <CardHeader className="flex flex-row items-center gap-4">
-            <div className={cn("h-12 w-12 rounded-full flex items-center justify-center text-white", clubColor)}>
-              <Shield className="h-6 w-6" />
-            </div>
-            <div>
-              <CardTitle className="font-headline text-2xl">🧾 1. Datos del Club</CardTitle>
-              <CardDescription>Información institucional y de identidad del club.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-2 space-y-2">
-                <Label htmlFor="clubName">Nombre del club</Label>
-                <Input id="clubName" name="clubName" placeholder="Ej: Real Amigos Fútbol Club" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="shortName">Nombre corto / Siglas</Label>
-                <Input id="shortName" name="shortName" placeholder="Ej: RA" required />
-              </div>
-            </div>
+  if (view === 'create') {
+    return (
+      <main className="max-w-5xl mx-auto space-y-8 pb-12 animate-in slide-in-from-bottom-4 duration-500">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => setView('list')} className="rounded-full">
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold font-headline">Nuevo Club</h1>
+            <p className="text-muted-foreground text-sm">Registra una nueva entidad y su administrador.</p>
+          </div>
+        </div>
 
-            <div className="space-y-3">
-              <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Identidad del Club</Label>
-              <div className="flex flex-wrap gap-2">
-                {colorPresets.map((color) => (
-                  <button
-                    key={color.name}
-                    type="button"
-                    onClick={() => setClubColor(color.class)}
-                    className={cn(
-                      "h-8 w-8 rounded-full transition-all border-2",
-                      color.class,
-                      clubColor === color.class ? "border-black scale-110 shadow-md" : "border-transparent hover:scale-105"
-                    )}
-                    title={color.name}
-                  />
-                ))}
+        <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
+          {/* 1. DATOS DEL CLUB */}
+          <Card className={cn("shadow-md border-t-4", clubColor.replace('bg-', 'border-'))}>
+            <CardHeader className="flex flex-row items-center gap-6">
+              <div className="relative group shrink-0">
+                <div 
+                  className={cn("h-24 w-24 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white cursor-pointer overflow-hidden transition-all group-hover:opacity-80", clubColor)}
+                  onClick={() => clubLogoInputRef.current?.click()}
+                >
+                  {clubLogoPreview ? (
+                    <img src={clubLogoPreview} alt="Preview" className="h-full w-full object-contain p-2" />
+                  ) : (
+                    <Shield className="h-10 w-10" />
+                  )}
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                    <Camera className="h-6 w-6 text-white" />
+                  </div>
+                </div>
+                <input 
+                  type="file" 
+                  ref={clubLogoInputRef} 
+                  className="hidden" 
+                  accept="image/*" 
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (file) setClubLogoPreview(URL.createObjectURL(file))
+                  }}
+                />
               </div>
-            </div>
+              <div>
+                <CardTitle className="font-headline text-2xl">Identidad del Club</CardTitle>
+                <CardDescription>Define los datos institucionales.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="md:col-span-2 space-y-2">
+                  <Label htmlFor="clubName">Nombre del club *</Label>
+                  <Input id="clubName" name="clubName" placeholder="Ej: Real Amigos Fútbol Club" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="shortName">Nombre corto / Siglas *</Label>
+                  <Input id="shortName" name="shortName" placeholder="Ej: RA" required />
+                </div>
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="foundation">Año de fundación</Label>
-                <Input id="foundation" name="foundation" type="number" placeholder="2020" />
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Identidad</Label>
+                <div className="flex flex-wrap gap-2">
+                  {colorPresets.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      onClick={() => setClubColor(color.class)}
+                      className={cn(
+                        "h-8 w-8 rounded-full transition-all border-2",
+                        color.class,
+                        clubColor === color.class ? "border-black scale-110 shadow-md" : "border-transparent hover:scale-105"
+                      )}
+                      title={color.name}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="md:col-span-3 space-y-2">
-                <Label htmlFor="description">Descripción breve del club</Label>
-                <Textarea id="description" name="description" placeholder="Historia o lema del club..." className="min-h-[100px]" />
-              </div>
-            </div>
 
-            <div className="space-y-4">
-              <h4 className="text-sm font-semibold flex items-center gap-2">
-                <Globe className="h-4 w-4" /> Redes Sociales (Opcional)
-              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="foundation">Año de fundación</Label>
+                  <Input id="foundation" name="foundation" type="number" placeholder="2020" />
+                </div>
+                <div className="md:col-span-3 space-y-2">
+                  <Label htmlFor="description">Lema o descripción</Label>
+                  <Textarea id="description" name="description" placeholder="Lema del club..." className="min-h-[100px]" />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="relative">
                   <Instagram className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input name="instagram" className="pl-10" placeholder="Usuario de Instagram" />
+                  <Input name="instagram" className="pl-10" placeholder="Instagram" />
                 </div>
                 <div className="relative">
                   <Facebook className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input name="facebook" className="pl-10" placeholder="Página de Facebook" />
+                  <Input name="facebook" className="pl-10" placeholder="Facebook" />
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border">
-              <div className="space-y-0.5">
-                <Label>Estado del club</Label>
-                <p className="text-xs text-muted-foreground">Indica si el club está operando actualmente.</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Inactivo</span>
+              <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border">
+                <div className="space-y-0.5">
+                  <Label>Estado Inicial</Label>
+                  <p className="text-xs text-muted-foreground">¿El club comienza con operaciones activas?</p>
+                </div>
                 <Switch name="clubActive" defaultChecked />
-                <span className="text-sm font-medium">Activo</span>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        {/* 2. ADMINISTRADOR */}
-        <Card className="shadow-md border-t-4 border-t-accent">
-          <CardHeader className="flex flex-row items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
-              <UserCircle className="h-6 w-6" />
-            </div>
-            <div>
-              <CardTitle className="font-headline text-2xl">👤 2. Contacto / Administrador</CardTitle>
-              <CardDescription>Persona responsable de gestionar el club en el sistema.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="adminName">Nombre completo</Label>
-                <Input id="adminName" name="adminName" placeholder="Ej: Juan Pérez" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="adminDoc">Documento de identidad</Label>
-                <Input id="adminDoc" name="adminDoc" placeholder="Cédula o pasaporte" required />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="adminPhone">Teléfono</Label>
-                <Input id="adminPhone" name="adminPhone" placeholder="Ej: +57 300 123 4567" required />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="adminEmail">Correo electrónico</Label>
-                <Input id="adminEmail" name="adminEmail" type="email" placeholder="admin@club.com" required />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="adminPass">Contraseña de acceso</Label>
-                <Input id="adminPass" name="adminPass" type="password" placeholder="••••••••" required minLength={6} />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 3. EQUIPOS */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
-                <Users className="h-6 w-6" />
+          {/* 2. ADMINISTRADOR */}
+          <Card className="shadow-md border-t-4 border-t-accent">
+            <CardHeader className="flex flex-row items-center gap-4">
+              <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
+                <UserCircle className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="text-2xl font-bold font-headline">⚽ 3. Equipos del Club</h3>
-                <p className="text-sm text-muted-foreground">Un club puede tener varias divisiones o categorías.</p>
+                <CardTitle className="font-headline text-2xl">Responsable / Dueño</CardTitle>
+                <CardDescription>Credenciales para el primer usuario administrativo.</CardDescription>
               </div>
-            </div>
-            <Button type="button" onClick={addTeam} variant="outline" className="gap-2">
-              <Plus className="h-4 w-4" /> Agregar Equipo
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6">
-            {teams.map((team, index) => (
-              <Card key={team.id} className={cn("relative shadow-sm transition-all border-l-8", team.identityColor.replace('bg-', 'border-'))}>
-                <div className="absolute top-4 right-4 flex items-center gap-2">
-                  <Badge variant="secondary">Equipo #{index + 1}</Badge>
-                  {teams.length > 1 && (
-                    <Button 
-                      type="button" 
-                      variant="ghost" 
-                      size="icon" 
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => removeTeam(team.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="adminName">Nombre completo *</Label>
+                  <Input id="adminName" name="adminName" placeholder="Juan Pérez" required />
                 </div>
-                <CardHeader>
-                  <CardTitle className="text-lg">Información de la División</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="space-y-2">
-                      <Label>Nombre del equipo</Label>
-                      <Input 
-                        placeholder="Ej: Real Amigos Juvenil A" 
-                        value={team.name} 
-                        onChange={(e) => updateTeam(team.id, 'name', e.target.value)}
-                        required 
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Categoría</Label>
-                      <Select value={team.category} onValueChange={(v) => updateTeam(team.id, 'category', v)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Masculino">Masculino</SelectItem>
-                          <SelectItem value="Femenino">Femenino</SelectItem>
-                          <SelectItem value="Mixto">Mixto</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Nivel</Label>
-                      <Select value={team.level} onValueChange={(v) => updateTeam(team.id, 'level', v)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Amateur">Amateur</SelectItem>
-                          <SelectItem value="Semiprofesional">Semiprofesional</SelectItem>
-                          <SelectItem value="Profesional">Profesional</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="adminDoc">Cédula / ID *</Label>
+                  <Input id="adminDoc" name="adminDoc" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="adminEmail">Email de acceso *</Label>
+                  <Input id="adminEmail" name="adminEmail" type="email" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="adminPass">Contraseña temporal *</Label>
+                  <Input id="adminPass" name="adminPass" type="password" required minLength={6} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                  <div className="space-y-3">
-                    <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color Distintivo del Equipo</Label>
-                    <div className="flex flex-wrap gap-2">
-                      {colorPresets.map((color) => (
-                        <button
-                          key={color.name}
-                          type="button"
-                          onClick={() => updateTeam(team.id, 'identityColor', color.class)}
-                          className={cn(
-                            "h-7 w-7 rounded-full transition-all border-2",
-                            color.class,
-                            team.identityColor === color.class ? "border-black scale-110 shadow-sm" : "border-transparent hover:scale-105"
-                          )}
-                          title={color.name}
-                        />
-                      ))}
-                    </div>
-                  </div>
+          {/* 3. EQUIPOS */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-2xl font-bold font-headline flex items-center gap-3">
+                 <Users className="h-6 w-6 text-blue-600" /> Equipos Iniciales
+              </h3>
+              <Button type="button" onClick={addTeam} variant="outline" className="gap-2">
+                <Plus className="h-4 w-4" /> Añadir División
+              </Button>
+            </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label>Rango de Edad</Label>
-                      <Select value={team.ageCategory} onValueChange={(v) => updateTeam(team.id, 'ageCategory', v)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Libre">Libre / Abierta</SelectItem>
-                          <SelectItem value="Sub-20">Sub-20</SelectItem>
-                          <SelectItem value="Sub-17">Sub-17</SelectItem>
-                          <SelectItem value="+30">+30 Senior</SelectItem>
-                          <SelectItem value="+40">+40 Máster</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="flex items-end pb-1">
-                       <Button type="button" variant="outline" size="sm" className="h-10 gap-2 w-full">
-                        <Camera className="h-4 w-4" /> Logo del Equipo (Opcional)
+            <div className="grid grid-cols-1 gap-6">
+              {teams.map((team, index) => (
+                <Card key={team.id} className={cn("relative shadow-sm border-l-8", team.identityColor.replace('bg-', 'border-'))}>
+                  <div className="absolute top-4 right-4 flex items-center gap-2">
+                    <Badge variant="secondary">División #{index + 1}</Badge>
+                    {teams.length > 1 && (
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className="text-destructive hover:bg-destructive/10"
+                        onClick={() => removeTeam(team.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </Button>
-                    </div>
+                    )}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
+                  <CardContent className="pt-6 space-y-6">
+                    <div className="flex flex-col md:flex-row gap-6">
+                       <div className="relative group shrink-0">
+                          <div className={cn("h-20 w-20 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-white cursor-pointer overflow-hidden", team.identityColor)}>
+                             {team.logoUrl ? (
+                               <img src={team.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" />
+                             ) : (
+                               <Shield className="h-8 w-8" />
+                             )}
+                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                <Camera className="h-5 w-5 text-white" />
+                             </div>
+                          </div>
+                       </div>
+                       
+                       <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div className="space-y-2">
+                            <Label>Nombre de división</Label>
+                            <Input value={team.name} onChange={(e) => updateTeam(team.id, 'name', e.target.value)} required placeholder="Ej: Juvenil A" />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Categoría</Label>
+                            <Select value={team.category} onValueChange={(v) => updateTeam(team.id, 'category', v)}>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Masculino">Masculino</SelectItem>
+                                <SelectItem value="Femenino">Femenino</SelectItem>
+                                <SelectItem value="Mixto">Mixto</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Rango</Label>
+                            <Select value={team.ageCategory} onValueChange={(v) => updateTeam(team.id, 'ageCategory', v)}>
+                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Libre">Libre</SelectItem>
+                                <SelectItem value="Sub-20">Sub-20</SelectItem>
+                                <SelectItem value="Sub-17">Sub-17</SelectItem>
+                                <SelectItem value="+30">+30 Senior</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                       </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <Separator />
+          <div className="flex gap-4 pt-6">
+            <Button type="submit" size="lg" className="flex-1 text-lg font-headline gap-2" disabled={loading}>
+              {loading ? 'Creando...' : <><Shield className="h-5 w-5" /> Registrar Club y Admin <ArrowRight className="h-5 w-5" /></>}
+            </Button>
+            <Button type="button" variant="outline" size="lg" onClick={() => setView('list')}>Cancelar</Button>
+          </div>
+        </form>
+      </main>
+    )
+  }
 
-        <div className="flex flex-col sm:flex-row gap-4 pt-4">
-          <Button type="submit" size="lg" className={cn("flex-1 text-lg font-headline gap-2 text-white", clubColor)} disabled={loading}>
-            {loading ? 'Procesando...' : (
-              <>
-                <Shield className="h-5 w-5" /> Registrar Club y Equipos
-                <ArrowRight className="h-5 w-5" />
-              </>
-            )}
-          </Button>
-          <Button type="button" variant="outline" size="lg" className="sm:w-48" onClick={() => formRef.current?.reset()}>
-            Limpiar Todo
-          </Button>
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-headline flex items-center gap-3">
+             <Settings2 className="h-8 w-8 text-primary" /> Ecosistema de Clubes
+          </h1>
+          <p className="text-muted-foreground text-sm">Gestiona todas las entidades deportivas de la plataforma.</p>
         </div>
-      </form>
-    </main>
+        <Button onClick={() => setView('create')} className="gap-2 font-headline h-11 px-6 shadow-lg">
+          <PlusCircle className="h-5 w-5" /> Registrar Nuevo Club
+        </Button>
+      </div>
+
+      <Card className="border-none shadow-sm overflow-hidden bg-white/50 backdrop-blur-sm">
+        <CardHeader className="pb-4 border-b bg-muted/20">
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input 
+              placeholder="Buscar por club o administrador..." 
+              className="pl-10 bg-white" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader className="bg-muted/10">
+              <TableRow>
+                <TableHead className="w-[300px]">Club / Identidad</TableHead>
+                <TableHead>Fundación</TableHead>
+                <TableHead>Administrador</TableHead>
+                <TableHead className="text-center">Equipos</TableHead>
+                <TableHead className="text-center">Estado</TableHead>
+                <TableHead className="text-right pr-6">Gestión</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoadingClubs ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell colSpan={6} className="py-8"><Skeleton className="h-12 w-full" /></TableCell>
+                  </TableRow>
+                ))
+              ) : filteredClubs.length > 0 ? (
+                filteredClubs.map((club) => (
+                  <TableRow key={club.id} className="hover:bg-muted/5 transition-colors group">
+                    <TableCell className="py-4">
+                      <div className="flex items-center gap-4">
+                        <div className={cn("h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-sm border-2 border-white shrink-0", club.primary_color || 'bg-primary')}>
+                          {club.logo_url ? (
+                            <img src={club.logo_url} alt={club.name} className="h-full w-full object-contain p-2" />
+                          ) : (
+                            <Shield className="h-6 w-6" />
+                          )}
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-sm leading-tight">{club.name}</span>
+                          <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mt-1">{club.short_name}</span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {club.foundation_year || 'N/A'}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <UserCircle className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-xs font-medium">{club.owner_first_name} {club.owner_last_name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                       <Badge variant="secondary" className="font-black text-[10px] px-2 py-0.5">
+                         {club.teams?.length || 0} EQUIPOS
+                       </Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge className={cn("text-[9px] font-black py-0 h-5 uppercase", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
+                        {club.is_active ? 'Activo' : 'Pausa'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right pr-6">
+                      <div className="flex justify-end gap-2">
+                         <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="outline" size="icon" className="h-8 w-8 hover:border-primary hover:text-primary">
+                                  <Plus className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Añadir División</p></TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="outline" size="icon" className="h-8 w-8 hover:border-primary hover:text-primary">
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Editar Club</p></TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent><p>Eliminar Ecosistema</p></TooltipContent>
+                            </Tooltip>
+                         </TooltipProvider>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-48 text-center text-muted-foreground italic">
+                    No se han registrado clubes todavía.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
   )
 }

@@ -44,7 +44,7 @@ import { Logo } from '@/components/icons'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { createClient } from '@/lib/supabase/client'
 import { UserSessionProvider, useUserSession } from '@/contexts/user-role-context'
-import { SUPER_ADMIN_EMAIL } from '@/lib/config'
+import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
 import { useToast } from '@/hooks/use-toast'
 
 interface MenuItem {
@@ -119,7 +119,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       let finalRole: 'admin' | 'professional' | null = null;
       let finalRoleId: string | null = null;
 
-      if (authUser.email === SUPER_ADMIN_EMAIL) {
+      const isAllowedAdmin = authUser.email ? ALLOWED_ADMIN_EMAILS.includes(authUser.email) : false;
+
+      if (isAllowedAdmin) {
          setRoleName('Super Admin');
          finalRole = 'admin';
          const { data: firstClub } = await supabase.from('clubs').select('id').limit(1).single();
@@ -149,16 +151,18 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       setClubId(finalClubId);
       setUserRole(finalRole);
 
-      if(finalClubId) {
-        const { data: clubData } = await supabase.from('clubs').select('name, logo_url, primary_color').eq('id', finalClubId).single();
-        if (clubData) {
-          setClubName(clubData.name);
-          setClubLogo(clubData.logo_url);
-          if (clubData.primary_color) setPrimaryColor(clubData.primary_color);
+      if(finalClubId || isAllowedAdmin) {
+        if (finalClubId) {
+          const { data: clubData } = await supabase.from('clubs').select('name, logo_url, primary_color').eq('id', finalClubId).single();
+          if (clubData) {
+            setClubName(clubData.name);
+            setClubLogo(clubData.logo_url);
+            if (clubData.primary_color) setPrimaryColor(clubData.primary_color);
+          }
         }
 
         let fetchedMenuItems: MenuItem[] = [];
-        if (authUser.email === SUPER_ADMIN_EMAIL) {
+        if (isAllowedAdmin) {
             const { data: allPerms } = await supabase.from('permissions').select('*').order('id', { ascending: true });
             if (allPerms) {
               fetchedMenuItems = allPerms.map((p: any) => ({
