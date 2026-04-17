@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useRef, useState, useEffect, useMemo } from 'react'
@@ -44,6 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface TeamEntry {
   id: string;
