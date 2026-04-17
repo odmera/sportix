@@ -106,7 +106,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       setIsLoading(true);
       const { data: { user: authUser } } = await supabase.auth.getUser();
 
-      if (!auth) {
+      if (!authUser) {
         router.push('/');
         return;
       }
