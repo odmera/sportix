@@ -251,19 +251,17 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
               <SidebarMenu>
                 {items.map((item) => {
                   const Icon = iconMap[item.icon] || CircleHelp;
-                  // Especial case for 'Profesionales' -> Rename to 'Staff' visually
-                  const displayLabel = item.label === 'Profesionales' ? 'Staff del Club' : item.label;
                   
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
                         asChild
                         isActive={pathname === item.href}
-                        tooltip={displayLabel}
+                        tooltip={item.label}
                       >
                         <Link href={item.href}>
                           <Icon className={cn(pathname === item.href ? "text-primary" : "text-muted-foreground")} />
-                          <span className={cn(pathname === item.href && "font-bold")}>{displayLabel}</span>
+                          <span className={cn(pathname === item.href && "font-bold")}>{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -306,7 +304,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           <SidebarTrigger className="md:hidden" />
           <div className="flex flex-col overflow-hidden">
             <h1 className="text-lg font-bold font-headline tracking-tight truncate flex items-center gap-2">
-              {activeItem?.label === 'Profesionales' ? 'Staff del Club' : (activeItem?.label || 'Panel de Gestión')}
+              {activeItem?.label || 'Panel de Gestión'}
               {activeItem?.description && (
                 <span className="hidden md:inline text-muted-foreground font-normal opacity-60">—</span>
               )}
