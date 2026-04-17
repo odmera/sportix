@@ -30,6 +30,21 @@ export type PlayerPosition =
   | 'Extremo' 
   | 'Delantero';
 
+export type StaffRole = 
+  | 'DIRECTOR_TECNICO' 
+  | 'ASISTENTE_TECNICO' 
+  | 'DELEGADO' 
+  | 'COMMUNITY_MANAGER';
+
+export interface StaffAssignment {
+  id: string;
+  team_id: string;
+  member_id: string;
+  member_name: string;
+  role: StaffRole;
+  enabled: boolean;
+}
+
 export interface Player {
   id: string;
   first_name: string;

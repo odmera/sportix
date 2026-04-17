@@ -11,7 +11,11 @@ import {
   Shield, 
   ArrowRight, 
   ChevronLeft,
-  Search
+  Search,
+  Briefcase,
+  UserCircle,
+  MoreVertical,
+  Edit2
 } from 'lucide-react'
 import {
   Card,
@@ -36,8 +40,30 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useUserSession } from '@/contexts/user-role-context'
 import { cn } from '@/lib/utils'
+import type { StaffAssignment, StaffRole } from '@/lib/types'
 
-// Datos de ejemplo para los equipos del club con colores dinámicos
+// Helper para traducir roles de staff
+const getStaffRoleLabel = (role: StaffRole) => {
+  const roles: Record<StaffRole, string> = {
+    'DIRECTOR_TECNICO': 'DT',
+    'ASISTENTE_TECNICO': 'Asistente',
+    'DELEGADO': 'Delegado',
+    'COMMUNITY_MANAGER': 'Community'
+  };
+  return roles[role];
+};
+
+const getStaffRoleBadgeClass = (role: StaffRole) => {
+  switch (role) {
+    case 'DIRECTOR_TECNICO': return 'bg-blue-600';
+    case 'ASISTENTE_TECNICO': return 'bg-sky-500';
+    case 'DELEGADO': return 'bg-amber-600';
+    case 'COMMUNITY_MANAGER': return 'bg-purple-600';
+    default: return 'bg-slate-500';
+  }
+};
+
+// Datos de ejemplo para los equipos del club con staff asociado
 const mockTeams = [
   {
     id: '1',
@@ -45,9 +71,12 @@ const mockTeams = [
     category: 'Masculino',
     level: 'Semiprofesional',
     ageCategory: 'Juvenil A',
-    dt: 'Juan Pérez',
     playerCount: 22,
-    color: 'bg-red-500',
+    color: 'bg-red-600',
+    staff: [
+      { id: 's1', member_name: 'Juan Pérez', role: 'DIRECTOR_TECNICO' as StaffRole, enabled: true },
+      { id: 's2', member_name: 'Carlos Ruiz', role: 'DELEGADO' as StaffRole, enabled: true }
+    ]
   },
   {
     id: '2',
@@ -55,9 +84,12 @@ const mockTeams = [
     category: 'Masculino',
     level: 'Amateur',
     ageCategory: 'Libre',
-    dt: 'Carlos Ruiz',
     playerCount: 18,
-    color: 'bg-blue-500',
+    color: 'bg-blue-600',
+    staff: [
+      { id: 's3', member_name: 'Roberto Gómez', role: 'DIRECTOR_TECNICO' as StaffRole, enabled: true },
+      { id: 's4', member_name: 'Ana Martínez', role: 'COMMUNITY_MANAGER' as StaffRole, enabled: true }
+    ]
   },
   {
     id: '3',
@@ -65,9 +97,13 @@ const mockTeams = [
     category: 'Femenino',
     level: 'Profesional',
     ageCategory: 'Libre',
-    dt: 'Ana Martínez',
     playerCount: 20,
     color: 'bg-pink-500',
+    staff: [
+      { id: 's5', member_name: 'Ana Martínez', role: 'DIRECTOR_TECNICO' as StaffRole, enabled: true },
+      { id: 's6', member_name: 'Luis Méndez', role: 'ASISTENTE_TECNICO' as StaffRole, enabled: true },
+      { id: 's7', member_name: 'Marta Soler', role: 'DELEGADO' as StaffRole, enabled: true }
+    ]
   }
 ];
 
@@ -135,17 +171,25 @@ export default function TeamDashboard() {
                 <div className="space-y-3 mt-2">
                   <div className="flex items-center text-sm text-muted-foreground">
                     <Users className="mr-2 h-4 w-4" />
-                    <span className="font-medium text-foreground mr-1">{team.playerCount}</span> jugadores en plantilla
+                    <span className="font-medium text-foreground mr-1">{team.playerCount}</span> jugadores
                   </div>
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Shield className="mr-2 h-4 w-4" />
-                    DT: <span className="font-medium text-foreground ml-1">{team.dt}</span>
+                  <div className="flex -space-x-2 overflow-hidden py-1">
+                    {team.staff.map((s, i) => (
+                      <Avatar key={s.id} className="h-7 w-7 border-2 border-background ring-1 ring-slate-100" title={`${getStaffRoleLabel(s.role)}: ${s.member_name}`}>
+                        <AvatarFallback className={cn("text-[8px] font-black text-white", getStaffRoleBadgeClass(s.role))}>
+                          {s.member_name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                    ))}
+                    <div className="pl-6 text-[10px] text-muted-foreground flex items-center">
+                      {team.staff.length} staff
+                    </div>
                   </div>
                 </div>
               </CardContent>
               <CardFooter className="pt-0">
                 <Button variant="ghost" className="w-full justify-between group-hover:text-primary p-0 h-auto">
-                  <span>Ver estadísticas y gestión</span>
+                  <span>Gestión de equipo</span>
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </CardFooter>
@@ -176,20 +220,25 @@ export default function TeamDashboard() {
             </h2>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setSelectedTeam(null)}>
-          Cambiar de Equipo
-        </Button>
+        <div className="flex gap-2">
+           <Button variant="outline" size="sm" className="gap-2">
+             <Edit2 className="h-3.5 w-3.5" /> Editar
+           </Button>
+           <Button variant="outline" size="sm" onClick={() => setSelectedTeam(null)}>
+            Cambiar de Equipo
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Jugadores</CardTitle>
+            <CardTitle className="text-sm font-medium">Plantilla</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{selectedTeam.playerCount}</div>
-            <p className="text-xs text-muted-foreground">Plantilla completa</p>
+            <p className="text-xs text-muted-foreground">Jugadores inscritos</p>
           </CardContent>
         </Card>
         <Card>
@@ -214,15 +263,57 @@ export default function TeamDashboard() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Asistencia Promedio</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Staff Técnico</CardTitle>
+            <Briefcase className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">92%</div>
-            <p className="text-xs text-muted-foreground">Últimos 5 partidos</p>
+            <div className="text-2xl font-bold">{selectedTeam.staff.length}</div>
+            <p className="text-xs text-muted-foreground">Encargados asignados</p>
           </CardContent>
         </Card>
       </div>
+
+      {/* --- SECCIÓN CUERPO TÉCNICO --- */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+           <div>
+              <CardTitle className="text-lg font-headline">Cuerpo Técnico y Staff</CardTitle>
+              <CardDescription>Equipo administrativo y deportivo encargado de la división.</CardDescription>
+           </div>
+           <Button variant="secondary" size="sm" className="gap-2">
+              <Plus className="h-3.5 w-3.5" /> Gestionar Staff
+           </Button>
+        </CardHeader>
+        <CardContent>
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {selectedTeam.staff.map((s) => (
+                <div key={s.id} className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
+                   <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10 border shadow-sm">
+                         <AvatarFallback className={cn("text-white font-black text-xs", getStaffRoleBadgeClass(s.role))}>
+                            {s.member_name.charAt(0)}
+                         </AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col">
+                         <span className="font-bold text-sm leading-tight">{s.member_name}</span>
+                         <Badge className={cn("mt-1 w-fit text-[8px] font-black h-4 px-1.5 uppercase", getStaffRoleBadgeClass(s.role))}>
+                            {getStaffRoleLabel(s.role)}
+                         </Badge>
+                      </div>
+                   </div>
+                   <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <MoreVertical className="h-4 w-4 text-muted-foreground" />
+                   </Button>
+                </div>
+              ))}
+              {selectedTeam.staff.length === 0 && (
+                <p className="col-span-full text-center py-4 text-sm text-muted-foreground italic border-2 border-dashed rounded-xl">
+                   No hay staff técnico asignado a este equipo.
+                </p>
+              )}
+           </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -265,23 +356,32 @@ export default function TeamDashboard() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Mejores Asistidores</CardTitle>
-            <CardDescription>Top jugadores por asistencia a partidos.</CardDescription>
+            <CardTitle className="font-headline">Rendimiento</CardTitle>
+            <CardDescription>Asistencia promedio por partido.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-4">
-                <Avatar>
-                  <AvatarImage src={`https://picsum.photos/seed/${i + 10}/40/40`} />
-                  <AvatarFallback>J{i}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Jugador Ejemplo {i}</p>
-                  <p className="text-xs text-muted-foreground">15 partidos jugados</p>
+          <CardContent className="flex items-center justify-center py-6">
+             <div className="flex flex-col items-center">
+                <div className="relative h-32 w-32">
+                   <svg className="h-full w-full" viewBox="0 0 36 36">
+                      <path
+                        className="stroke-muted fill-none"
+                        strokeWidth="3"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                      <path
+                        className="stroke-primary fill-none"
+                        strokeWidth="3"
+                        strokeDasharray="92, 100"
+                        strokeLinecap="round"
+                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                      />
+                   </svg>
+                   <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-2xl font-black">92%</span>
+                   </div>
                 </div>
-                <div className="text-sm font-bold text-green-600">100%</div>
-              </div>
-            ))}
+                <p className="mt-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">Compromiso Plantilla</p>
+             </div>
           </CardContent>
         </Card>
       </div>
