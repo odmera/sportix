@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -131,7 +132,7 @@ export default function EquipoPage() {
     if (!functionValue) return '-';
     switch (functionValue) {
       case 'PROFESIONAL_SERVICIOS':
-        return 'Profesional de Servicios';
+        return 'Personal Deportivo / Técnico';
       case 'PERSONAL_ADMINISTRATIVO':
         return 'Personal Administrativo';
       default:
@@ -186,7 +187,7 @@ export default function EquipoPage() {
 
       if (!response.ok) throw new Error(result.error);
 
-      toast({ title: "¡Éxito!", description: `El miembro ${result.data.first_name} ha sido registrado.` });
+      toast({ title: "¡Éxito!", description: `El miembro del staff ${result.data.first_name} ha sido registrado.` });
       setClubMembers(prev => [...prev, result.data].sort((a, b) => Number(b.enabled) - Number(a.enabled)));
       formRef.current?.reset();
       setShouldCreateUser(false);
@@ -203,8 +204,8 @@ export default function EquipoPage() {
       <div className="md:col-span-1">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Registrar Miembro</CardTitle>
-            <CardDescription>Añade un profesional o empleado al club.</CardDescription>
+            <CardTitle className="font-headline text-xl">Registrar Staff</CardTitle>
+            <CardDescription>Añade un nuevo colaborador, DT o administrativo al club.</CardDescription>
           </CardHeader>
           <CardContent>
             <form ref={formRef} onSubmit={handleRegisterMember} className="space-y-4">
@@ -225,11 +226,11 @@ export default function EquipoPage() {
                 <Input id="phone" name="phone" type="tel" placeholder="300..." disabled={isSubmitting} />
               </div>
               <div className="space-y-2">
-                <Label>Función del Miembro</Label>
+                <Label>Función en el Club</Label>
                 <Select name="function" required disabled={isSubmitting}>
                   <SelectTrigger><SelectValue placeholder="Selecciona una función" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="PROFESIONAL_SERVICIOS">Profesional de Servicios</SelectItem>
+                    <SelectItem value="PROFESIONAL_SERVICIOS">Personal Deportivo / Técnico</SelectItem>
                     <SelectItem value="PERSONAL_ADMINISTRATIVO">Personal Administrativo</SelectItem>
                   </SelectContent>
                 </Select>
@@ -238,7 +239,7 @@ export default function EquipoPage() {
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <div className="space-y-0.5">
                   <Label>Crear acceso de usuario</Label>
-                  <p className="text-xs text-muted-foreground">Permite iniciar sesión.</p>
+                  <p className="text-xs text-muted-foreground">Permite al staff iniciar sesión.</p>
                 </div>
                 <Switch checked={shouldCreateUser} onCheckedChange={setShouldCreateUser} disabled={isSubmitting} />
               </div>
@@ -250,7 +251,7 @@ export default function EquipoPage() {
                       <Input id="password" name="password" type="password" required disabled={isSubmitting} />
                    </div>
                    <div className="space-y-2">
-                      <Label>Rol de Usuario</Label>
+                      <Label>Rol de Usuario (Permisos)</Label>
                       {isLoadingRoles ? <Skeleton className="h-10 w-full" /> : (
                         <Select name="roleId" required disabled={isSubmitting}>
                           <SelectTrigger><SelectValue placeholder="Selecciona un rol" /></SelectTrigger>
@@ -263,8 +264,8 @@ export default function EquipoPage() {
                 </div>
               )}
 
-              <Button type="submit" className="w-full" disabled={isSubmitting || isLoading || !clubId}>
-                {isSubmitting ? "Registrando..." : "Registrar Miembro"}
+              <Button type="submit" className="w-full font-headline" disabled={isSubmitting || isLoading || !clubId}>
+                {isSubmitting ? "Registrando..." : "Registrar Miembro del Staff"}
               </Button>
             </form>
           </CardContent>
@@ -273,45 +274,51 @@ export default function EquipoPage() {
       <div className="md:col-span-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Miembros del Club</CardTitle>
-            <CardDescription>Gestiona el equipo administrativo y profesional.</CardDescription>
+            <CardTitle className="font-headline text-xl">Staff del Club</CardTitle>
+            <CardDescription>Gestiona a los encargados de dirigir y administrar la entidad.</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
                <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
             ) : clubMembers.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nombre</TableHead>
-                      <TableHead>Función</TableHead>
-                      <TableHead className="text-center">Estado</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {clubMembers.map((member) => (
-                      <TableRow key={member.id} className={!member.enabled ? 'text-muted-foreground opacity-70' : ''}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-9 w-9">
-                                <AvatarFallback>{member.first_name[0]}{member.last_name[0]}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                                <div className="font-medium">{member.first_name} {member.last_name}</div>
-                                <div className="text-xs text-muted-foreground">{member.email}</div>
+                <div className="rounded-md border overflow-hidden">
+                  <Table>
+                    <TableHeader className="bg-muted/50">
+                      <TableRow>
+                        <TableHead>Nombre</TableHead>
+                        <TableHead>Función</TableHead>
+                        <TableHead className="text-center">Activo</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {clubMembers.map((member) => (
+                        <TableRow key={member.id} className={!member.enabled ? 'text-muted-foreground opacity-70' : ''}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-9 w-9 border shadow-sm">
+                                  <AvatarFallback className="bg-primary/5 text-primary font-bold">{member.first_name[0]}{member.last_name[0]}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                  <div className="font-bold text-sm">{member.first_name} {member.last_name}</div>
+                                  <div className="text-[10px] text-muted-foreground uppercase tracking-tight">{member.email}</div>
+                              </div>
                             </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>{getFunctionName(member.member_function)}</TableCell>
-                        <TableCell className="text-center">
-                           <Switch checked={member.enabled} onCheckedChange={(checked) => handleEnabledChange(member, checked)} />
-                        </TableCell>
-                    </TableRow>
-                  ))}
-                  </TableBody>
-                </Table>
+                          </TableCell>
+                          <TableCell className="text-xs font-medium">{getFunctionName(member.member_function)}</TableCell>
+                          <TableCell className="text-center">
+                             <Switch checked={member.enabled} onCheckedChange={(checked) => handleEnabledChange(member, checked)} />
+                          </TableCell>
+                      </TableRow>
+                    ))}
+                    </TableBody>
+                  </Table>
+                </div>
               ) : (
-                <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No hay miembros registrados.</div>
+                <div className="text-center p-12 border-2 border-dashed rounded-lg text-muted-foreground bg-muted/20">
+                  <Briefcase className="h-12 w-12 mx-auto opacity-20 mb-4" />
+                  <p className="font-bold">No hay miembros del staff registrados.</p>
+                  <p className="text-sm">Comienza añadiendo a tu Director Técnico o Delegado.</p>
+                </div>
             )}
           </CardContent>
         </Card>
