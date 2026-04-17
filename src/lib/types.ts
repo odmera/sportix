@@ -100,6 +100,7 @@ export interface Match {
   date: string;
   rivalId: string;
   rivalName?: string;
+  rivalLogo?: string;
   fieldId: string;
   fieldName?: string;
   leagueId: string;
@@ -111,6 +112,9 @@ export interface Match {
   status: 'upcoming' | 'played' | 'cancelled';
   win?: boolean;
   club_id: string;
+  rsvp_confirmed?: number;
+  rsvp_total?: number;
+  goalscorers?: string;
 }
 
 export interface MatchPlayerStats {
