@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
@@ -14,7 +15,6 @@ import { Switch } from '@/components/ui/switch';
 import { useUserSession } from '@/contexts/user-role-context';
 import { uploadFile } from '@/lib/supabase/storage';
 import { Camera, Trash2, Shield, Palette, Users } from 'lucide-react';
-import Image from 'next/image';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -115,11 +115,10 @@ export default function ConfiguracionPage() {
 
     setIsUploadingLogo(true);
     try {
-      const fileName = `logo-${Date.now()}.${file.name.split('.').pop()}`;
-      const path = `${clubId}/${fileName}`;
+      const fileName = `${clubId}/logo-${Date.now()}.${file.name.split('.').pop()}`;
       
       // Se utiliza el bucket 'clubs' según la configuración del usuario
-      const publicUrl = await uploadFile('clubs', path, file);
+      const publicUrl = await uploadFile('clubs', fileName, file);
 
       const { error: dbError } = await supabase
         .from('clubs')
@@ -197,7 +196,11 @@ export default function ConfiguracionPage() {
                   onClick={() => logoInputRef.current?.click()}
                 >
                   {currentLogoUrl ? (
-                    <Image src={currentLogoUrl} alt="Logo Club" fill className="object-contain p-4" />
+                    <img 
+                      src={currentLogoUrl} 
+                      alt="Logo Club" 
+                      className="h-full w-full object-contain p-4" 
+                    />
                   ) : (
                     <div className="flex flex-col items-center text-muted-foreground">
                       <Camera className="h-10 w-10 mb-2 opacity-20" />
