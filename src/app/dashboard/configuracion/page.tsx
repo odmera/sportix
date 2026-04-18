@@ -23,9 +23,9 @@ import {
   Save, 
   MessageSquare, 
   Info, 
-  Copy, 
   ChevronRight,
-  Code
+  Code,
+  Zap
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,11 +40,11 @@ import { Badge } from '@/components/ui/badge';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
+  { name: 'Forest', value: '120 39.2% 40%' },
   { name: 'Goldenrod', value: '45 80.5% 42.9%' },
   { name: 'Slate', value: '220 14.3% 34.3%' },
   { name: 'Crimson', value: '340 82% 52%' },
   { name: 'Indigo', value: '250 80% 55%' },
-  { name: 'Forest', value: '120 39.2% 40%' },
 ]
 
 interface Role {
@@ -55,6 +55,12 @@ interface Role {
   club_id: string;
 }
 
+const DEFAULT_TEMPLATES: Record<string, string> = {
+  convocatoria: `Hola, estás convocado para el partido de {{liga}} vs {{rival}}.\n\n📅 Fecha: {{fecha}}\n⏰ Hora: {{hora}}\n🏟️ Cancha: {{cancha}}\n\n¡Te esperamos! ⚽`,
+  pago: `Hola, te recordamos que tenemos pendiente el pago de la cuota para {{equipo}}.\n\n💰 Valor: {{monto}}\n📅 Fecha límite: {{fecha_limite}}\n\nGracias por tu compromiso con el club.`,
+  resultado: `FINAL DEL PARTIDO 📣\n\n{{equipo}} {{goles_local}} - {{goles_rival}} {{rival}}\n\n🏆 Torneo: {{liga}}\n🌟 ¡Gran esfuerzo de todo el plantel hoy!`,
+};
+
 const TEMPLATE_TYPES = [
   { id: 'convocatoria', label: 'Convocatoria a Partido', icon: Users },
   { id: 'pago', label: 'Recordatorio de Pago', icon: Save },
@@ -62,12 +68,12 @@ const TEMPLATE_TYPES = [
 ];
 
 const DYNAMIC_TAGS = [
-  { tag: '{{rival}}', label: 'Nombre del Rival' },
-  { tag: '{{fecha}}', label: 'Fecha del Juego' },
-  { tag: '{{hora}}', label: 'Hora del Juego' },
-  { tag: '{{cancha}}', label: 'Sede / Cancha' },
+  { tag: '{{rival}}', label: 'Rival' },
+  { tag: '{{fecha}}', label: 'Fecha' },
+  { tag: '{{hora}}', label: 'Hora' },
+  { tag: '{{cancha}}', label: 'Sede' },
   { tag: '{{equipo}}', label: 'Tu Equipo' },
-  { tag: '{{liga}}', label: 'Nombre del Torneo' },
+  { tag: '{{liga}}', label: 'Torneo' },
 ];
 
 export default function ConfiguracionPage() {
@@ -90,11 +96,9 @@ export default function ConfiguracionPage() {
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  // WhatsApp Templates Mock State
+  // WhatsApp Templates State
   const [selectedTemplate, setSelectedTemplate] = useState('convocatoria');
-  const [templateContent, setTemplateContent] = useState(
-    `Hola, estás convocado para el partido de {{liga}} vs {{rival}}.\n\n📅 Fecha: {{fecha}}\n⏰ Hora: {{hora}}\n🏟️ Cancha: {{cancha}}\n\n¡Te esperamos!`
-  );
+  const [templateContent, setTemplateContent] = useState(DEFAULT_TEMPLATES.convocatoria);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -191,8 +195,13 @@ export default function ConfiguracionPage() {
     setIsSavingBranding(false);
   };
 
+  const handleTemplateTypeChange = (type: string) => {
+    setSelectedTemplate(type);
+    setTemplateContent(DEFAULT_TEMPLATES[type] || '');
+  };
+
   const handleSaveTemplate = () => {
-    toast({ title: "Plantilla Guardada (Mock)", description: "La personalización del mensaje ha sido actualizada." });
+    toast({ title: "Plantilla Guardada (Demo)", description: "La personalización del mensaje ha sido actualizada." });
   };
 
   const insertTag = (tag: string) => {
@@ -228,23 +237,23 @@ export default function ConfiguracionPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-20 animate-in fade-in duration-500">
-      <div className="grid gap-8 md:grid-cols-2">
+    <div className="max-w-7xl mx-auto space-y-8 pb-20 animate-in fade-in duration-500">
+      <div className="grid gap-8 lg:grid-cols-12">
         
-        {/* IDENTIDAD VISUAL */}
-        <div className="space-y-8">
-          <Card className="shadow-lg border-t-4 border-t-primary overflow-hidden">
-            <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2">
+        {/* COLUMNA IZQUIERDA: IDENTIDAD (4/12) */}
+        <div className="lg:col-span-4 space-y-8">
+          <Card className="shadow-lg overflow-hidden border-none ring-1 ring-border">
+            <CardHeader className="bg-primary/5 border-b">
+              <CardTitle className="font-headline text-lg flex items-center gap-2">
                 <Shield className="h-5 w-5 text-primary" /> Escudo Oficial
               </CardTitle>
-              <CardDescription>Esta imagen representará a tu club en convocatorias y listas.</CardDescription>
+              <CardDescription>Imagen representativa del club.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center gap-6 py-8">
               <div className="relative group">
                 <div 
                   className={cn(
-                    "h-48 w-48 rounded-full border-4 border-white shadow-2xl flex items-center justify-center bg-muted overflow-hidden relative transition-all cursor-pointer",
+                    "h-44 w-44 rounded-full border-4 border-white shadow-2xl flex items-center justify-center bg-muted overflow-hidden relative transition-all cursor-pointer",
                     !isUploadingLogo && "hover:opacity-90 active:scale-95"
                   )}
                   onClick={() => !isUploadingLogo && logoInputRef.current?.click()}
@@ -255,19 +264,19 @@ export default function ConfiguracionPage() {
                       alt="Logo Club" 
                       className="h-full w-full object-cover" 
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Error+Carga';
+                        (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Logo';
                       }}
                     />
                   ) : (
                     <div className="flex flex-col items-center text-muted-foreground/40">
-                      <Camera className="h-12 w-12 mb-2" />
-                      <span className="text-[10px] font-black uppercase tracking-[0.2em]">Subir Escudo</span>
+                      <Camera className="h-10 w-10 mb-2" />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Subir Escudo</span>
                     </div>
                   )}
 
                   {isUploadingLogo && (
                     <div className="absolute inset-0 bg-primary/20 backdrop-blur-sm flex items-center justify-center">
-                      <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
                     </div>
                   )}
                 </div>
@@ -284,12 +293,12 @@ export default function ConfiguracionPage() {
               
               <div className="flex flex-col items-center gap-3 w-full">
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={isUploadingLogo}>
+                  <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={isUploadingLogo} className="h-8 text-xs">
                     { (currentLogoUrl || previewUrl) ? 'Cambiar Imagen' : 'Seleccionar Archivo' }
                   </Button>
                   {(currentLogoUrl || previewUrl) && (
-                    <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleRemoveLogo} disabled={isUploadingLogo}>
-                      <Trash2 className="h-4 w-4 mr-2" /> Quitar
+                    <Button variant="ghost" size="sm" className="h-8 text-xs text-destructive hover:bg-destructive/10" onClick={handleRemoveLogo} disabled={isUploadingLogo}>
+                      <Trash2 className="h-4 w-4 mr-1.5" /> Quitar
                     </Button>
                   )}
                 </div>
@@ -297,142 +306,147 @@ export default function ConfiguracionPage() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-t-4 border-t-accent">
-            <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2">
-                <Palette className="h-5 w-5 text-accent" /> Color de Marca
+          <Card className="shadow-lg border-none ring-1 ring-border">
+            <CardHeader className="bg-primary/5 border-b">
+              <CardTitle className="font-headline text-lg flex items-center gap-2">
+                <Palette className="h-5 w-5 text-primary" /> Color de Marca
               </CardTitle>
-              <CardDescription>Personaliza el color principal de la plataforma para tu club.</CardDescription>
+              <CardDescription>Personaliza el tono de la interfaz.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+            <CardContent className="pt-6 space-y-6">
+                <div className="grid grid-cols-3 gap-3">
                     {colors.map((color) => (
                         <button
                             key={color.name}
                             className={cn(
-                              "flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-3 transition-all",
-                              primaryColor === color.value ? "border-primary bg-primary/5 scale-105 shadow-md" : "border-transparent hover:bg-muted"
+                              "flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-2.5 transition-all",
+                              primaryColor === color.value ? "border-primary bg-primary/5 scale-105" : "border-transparent hover:bg-muted"
                             )}
                             onClick={() => handleColorChange(color.value)}
                         >
-                            <div className="h-8 w-8 rounded-lg shadow-inner" style={{ backgroundColor: `hsl(${color.value})` }}></div>
-                            <span className="text-[10px] font-bold uppercase tracking-tight">{color.name}</span>
+                            <div className="h-7 w-7 rounded-lg shadow-inner" style={{ backgroundColor: `hsl(${color.value})` }}></div>
+                            <span className="text-[9px] font-bold uppercase tracking-tight">{color.name}</span>
                         </button>
                     ))}
                 </div>
-                <div className="flex justify-end pt-2">
-                    <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading} className="w-full sm:w-auto gap-2">
-                       <Save className="h-4 w-4" /> Guardar Color
-                    </Button>
-                </div>
+                <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading} className="w-full h-10 gap-2">
+                   <Save className="h-4 w-4" /> Guardar Identidad
+                </Button>
             </CardContent>
           </Card>
         </div>
 
-        {/* ROLES Y PLANTILLAS */}
-        <div className="space-y-8">
-          <Card className="shadow-lg border-t-4 border-t-primary">
-            <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-primary" /> Plantillas de WhatsApp
-              </CardTitle>
-              <CardDescription>Configura los mensajes automáticos que envías a tu equipo.</CardDescription>
+        {/* COLUMNA DERECHA: OPERACIONES (8/12) */}
+        <div className="lg:col-span-8 space-y-8">
+          {/* PLANTILLAS DE WHATSAPP */}
+          <Card className="shadow-lg border-none ring-1 ring-border overflow-hidden">
+            <CardHeader className="bg-primary/5 border-b flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="font-headline text-lg flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5 text-primary" /> Plantillas de WhatsApp
+                </CardTitle>
+                <CardDescription>Mensajes automatizados para el equipo.</CardDescription>
+              </div>
+              <Badge variant="outline" className="bg-white font-bold h-6 text-[10px] gap-1.5">
+                <Zap className="h-3 w-3 text-amber-500 fill-amber-500" /> SMART TEMPLATES
+              </Badge>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label>Tipo de Mensaje</Label>
-                <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
-                  <SelectTrigger className="bg-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
+            <CardContent className="pt-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="md:col-span-1 space-y-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground">Situación</Label>
+                  <div className="flex flex-col gap-1">
                     {TEMPLATE_TYPES.map(t => (
-                      <SelectItem key={t.id} value={t.id}>
-                        <div className="flex items-center gap-2">
-                          <t.icon className="h-4 w-4 text-primary" /> {t.label}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                   <Label className="flex items-center gap-2"><Code className="h-4 w-4" /> Cuerpo del Mensaje</Label>
-                   <Badge variant="outline" className="text-[9px] font-bold">SMART TEMPLATE</Badge>
-                </div>
-                <Textarea 
-                  value={templateContent} 
-                  onChange={(e) => setTemplateContent(e.target.value)}
-                  className="min-h-[160px] font-mono text-xs leading-relaxed bg-muted/20 focus-visible:ring-primary"
-                  placeholder="Redacta tu mensaje aquí..."
-                />
-                
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground tracking-widest">
-                    <Info className="h-3 w-3" /> Etiquetas Disponibles (Haz clic para insertar)
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {DYNAMIC_TAGS.map(t => (
-                      <Button 
-                        key={t.tag} 
-                        variant="secondary" 
-                        size="sm" 
-                        className="h-7 text-[10px] font-bold px-2 rounded-lg bg-primary/5 hover:bg-primary/10 text-primary border border-primary/10"
-                        onClick={() => insertTag(t.tag)}
+                      <button
+                        key={t.id}
+                        onClick={() => handleTemplateTypeChange(t.id)}
+                        className={cn(
+                          "flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold text-left transition-all",
+                          selectedTemplate === t.id 
+                            ? "bg-primary text-white shadow-md" 
+                            : "hover:bg-muted text-muted-foreground"
+                        )}
                       >
-                        {t.tag}
-                      </Button>
+                        <t.icon className={cn("h-4 w-4", selectedTemplate === t.id ? "text-white" : "text-primary")} />
+                        {t.label}
+                      </button>
                     ))}
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic">
-                    * El sistema reemplazará automáticamente estas etiquetas por los datos reales del partido.
-                  </p>
+                </div>
+
+                <div className="md:col-span-2 space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                      <Code className="h-3.5 w-3.5" /> Cuerpo del Mensaje
+                    </Label>
+                    <Textarea 
+                      value={templateContent} 
+                      onChange={(e) => setTemplateContent(e.target.value)}
+                      className="min-h-[200px] font-mono text-xs leading-relaxed bg-muted/20 focus-visible:ring-primary border-none shadow-inner p-4"
+                      placeholder="Redacta tu mensaje aquí..."
+                    />
+                  </div>
+                  
+                  <div className="space-y-3 p-4 rounded-xl border-2 border-dashed bg-primary/5">
+                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-primary tracking-widest">
+                      <Info className="h-3.5 w-3.5" /> Etiquetas Dinámicas (Insertar)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DYNAMIC_TAGS.map(t => (
+                        <Button 
+                          key={t.tag} 
+                          variant="secondary" 
+                          size="sm" 
+                          className="h-6 text-[9px] font-black px-2 rounded-md bg-white border border-primary/20 hover:border-primary text-primary transition-all"
+                          onClick={() => insertTag(t.tag)}
+                        >
+                          {t.tag}
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="text-[9px] text-muted-foreground italic">
+                      * El sistema reemplazará estos campos por datos reales al enviar el WhatsApp.
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex justify-end border-t pt-4">
-                <Button onClick={handleSaveTemplate} className="gap-2 w-full sm:w-auto">
-                  <Save className="h-4 w-4" /> Guardar Plantilla
+              <div className="flex justify-end pt-2">
+                <Button onClick={handleSaveTemplate} className="gap-2 w-full md:w-auto h-10 px-6">
+                  <Save className="h-4 w-4" /> Guardar Cambios en Mensajería
                 </Button>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-t-4 border-t-primary">
-            <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2">
-                <Users className="h-5 w-5 text-primary" /> Gestión de Roles
+          {/* GESTIÓN DE ROLES */}
+          <Card className="shadow-lg border-none ring-1 ring-border overflow-hidden">
+            <CardHeader className="bg-primary/5 border-b">
+              <CardTitle className="font-headline text-lg flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" /> Perfiles y Permisos
               </CardTitle>
-              <CardDescription>Configura los niveles de acceso para tu personal administrativo y técnico.</CardDescription>
+              <CardDescription>Define niveles de acceso administrativo.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-8">
-              <div className="space-y-4">
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                   <div className="h-1 w-4 bg-primary rounded-full" /> Definir Nuevo Perfil
-                </h3>
-                <form ref={roleFormRef} onSubmit={onRoleSubmit} className="space-y-4 p-4 rounded-xl border bg-muted/20">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nombre del Rol</Label>
-                    <Input id="name" name="name" placeholder="Ej: Delegado de Campo" required disabled={isSubmittingRole} />
-                  </div>
-                   <div className="flex items-center justify-between rounded-lg border bg-white p-3">
-                      <div className="space-y-0.5">
-                        <Label htmlFor="enabled" className="text-sm font-bold">Habilitado</Label>
-                        <p className="text-[10px] text-muted-foreground">Permite asignar este rol inmediatamente.</p>
-                      </div>
-                      <Switch id="enabled" name="enabled" defaultChecked disabled={isSubmittingRole} />
-                  </div>
-                  <Button type="submit" className="w-full font-headline" disabled={isSubmittingRole || isLoading}>
-                    {isSubmittingRole ? 'Registrando...' : 'Crear Perfil de Acceso'}
+            <CardContent className="pt-6 space-y-8">
+              <form ref={roleFormRef} onSubmit={onRoleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 rounded-xl border bg-muted/20 items-end">
+                <div className="md:col-span-7 space-y-2">
+                  <Label htmlFor="name" className="text-xs font-bold uppercase text-muted-foreground">Nuevo Nombre del Rol</Label>
+                  <Input id="name" name="name" placeholder="Ej: Tesorero de Campo" required disabled={isSubmittingRole} className="h-10 bg-white" />
+                </div>
+                <div className="md:col-span-2 flex flex-col items-center justify-center gap-2 pb-1">
+                   <Label htmlFor="enabled" className="text-[10px] font-black uppercase">Activo</Label>
+                   <Switch id="enabled" name="enabled" defaultChecked disabled={isSubmittingRole} />
+                </div>
+                <div className="md:col-span-3">
+                  <Button type="submit" className="w-full h-10 font-headline text-xs" disabled={isSubmittingRole || isLoading}>
+                    Crear Perfil
                   </Button>
-                </form>
-              </div>
+                </div>
+              </form>
 
               <div className="space-y-4">
                 <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                   <div className="h-1 w-4 bg-primary rounded-full" /> Perfiles de tu Club
+                   <div className="h-0.5 w-4 bg-primary" /> ROLES EXISTENTES
                 </h3>
                 {isLoading ? (
                   <div className="space-y-2">
@@ -440,25 +454,30 @@ export default function ConfiguracionPage() {
                     <Skeleton className="h-12 w-full" />
                   </div>
                 ) : roles.length > 0 ? (
-                  <div className="rounded-xl border overflow-hidden bg-white">
+                  <div className="rounded-xl border overflow-hidden bg-white shadow-sm">
                     <Table>
-                      <TableHeader className="bg-muted/50">
+                      <TableHeader className="bg-muted/30">
                         <TableRow>
-                          <TableHead>Nombre del Perfil</TableHead>
-                          <TableHead className="text-center">Estado</TableHead>
-                          <TableHead className="text-right">Acción</TableHead>
+                          <TableHead className="text-xs">Nombre del Perfil</TableHead>
+                          <TableHead className="text-center text-xs">Estado</TableHead>
+                          <TableHead className="text-right text-xs">Acción</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {roles.map((role) => (
                           <TableRow key={role.id}>
-                            <TableCell className="font-bold text-sm">{role.name}</TableCell>
+                            <TableCell className="font-bold text-sm text-slate-700">{role.name}</TableCell>
                              <TableCell className="text-center">
-                             <Switch checked={role.enabled} onCheckedChange={(checked) => handleRoleToggle(role, checked)} />
+                             <Switch checked={role.enabled} onCheckedChange={(checked) => handleRoleToggle(role, checked)} scale-75 />
                           </TableCell>
                             <TableCell className="text-right">
-                              <Button variant="outline" size="sm" className="h-8 text-[10px] font-black uppercase" onClick={() => { setSelectedRole(role); setIsPermissionsDialogOpen(true); }}>
-                                Permisos
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="h-7 text-[9px] font-black uppercase tracking-widest hover:bg-primary hover:text-white" 
+                                onClick={() => { setSelectedRole(role); setIsPermissionsDialogOpen(true); }}
+                              >
+                                Config. Permisos <ChevronRight className="h-3 w-3 ml-1" />
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -467,8 +486,8 @@ export default function ConfiguracionPage() {
                     </Table>
                   </div>
                 ) : (
-                  <div className="text-center p-8 border-2 border-dashed rounded-xl">
-                    <p className="text-xs text-muted-foreground italic">Aún no has creado roles personalizados.</p>
+                  <div className="text-center p-8 border-2 border-dashed rounded-xl bg-muted/5">
+                    <p className="text-xs text-muted-foreground italic">No hay roles personalizados definidos aún.</p>
                   </div>
                 )}
               </div>
