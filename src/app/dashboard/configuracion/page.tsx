@@ -14,8 +14,29 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useUserSession } from '@/contexts/user-role-context';
 import { uploadFile } from '@/lib/supabase/storage';
-import { Camera, Trash2, Shield, Palette, Users, Save } from 'lucide-react';
+import { 
+  Camera, 
+  Trash2, 
+  Shield, 
+  Palette, 
+  Users, 
+  Save, 
+  MessageSquare, 
+  Info, 
+  Copy, 
+  ChevronRight,
+  Code
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -33,6 +54,21 @@ interface Role {
   enabled: boolean;
   club_id: string;
 }
+
+const TEMPLATE_TYPES = [
+  { id: 'convocatoria', label: 'Convocatoria a Partido', icon: Users },
+  { id: 'pago', label: 'Recordatorio de Pago', icon: Save },
+  { id: 'resultado', label: 'Reporte de Resultado', icon: Shield },
+];
+
+const DYNAMIC_TAGS = [
+  { tag: '{{rival}}', label: 'Nombre del Rival' },
+  { tag: '{{fecha}}', label: 'Fecha del Juego' },
+  { tag: '{{hora}}', label: 'Hora del Juego' },
+  { tag: '{{cancha}}', label: 'Sede / Cancha' },
+  { tag: '{{equipo}}', label: 'Tu Equipo' },
+  { tag: '{{liga}}', label: 'Nombre del Torneo' },
+];
 
 export default function ConfiguracionPage() {
   const { toast } = useToast()
@@ -53,6 +89,12 @@ export default function ConfiguracionPage() {
   
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // WhatsApp Templates Mock State
+  const [selectedTemplate, setSelectedTemplate] = useState('convocatoria');
+  const [templateContent, setTemplateContent] = useState(
+    `Hola, estás convocado para el partido de {{liga}} vs {{rival}}.\n\n📅 Fecha: {{fecha}}\n⏰ Hora: {{hora}}\n🏟️ Cancha: {{cancha}}\n\n¡Te esperamos!`
+  );
 
   useEffect(() => {
     const fetchData = async () => {
@@ -85,17 +127,14 @@ export default function ConfiguracionPage() {
     const file = e.target.files?.[0];
     if (!file || !clubId) return;
 
-    // 1. Mostrar previsualización local inmediata (Igual que en jugadores)
     const localPreview = URL.createObjectURL(file);
     setPreviewUrl(localPreview);
 
     setIsUploadingLogo(true);
     try {
-      // 2. Subir a Supabase Storage
       const fileName = `${clubId}/logo-${Date.now()}.${file.name.split('.').pop()}`;
       const publicUrl = await uploadFile('clubs', fileName, file);
 
-      // 3. Actualizar base de datos
       const { error: dbError } = await supabase
         .from('clubs')
         .update({ logo_url: publicUrl })
@@ -103,12 +142,11 @@ export default function ConfiguracionPage() {
 
       if (dbError) throw dbError;
 
-      // 4. Actualizar estado final con timestamp para evitar caché
       setCurrentLogoUrl(`${publicUrl}?t=${Date.now()}`);
       toast({ title: "Escudo Actualizado", description: "El logo de tu club ha sido guardado exitosamente." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error al subir logo", description: error.message });
-      setPreviewUrl(null); // Revertir si falla
+      setPreviewUrl(null);
     } finally {
       setIsUploadingLogo(false);
     }
@@ -151,6 +189,14 @@ export default function ConfiguracionPage() {
       toast({ title: "Configuración Guardada", description: "Color de marca actualizado correctamente." });
     }
     setIsSavingBranding(false);
+  };
+
+  const handleSaveTemplate = () => {
+    toast({ title: "Plantilla Guardada (Mock)", description: "La personalización del mensaje ha sido actualizada." });
+  };
+
+  const insertTag = (tag: string) => {
+    setTemplateContent(prev => prev + ' ' + tag);
   };
 
   async function onRoleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -209,7 +255,6 @@ export default function ConfiguracionPage() {
                       alt="Logo Club" 
                       className="h-full w-full object-cover" 
                       onError={(e) => {
-                        // Fallback si la imagen de Supabase falla al cargar
                         (e.target as HTMLImageElement).src = 'https://placehold.co/400x400?text=Error+Carga';
                       }}
                     />
@@ -248,9 +293,6 @@ export default function ConfiguracionPage() {
                     </Button>
                   )}
                 </div>
-                <p className="text-[10px] text-muted-foreground font-medium text-center max-w-[250px]">
-                  Formatos sugeridos: PNG o JPG. Tamaño ideal: 512x512px.
-                </p>
               </div>
             </CardContent>
           </Card>
@@ -287,8 +329,77 @@ export default function ConfiguracionPage() {
           </Card>
         </div>
 
-        {/* ROLES Y ACCESOS */}
+        {/* ROLES Y PLANTILLAS */}
         <div className="space-y-8">
+          <Card className="shadow-lg border-t-4 border-t-primary">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-primary" /> Plantillas de WhatsApp
+              </CardTitle>
+              <CardDescription>Configura los mensajes automáticos que envías a tu equipo.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <Label>Tipo de Mensaje</Label>
+                <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
+                  <SelectTrigger className="bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TEMPLATE_TYPES.map(t => (
+                      <SelectItem key={t.id} value={t.id}>
+                        <div className="flex items-center gap-2">
+                          <t.icon className="h-4 w-4 text-primary" /> {t.label}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                   <Label className="flex items-center gap-2"><Code className="h-4 w-4" /> Cuerpo del Mensaje</Label>
+                   <Badge variant="outline" className="text-[9px] font-bold">SMART TEMPLATE</Badge>
+                </div>
+                <Textarea 
+                  value={templateContent} 
+                  onChange={(e) => setTemplateContent(e.target.value)}
+                  className="min-h-[160px] font-mono text-xs leading-relaxed bg-muted/20 focus-visible:ring-primary"
+                  placeholder="Redacta tu mensaje aquí..."
+                />
+                
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground tracking-widest">
+                    <Info className="h-3 w-3" /> Etiquetas Disponibles (Haz clic para insertar)
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {DYNAMIC_TAGS.map(t => (
+                      <Button 
+                        key={t.tag} 
+                        variant="secondary" 
+                        size="sm" 
+                        className="h-7 text-[10px] font-bold px-2 rounded-lg bg-primary/5 hover:bg-primary/10 text-primary border border-primary/10"
+                        onClick={() => insertTag(t.tag)}
+                      >
+                        {t.tag}
+                      </Button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground italic">
+                    * El sistema reemplazará automáticamente estas etiquetas por los datos reales del partido.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end border-t pt-4">
+                <Button onClick={handleSaveTemplate} className="gap-2 w-full sm:w-auto">
+                  <Save className="h-4 w-4" /> Guardar Plantilla
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card className="shadow-lg border-t-4 border-t-primary">
             <CardHeader>
               <CardTitle className="font-headline text-xl flex items-center gap-2">
