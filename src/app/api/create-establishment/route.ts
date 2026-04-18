@@ -101,6 +101,7 @@ export async function POST(req: Request) {
                 level: t.level,
                 age_category: t.ageCategory,
                 identity_color: t.identity_color || t.identityColor,
+                logo_url: t.logo_url || null,
                 club_id: newClubId
             }));
             await supabaseAdmin.from('teams').insert(teamsToInsert);

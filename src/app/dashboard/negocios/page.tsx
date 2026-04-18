@@ -54,6 +54,8 @@ interface TeamEntry {
   level: string;
   ageCategory: string;
   identityColor: string;
+  logoFile: File | null;
+  logoPreview: string | null;
 }
 
 const colorPresets = [
@@ -101,7 +103,9 @@ export default function ClubesPage() {
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
-      identityColor: 'bg-red-600'
+      identityColor: 'bg-red-600',
+      logoFile: null,
+      logoPreview: null
     }
   ])
 
@@ -158,7 +162,9 @@ export default function ClubesPage() {
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
-      identityColor: 'bg-blue-600'
+      identityColor: 'bg-blue-600',
+      logoFile: null,
+      logoPreview: null
     }])
   }
 
@@ -168,23 +174,48 @@ export default function ClubesPage() {
     }
   }
 
-  const updateTeam = (id: string, field: keyof TeamEntry, value: string) => {
+  const updateTeam = (id: string, field: keyof TeamEntry, value: any) => {
     setTeams(teams.map(t => t.id === id ? { ...t, [field]: value } : t))
   }
+
+  const handleTeamLogoChange = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      updateTeam(id, 'logoFile', file);
+      updateTeam(id, 'logoPreview', URL.createObjectURL(file));
+    }
+  };
 
   const handleCreateClub = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    let logoUrl = null;
+    let clubLogoUrl = null;
 
     try {
-      // 1. Subir Logo si existe
+      // 1. Subir Logo del Club
       if (clubLogoFile) {
-        const fileName = `logos/club-temp-${Date.now()}.${clubLogoFile.name.split('.').pop()}`;
-        logoUrl = await uploadFile('clubs', fileName, clubLogoFile);
+        const fileName = `logos/club-${Date.now()}.${clubLogoFile.name.split('.').pop()}`;
+        clubLogoUrl = await uploadFile('clubs', fileName, clubLogoFile);
       }
+
+      // 2. Subir Logos de cada Equipo
+      const processedTeams = await Promise.all(teams.map(async (team) => {
+        let teamLogoUrl = null;
+        if (team.logoFile) {
+          const teamFileName = `teams/team-${team.id}-${Date.now()}.${team.logoFile.name.split('.').pop()}`;
+          teamLogoUrl = await uploadFile('clubs', teamFileName, team.logoFile);
+        }
+        return {
+          name: team.name,
+          category: team.category,
+          level: team.level,
+          ageCategory: team.ageCategory,
+          identity_color: team.identityColor,
+          logo_url: teamLogoUrl
+        };
+      }));
 
       const clubData = {
         club: {
@@ -193,7 +224,7 @@ export default function ClubesPage() {
           identityColor: clubColor,
           foundationYear: formData.get('foundation'),
           description: formData.get('description'),
-          logoUrl: logoUrl,
+          logoUrl: clubLogoUrl,
           socials: {
             instagram: formData.get('instagram'),
             facebook: formData.get('facebook')
@@ -207,10 +238,7 @@ export default function ClubesPage() {
           email: formData.get('adminEmail'),
           password: formData.get('adminPass')
         },
-        teams: teams.map(({ id, ...rest }) => ({
-          ...rest,
-          identity_color: rest.identityColor
-        }))
+        teams: processedTeams
       }
 
       const response = await fetch('/api/create-establishment', {
@@ -235,6 +263,16 @@ export default function ClubesPage() {
       setShortNameManuallyEdited(false);
       setClubLogoFile(null);
       setClubLogoPreview(null);
+      setTeams([{ 
+        id: crypto.randomUUID(), 
+        name: '', 
+        category: 'Masculino', 
+        level: 'Amateur', 
+        ageCategory: 'Libre', 
+        identityColor: 'bg-red-600',
+        logoFile: null,
+        logoPreview: null
+      }]);
       setView('list')
       fetchClubs()
 
@@ -440,23 +478,52 @@ export default function ClubesPage() {
                   </div>
                   <CardContent className="pt-6 space-y-6">
                     <div className="flex flex-col md:flex-row gap-8">
-                       <div className="space-y-3 shrink-0">
-                          <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block text-center">Color del Equipo</Label>
-                          <div className="grid grid-cols-4 gap-2">
-                             {teamColorPresets.map((c) => (
-                                <button
-                                  key={c.class}
-                                  type="button"
-                                  onClick={() => updateTeam(team.id, 'identityColor', c.class)}
-                                  className={cn(
-                                    "h-8 w-8 rounded-full border-2 transition-all flex items-center justify-center",
-                                    c.class,
-                                    team.identityColor === c.class ? "border-black scale-110" : "border-white"
-                                  )}
-                                >
-                                  {team.identityColor === c.class && <Check className="h-3 w-3 text-white" />}
-                                </button>
-                             ))}
+                       <div className="flex flex-col items-center gap-4 shrink-0">
+                          <div className="space-y-2 flex flex-col items-center">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Escudo Equipo</Label>
+                            <div 
+                              className="h-20 w-20 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer overflow-hidden bg-white hover:border-primary transition-colors relative group"
+                              onClick={() => {
+                                const input = document.getElementById(`logo-team-${team.id}`) as HTMLInputElement;
+                                input?.click();
+                              }}
+                            >
+                              {team.logoPreview ? (
+                                <img src={team.logoPreview} alt="Team Logo" className="h-full w-full object-contain p-1" />
+                              ) : (
+                                <Shield className="h-8 w-8 text-muted-foreground/20" />
+                              )}
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                                <Camera className="h-4 w-4 text-white" />
+                              </div>
+                            </div>
+                            <input 
+                              id={`logo-team-${team.id}`}
+                              type="file" 
+                              className="hidden" 
+                              accept="image/*" 
+                              onChange={(e) => handleTeamLogoChange(team.id, e)}
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block text-center">Identidad</Label>
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {teamColorPresets.map((c) => (
+                                  <button
+                                    key={c.class}
+                                    type="button"
+                                    onClick={() => updateTeam(team.id, 'identityColor', c.class)}
+                                    className={cn(
+                                      "h-6 w-6 rounded-full border transition-all flex items-center justify-center",
+                                      c.class,
+                                      team.identityColor === c.class ? "ring-2 ring-offset-1 ring-slate-400 scale-110" : "border-white"
+                                    )}
+                                  >
+                                    {team.identityColor === c.class && <Check className="h-3 w-3 text-white" />}
+                                  </button>
+                              ))}
+                            </div>
                           </div>
                        </div>
                        
