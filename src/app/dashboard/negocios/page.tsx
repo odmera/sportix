@@ -19,7 +19,8 @@ import {
   Settings2,
   Edit2,
   ExternalLink,
-  PlusCircle
+  PlusCircle,
+  Check
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
@@ -44,6 +45,7 @@ import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { uploadFile } from '@/lib/supabase/storage'
 
 interface TeamEntry {
   id: string;
@@ -52,7 +54,6 @@ interface TeamEntry {
   level: string;
   ageCategory: string;
   identityColor: string;
-  logoUrl?: string;
 }
 
 const colorPresets = [
@@ -61,6 +62,17 @@ const colorPresets = [
   { name: 'Slate', value: '220 14.3% 34.3%' },
   { name: 'Crimson', value: '340 82% 52%' },
   { name: 'Indigo', value: '250 80% 55%' },
+];
+
+const teamColorPresets = [
+  { name: 'Rojo', class: 'bg-red-600' },
+  { name: 'Azul', class: 'bg-blue-600' },
+  { name: 'Verde', class: 'bg-green-600' },
+  { name: 'Amarillo', class: 'bg-yellow-500' },
+  { name: 'Morado', class: 'bg-purple-600' },
+  { name: 'Naranja', class: 'bg-orange-500' },
+  { name: 'Rosa', class: 'bg-pink-500' },
+  { name: 'Negro', class: 'bg-slate-900' },
 ];
 
 export default function ClubesPage() {
@@ -77,6 +89,7 @@ export default function ClubesPage() {
   const clubLogoInputRef = useRef<HTMLInputElement>(null)
   
   const [clubColor, setClubColor] = useState('120 39.2% 40%')
+  const [clubLogoFile, setClubLogoFile] = useState<File | null>(null)
   const [clubLogoPreview, setClubLogoPreview] = useState<string | null>(null)
   const [shortNameManuallyEdited, setShortNameManuallyEdited] = useState(false)
   const [shortNameValue, setShortNameValue] = useState('')
@@ -88,7 +101,7 @@ export default function ClubesPage() {
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
-      identityColor: 'bg-red-500'
+      identityColor: 'bg-red-600'
     }
   ])
 
@@ -145,7 +158,7 @@ export default function ClubesPage() {
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
-      identityColor: 'bg-blue-500'
+      identityColor: 'bg-blue-600'
     }])
   }
 
@@ -164,31 +177,42 @@ export default function ClubesPage() {
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    
-    const clubData = {
-      club: {
-        name: formData.get('clubName'),
-        shortName: shortNameValue,
-        identityColor: clubColor,
-        foundationYear: formData.get('foundation'),
-        description: formData.get('description'),
-        socials: {
-          instagram: formData.get('instagram'),
-          facebook: formData.get('facebook')
-        },
-        isActive: formData.get('clubActive') === 'on'
-      },
-      admin: {
-        fullName: formData.get('adminName'),
-        idNumber: formData.get('adminDoc'),
-        phone: formData.get('adminPhone'),
-        email: formData.get('adminEmail'),
-        password: formData.get('adminPass')
-      },
-      teams: teams.map(({ id, ...rest }) => rest)
-    }
+    let logoUrl = null;
 
     try {
+      // 1. Subir Logo si existe
+      if (clubLogoFile) {
+        const fileName = `logos/club-temp-${Date.now()}.${clubLogoFile.name.split('.').pop()}`;
+        logoUrl = await uploadFile('clubs', fileName, clubLogoFile);
+      }
+
+      const clubData = {
+        club: {
+          name: formData.get('clubName'),
+          shortName: shortNameValue,
+          identityColor: clubColor,
+          foundationYear: formData.get('foundation'),
+          description: formData.get('description'),
+          logoUrl: logoUrl,
+          socials: {
+            instagram: formData.get('instagram'),
+            facebook: formData.get('facebook')
+          },
+          isActive: formData.get('clubActive') === 'on'
+        },
+        admin: {
+          fullName: formData.get('adminName'),
+          idNumber: formData.get('adminDoc'),
+          phone: formData.get('adminPhone'),
+          email: formData.get('adminEmail'),
+          password: formData.get('adminPass')
+        },
+        teams: teams.map(({ id, ...rest }) => ({
+          ...rest,
+          identity_color: rest.identityColor
+        }))
+      }
+
       const response = await fetch('/api/create-establishment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -209,6 +233,8 @@ export default function ClubesPage() {
       formRef.current?.reset();
       setShortNameValue('');
       setShortNameManuallyEdited(false);
+      setClubLogoFile(null);
+      setClubLogoPreview(null);
       setView('list')
       fetchClubs()
 
@@ -269,7 +295,10 @@ export default function ClubesPage() {
                   accept="image/*" 
                   onChange={(e) => {
                     const file = e.target.files?.[0]
-                    if (file) setClubLogoPreview(URL.createObjectURL(file))
+                    if (file) {
+                      setClubLogoFile(file);
+                      setClubLogoPreview(URL.createObjectURL(file));
+                    }
                   }}
                 />
               </div>
@@ -298,7 +327,7 @@ export default function ClubesPage() {
               </div>
 
               <div className="space-y-3">
-                <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Identidad (Para la Interfaz)</Label>
+                <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Marca (Interfaz)</Label>
                 <div className="flex flex-wrap gap-2">
                   {colorPresets.map((color) => (
                     <button
@@ -394,7 +423,7 @@ export default function ClubesPage() {
 
             <div className="grid grid-cols-1 gap-6">
               {teams.map((team, index) => (
-                <Card key={team.id} className={cn("relative shadow-sm border-l-8", team.identityColor.replace('bg-', 'border-'))}>
+                <Card key={team.id} className={cn("relative shadow-sm border-l-8 transition-all", team.identityColor.replace('bg-', 'border-'))}>
                   <div className="absolute top-4 right-4 flex items-center gap-2">
                     <Badge variant="secondary">División #{index + 1}</Badge>
                     {teams.length > 1 && (
@@ -410,17 +439,24 @@ export default function ClubesPage() {
                     )}
                   </div>
                   <CardContent className="pt-6 space-y-6">
-                    <div className="flex flex-col md:flex-row gap-6">
-                       <div className="relative group shrink-0">
-                          <div className={cn("h-20 w-20 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-white cursor-pointer overflow-hidden", team.identityColor)}>
-                             {team.logoUrl ? (
-                               <img src={team.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" />
-                             ) : (
-                               <Shield className="h-8 w-8" />
-                             )}
-                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                                <Camera className="h-5 w-5 text-white" />
-                             </div>
+                    <div className="flex flex-col md:flex-row gap-8">
+                       <div className="space-y-3 shrink-0">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block text-center">Color del Equipo</Label>
+                          <div className="grid grid-cols-4 gap-2">
+                             {teamColorPresets.map((c) => (
+                                <button
+                                  key={c.class}
+                                  type="button"
+                                  onClick={() => updateTeam(team.id, 'identityColor', c.class)}
+                                  className={cn(
+                                    "h-8 w-8 rounded-full border-2 transition-all flex items-center justify-center",
+                                    c.class,
+                                    team.identityColor === c.class ? "border-black scale-110" : "border-white"
+                                  )}
+                                >
+                                  {team.identityColor === c.class && <Check className="h-3 w-3 text-white" />}
+                                </button>
+                             ))}
                           </div>
                        </div>
                        
@@ -462,7 +498,7 @@ export default function ClubesPage() {
 
           <div className="flex gap-4 pt-6">
             <Button type="submit" size="lg" className="flex-1 text-lg font-headline gap-2" disabled={loading}>
-              {loading ? 'Creando...' : <><Shield className="h-5 w-5" /> Registrar Club y Admin <ArrowRight className="h-5 w-5" /></>}
+              {loading ? 'Procesando registro...' : <><Shield className="h-5 w-5" /> Registrar Club y Admin <ArrowRight className="h-5 w-5" /></>}
             </Button>
             <Button type="button" variant="outline" size="lg" onClick={() => setView('list')}>Cancelar</Button>
           </div>
@@ -521,9 +557,9 @@ export default function ClubesPage() {
                   <TableRow key={club.id} className="hover:bg-muted/5 transition-colors group">
                     <TableCell className="py-4">
                       <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-sm border-2 border-white shrink-0" style={{ backgroundColor: club.primary_color ? `hsl(${club.primary_color})` : 'hsl(var(--primary))' }}>
+                        <div className="h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-sm border-2 border-white shrink-0 overflow-hidden" style={{ backgroundColor: club.primary_color ? `hsl(${club.primary_color})` : 'hsl(var(--primary))' }}>
                           {club.logo_url ? (
-                            <img src={club.logo_url} alt={club.name} className="h-full w-full object-contain p-2" />
+                            <img src={club.logo_url} alt={club.name} className="h-full w-full object-cover" />
                           ) : (
                             <Shield className="h-6 w-6" />
                           )}

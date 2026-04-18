@@ -33,6 +33,7 @@ export async function POST(req: Request) {
                 short_name: club.shortName || null,
                 description: club.description || null,
                 primary_color: club.identityColor || '120 39.2% 40%',
+                logo_url: club.logoUrl || null,
                 foundation_year: club.foundationYear ? parseInt(club.foundationYear) : null,
                 instagram_url: club.socials?.instagram || null,
                 facebook_url: club.socials?.facebook || null,
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
                 category: t.category,
                 level: t.level,
                 age_category: t.ageCategory,
-                identity_color: t.identityColor,
+                identity_color: t.identity_color || t.identityColor,
                 club_id: newClubId
             }));
             await supabaseAdmin.from('teams').insert(teamsToInsert);
