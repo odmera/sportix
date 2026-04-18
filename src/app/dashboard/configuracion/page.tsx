@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
@@ -38,6 +37,7 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { ComingSoonOverlay } from '@/components/coming-soon-overlay';
 
 const colors = [
   { name: 'Teal', value: '180 100% 25.1%' },
@@ -134,30 +134,29 @@ export default function ConfiguracionPage() {
 
   const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !clubId) return;
+    if (file && clubId) {
+      const localUrl = URL.createObjectURL(file);
+      setPreviewUrl(localUrl);
+      
+      setIsUploadingLogo(true);
+      try {
+        const fileName = `${clubId}/logo-${Date.now()}.${file.name.split('.').pop()}`;
+        const publicUrl = await uploadFile('clubs', fileName, file);
 
-    const localPreview = URL.createObjectURL(file);
-    setPreviewUrl(localPreview);
+        const { error: dbError } = await supabase
+          .from('clubs')
+          .update({ logo_url: publicUrl })
+          .eq('id', clubId);
 
-    setIsUploadingLogo(true);
-    try {
-      const fileName = `${clubId}/logo-${Date.now()}.${file.name.split('.').pop()}`;
-      const publicUrl = await uploadFile('clubs', fileName, file);
+        if (dbError) throw dbError;
 
-      const { error: dbError } = await supabase
-        .from('clubs')
-        .update({ logo_url: publicUrl })
-        .eq('id', clubId);
-
-      if (dbError) throw dbError;
-
-      setCurrentLogoUrl(`${publicUrl}?t=${Date.now()}`);
-      toast({ title: "Escudo Actualizado", description: "El logo de tu club ha sido guardado exitosamente." });
-    } catch (error: any) {
-      toast({ variant: "destructive", title: "Error al subir logo", description: error.message });
-      setPreviewUrl(null);
-    } finally {
-      setIsUploadingLogo(false);
+        setCurrentLogoUrl(`${publicUrl}?t=${Date.now()}`);
+        toast({ title: "Escudo Actualizado", description: "El logo de tu club ha sido guardado exitosamente." });
+      } catch (error: any) {
+        toast({ variant: "destructive", title: "Error al subir logo", description: error.message });
+      } finally {
+        setIsUploadingLogo(false);
+      }
     }
   };
 
@@ -419,7 +418,8 @@ export default function ConfiguracionPage() {
           </Card>
 
           {/* PLANTILLAS DE WHATSAPP */}
-          <Card className="shadow-lg border-none ring-1 ring-border overflow-hidden">
+          <Card className="relative shadow-lg border-none ring-1 ring-border overflow-hidden">
+            <ComingSoonOverlay />
             <CardHeader className="bg-primary/5 border-b flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="font-headline text-lg flex items-center gap-2">
