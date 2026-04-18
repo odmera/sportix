@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from 'react';
@@ -49,6 +48,7 @@ export default function ConfiguracionPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmittingRole, setIsSubmittingRole] = useState(false);
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -113,11 +113,14 @@ export default function ConfiguracionPage() {
     const file = e.target.files?.[0];
     if (!file || !clubId) return;
 
+    // Previsualización inmediata (Mismo mecanismo que jugadores)
+    setPreviewUrl(URL.createObjectURL(file));
+
     setIsUploadingLogo(true);
     try {
       const fileName = `${clubId}/logo-${Date.now()}.${file.name.split('.').pop()}`;
       
-      // Se utiliza el bucket 'clubs' según la configuración del usuario
+      // Se utiliza el bucket 'clubs'
       const publicUrl = await uploadFile('clubs', fileName, file);
 
       const { error: dbError } = await supabase
@@ -128,9 +131,11 @@ export default function ConfiguracionPage() {
       if (dbError) throw dbError;
 
       setCurrentLogoUrl(publicUrl);
+      setPreviewUrl(null); // Limpiamos la preview local una vez subido con éxito
       toast({ title: "Escudo Actualizado", description: "El logo oficial de tu club ha sido guardado." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error al subir logo", description: error.message });
+      setPreviewUrl(null); // Limpiamos la preview si falla
     } finally {
       setIsUploadingLogo(false);
     }
@@ -145,6 +150,7 @@ export default function ConfiguracionPage() {
 
     if (!error) {
       setCurrentLogoUrl(null);
+      setPreviewUrl(null);
       toast({ title: "Logo Eliminado", description: "Se ha quitado el escudo del club." });
     }
   };
@@ -195,11 +201,11 @@ export default function ConfiguracionPage() {
                   className="h-40 w-40 rounded-full border-4 border-white shadow-2xl flex items-center justify-center bg-muted overflow-hidden relative transition-all group-hover:opacity-90 cursor-pointer"
                   onClick={() => logoInputRef.current?.click()}
                 >
-                  {currentLogoUrl ? (
+                  {(previewUrl || currentLogoUrl) ? (
                     <img 
-                      src={currentLogoUrl} 
+                      src={previewUrl || currentLogoUrl || ''} 
                       alt="Logo Club" 
-                      className="h-full w-full object-contain p-4" 
+                      className="h-full w-full object-cover" 
                     />
                   ) : (
                     <div className="flex flex-col items-center text-muted-foreground">
@@ -225,9 +231,9 @@ export default function ConfiguracionPage() {
               
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={isUploadingLogo}>
-                   {currentLogoUrl ? 'Cambiar Logo' : 'Subir Logo'}
+                   {(currentLogoUrl || previewUrl) ? 'Cambiar Logo' : 'Subir Logo'}
                 </Button>
-                {currentLogoUrl && (
+                {(currentLogoUrl || previewUrl) && (
                   <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleRemoveLogo}>
                     <Trash2 className="h-4 w-4 mr-2" /> Eliminar
                   </Button>
