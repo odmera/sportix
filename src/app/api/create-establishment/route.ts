@@ -32,7 +32,7 @@ export async function POST(req: Request) {
                 name: club.name,
                 short_name: club.shortName || null,
                 description: club.description || null,
-                primary_color: club.identityColor || '180 100% 25.1%',
+                primary_color: club.identityColor || '120 39.2% 40%',
                 foundation_year: club.foundationYear ? parseInt(club.foundationYear) : null,
                 instagram_url: club.socials?.instagram || null,
                 facebook_url: club.socials?.facebook || null,

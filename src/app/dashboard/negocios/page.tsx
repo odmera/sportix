@@ -43,7 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface TeamEntry {
   id: string;
@@ -56,14 +56,12 @@ interface TeamEntry {
 }
 
 const colorPresets = [
-  { name: 'Teal', class: 'bg-primary' },
-  { name: 'Rojo', class: 'bg-red-500' },
-  { name: 'Azul', class: 'bg-blue-500' },
-  { name: 'Verde', class: 'bg-green-500' },
-  { name: 'Amarillo', class: 'bg-yellow-500' },
-  { name: 'Morado', class: 'bg-purple-500' },
-  { name: 'Naranja', class: 'bg-orange-500' },
-  { name: 'Rosa', class: 'bg-pink-500' },
+  { name: 'Forest', value: '120 39.2% 40%' },
+  { name: 'Teal', value: '180 100% 25.1%' },
+  { name: 'Goldenrod', value: '45 80.5% 42.9%' },
+  { name: 'Slate', value: '220 14.3% 34.3%' },
+  { name: 'Crimson', value: '340 82% 52%' },
+  { name: 'Indigo', value: '250 80% 55%' },
 ];
 
 export default function ClubesPage() {
@@ -79,8 +77,11 @@ export default function ClubesPage() {
   const formRef = useRef<HTMLFormElement>(null)
   const clubLogoInputRef = useRef<HTMLInputElement>(null)
   
-  const [clubColor, setClubColor] = useState('bg-primary')
+  const [clubColor, setClubColor] = useState('120 39.2% 40%')
   const [clubLogoPreview, setClubLogoPreview] = useState<string | null>(null)
+  const [shortNameManuallyEdited, setShortNameManuallyEdited] = useState(false)
+  const [shortNameValue, setShortNameValue] = useState('')
+
   const [teams, setTeams] = useState<TeamEntry[]>([
     { 
       id: crypto.randomUUID(), 
@@ -121,6 +122,23 @@ export default function ClubesPage() {
     }
   }
 
+  const handleClubNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const name = e.target.value;
+    if (!shortNameManuallyEdited) {
+      const suggestedShortName = name
+        .split(' ')
+        .filter(word => word.length > 0)
+        .map(word => word[0].toUpperCase())
+        .join('');
+      setShortNameValue(suggestedShortName);
+    }
+  }
+
+  const handleShortNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setShortNameValue(e.target.value.toUpperCase());
+    setShortNameManuallyEdited(true);
+  }
+
   const addTeam = () => {
     setTeams([...teams, { 
       id: crypto.randomUUID(), 
@@ -151,7 +169,7 @@ export default function ClubesPage() {
     const clubData = {
       club: {
         name: formData.get('clubName'),
-        shortName: formData.get('shortName'),
+        shortName: shortNameValue,
         identityColor: clubColor,
         foundationYear: formData.get('foundation'),
         description: formData.get('description'),
@@ -190,6 +208,8 @@ export default function ClubesPage() {
       })
       
       formRef.current?.reset();
+      setShortNameValue('');
+      setShortNameManuallyEdited(false);
       setView('list')
       fetchClubs()
 
@@ -226,11 +246,12 @@ export default function ClubesPage() {
 
         <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
           {/* 1. DATOS DEL CLUB */}
-          <Card className={cn("shadow-md border-t-4", clubColor.replace('bg-', 'border-'))}>
+          <Card className="shadow-md border-t-4" style={{ borderColor: `hsl(${clubColor})` }}>
             <CardHeader className="flex flex-row items-center gap-6">
               <div className="relative group shrink-0">
                 <div 
-                  className={cn("h-24 w-24 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white cursor-pointer overflow-hidden transition-all group-hover:opacity-80", clubColor)}
+                  className="h-24 w-24 rounded-full border-4 border-white shadow-xl flex items-center justify-center text-white cursor-pointer overflow-hidden transition-all group-hover:opacity-80"
+                  style={{ backgroundColor: `hsl(${clubColor})` }}
                   onClick={() => clubLogoInputRef.current?.click()}
                 >
                   {clubLogoPreview ? (
@@ -262,27 +283,34 @@ export default function ClubesPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="md:col-span-2 space-y-2">
                   <Label htmlFor="clubName">Nombre del club *</Label>
-                  <Input id="clubName" name="clubName" placeholder="Ej: Real Amigos Fútbol Club" required />
+                  <Input id="clubName" name="clubName" placeholder="Ej: Real Amigos Fútbol Club" required onChange={handleClubNameChange} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="shortName">Nombre corto / Siglas *</Label>
-                  <Input id="shortName" name="shortName" placeholder="Ej: RA" required />
+                  <Input 
+                    id="shortName" 
+                    name="shortName" 
+                    placeholder="Ej: RA" 
+                    required 
+                    value={shortNameValue}
+                    onChange={handleShortNameChange}
+                  />
                 </div>
               </div>
 
               <div className="space-y-3">
-                <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Identidad</Label>
+                <Label className="flex items-center gap-2"><Palette className="h-4 w-4" /> Color de Identidad (Para la Interfaz)</Label>
                 <div className="flex flex-wrap gap-2">
                   {colorPresets.map((color) => (
                     <button
                       key={color.name}
                       type="button"
-                      onClick={() => setClubColor(color.class)}
+                      onClick={() => setClubColor(color.value)}
                       className={cn(
                         "h-8 w-8 rounded-full transition-all border-2",
-                        color.class,
-                        clubColor === color.class ? "border-black scale-110 shadow-md" : "border-transparent hover:scale-105"
+                        clubColor === color.value ? "border-black scale-110 shadow-md" : "border-transparent hover:scale-105"
                       )}
+                      style={{ backgroundColor: `hsl(${color.value})` }}
                       title={color.name}
                     />
                   ))}
@@ -494,7 +522,7 @@ export default function ClubesPage() {
                   <TableRow key={club.id} className="hover:bg-muted/5 transition-colors group">
                     <TableCell className="py-4">
                       <div className="flex items-center gap-4">
-                        <div className={cn("h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-sm border-2 border-white shrink-0", club.primary_color || 'bg-primary')}>
+                        <div className="h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-sm border-2 border-white shrink-0" style={{ backgroundColor: club.primary_color ? `hsl(${club.primary_color})` : 'hsl(var(--primary))' }}>
                           {club.logo_url ? (
                             <img src={club.logo_url} alt={club.name} className="h-full w-full object-contain p-2" />
                           ) : (
