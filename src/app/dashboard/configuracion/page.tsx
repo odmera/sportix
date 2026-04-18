@@ -118,7 +118,8 @@ export default function ConfiguracionPage() {
       const fileName = `logo-${Date.now()}.${file.name.split('.').pop()}`;
       const path = `${clubId}/${fileName}`;
       
-      const publicUrl = await uploadFile('logos', path, file);
+      // Se utiliza el bucket 'clubs' según la configuración del usuario
+      const publicUrl = await uploadFile('clubs', path, file);
 
       const { error: dbError } = await supabase
         .from('clubs')
