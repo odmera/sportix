@@ -25,7 +25,8 @@ import {
   Info, 
   ChevronRight,
   Code,
-  Zap
+  Zap,
+  Ticket
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Textarea } from '@/components/ui/textarea';
@@ -57,14 +58,18 @@ interface Role {
 
 const DEFAULT_TEMPLATES: Record<string, string> = {
   convocatoria: `Hola, estás convocado para el partido de {{liga}} vs {{rival}}.\n\n📅 Fecha: {{fecha}}\n⏰ Hora: {{hora}}\n🏟️ Cancha: {{cancha}}\n\n¡Te esperamos! ⚽`,
+  convocatoria_grupo: `@todos BUENAS EQUIPO 📣\n\nFECHA DE {{liga}} ⚽️🥅\n\nPARTIDO ESTE {{fecha}}\n\n{{equipo}} VS {{rival}}\n\nCANCHA: {{cancha}} 🏟️\nHORA: {{hora}} 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- MEDIAS BLANCAS 🧦\n- CUOTA DEL PARTIDO 💵\n- CANILLERAS 🛡️`,
   pago: `Hola, te recordamos que tenemos pendiente el pago de la cuota para {{equipo}}.\n\n💰 Valor: {{monto}}\n📅 Fecha límite: {{fecha_limite}}\n\nGracias por tu compromiso con el club.`,
   resultado: `FINAL DEL PARTIDO 📣\n\n{{equipo}} {{goles_local}} - {{goles_rival}} {{rival}}\n\n🏆 Torneo: {{liga}}\n🌟 ¡Gran esfuerzo de todo el plantel hoy!`,
+  rifa: `¡Hola! 🎟️ Estamos realizando una RIFA PRO-FONDOS para {{equipo}}.\n\n🏆 Premio: {{premio}}\n💰 Valor boleta: {{valor}}\n📅 Sorteo: {{fecha_sorteo}}\n\n¡Apóyanos y participa! ⚽`,
 };
 
 const TEMPLATE_TYPES = [
-  { id: 'convocatoria', label: 'Convocatoria a Partido', icon: Users },
+  { id: 'convocatoria_grupo', label: 'Convocatoria Grupal', icon: Users },
+  { id: 'convocatoria', label: 'Convocatoria Individual', icon: Users },
   { id: 'pago', label: 'Recordatorio de Pago', icon: Save },
   { id: 'resultado', label: 'Reporte de Resultado', icon: Shield },
+  { id: 'rifa', label: 'Promoción de Rifa', icon: Ticket },
 ];
 
 const DYNAMIC_TAGS = [
@@ -97,8 +102,8 @@ export default function ConfiguracionPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   // WhatsApp Templates State
-  const [selectedTemplate, setSelectedTemplate] = useState('convocatoria');
-  const [templateContent, setTemplateContent] = useState(DEFAULT_TEMPLATES.convocatoria);
+  const [selectedTemplate, setSelectedTemplate] = useState('convocatoria_grupo');
+  const [templateContent, setTemplateContent] = useState(DEFAULT_TEMPLATES.convocatoria_grupo);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -338,87 +343,6 @@ export default function ConfiguracionPage() {
 
         {/* COLUMNA DERECHA: OPERACIONES (8/12) */}
         <div className="lg:col-span-8 space-y-8">
-          {/* PLANTILLAS DE WHATSAPP */}
-          <Card className="shadow-lg border-none ring-1 ring-border overflow-hidden">
-            <CardHeader className="bg-primary/5 border-b flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="font-headline text-lg flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5 text-primary" /> Plantillas de WhatsApp
-                </CardTitle>
-                <CardDescription>Mensajes automatizados para el equipo.</CardDescription>
-              </div>
-              <Badge variant="outline" className="bg-white font-bold h-6 text-[10px] gap-1.5">
-                <Zap className="h-3 w-3 text-amber-500 fill-amber-500" /> SMART TEMPLATES
-              </Badge>
-            </CardHeader>
-            <CardContent className="pt-6 space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-1 space-y-2">
-                  <Label className="text-xs font-bold uppercase text-muted-foreground">Situación</Label>
-                  <div className="flex flex-col gap-1">
-                    {TEMPLATE_TYPES.map(t => (
-                      <button
-                        key={t.id}
-                        onClick={() => handleTemplateTypeChange(t.id)}
-                        className={cn(
-                          "flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold text-left transition-all",
-                          selectedTemplate === t.id 
-                            ? "bg-primary text-white shadow-md" 
-                            : "hover:bg-muted text-muted-foreground"
-                        )}
-                      >
-                        <t.icon className={cn("h-4 w-4", selectedTemplate === t.id ? "text-white" : "text-primary")} />
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="md:col-span-2 space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
-                      <Code className="h-3.5 w-3.5" /> Cuerpo del Mensaje
-                    </Label>
-                    <Textarea 
-                      value={templateContent} 
-                      onChange={(e) => setTemplateContent(e.target.value)}
-                      className="min-h-[200px] font-mono text-xs leading-relaxed bg-muted/20 focus-visible:ring-primary border-none shadow-inner p-4"
-                      placeholder="Redacta tu mensaje aquí..."
-                    />
-                  </div>
-                  
-                  <div className="space-y-3 p-4 rounded-xl border-2 border-dashed bg-primary/5">
-                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-primary tracking-widest">
-                      <Info className="h-3.5 w-3.5" /> Etiquetas Dinámicas (Insertar)
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {DYNAMIC_TAGS.map(t => (
-                        <Button 
-                          key={t.tag} 
-                          variant="secondary" 
-                          size="sm" 
-                          className="h-6 text-[9px] font-black px-2 rounded-md bg-white border border-primary/20 hover:border-primary text-primary transition-all"
-                          onClick={() => insertTag(t.tag)}
-                        >
-                          {t.tag}
-                        </Button>
-                      ))}
-                    </div>
-                    <p className="text-[9px] text-muted-foreground italic">
-                      * El sistema reemplazará estos campos por datos reales al enviar el WhatsApp.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <Button onClick={handleSaveTemplate} className="gap-2 w-full md:w-auto h-10 px-6">
-                  <Save className="h-4 w-4" /> Guardar Cambios en Mensajería
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* GESTIÓN DE ROLES */}
           <Card className="shadow-lg border-none ring-1 ring-border overflow-hidden">
             <CardHeader className="bg-primary/5 border-b">
@@ -490,6 +414,87 @@ export default function ConfiguracionPage() {
                     <p className="text-xs text-muted-foreground italic">No hay roles personalizados definidos aún.</p>
                   </div>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* PLANTILLAS DE WHATSAPP */}
+          <Card className="shadow-lg border-none ring-1 ring-border overflow-hidden">
+            <CardHeader className="bg-primary/5 border-b flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="font-headline text-lg flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5 text-primary" /> Plantillas de WhatsApp
+                </CardTitle>
+                <CardDescription>Mensajes automatizados para el equipo.</CardDescription>
+              </div>
+              <Badge variant="outline" className="bg-white font-bold h-6 text-[10px] gap-1.5">
+                <Zap className="h-3 w-3 text-amber-500 fill-amber-500" /> SMART TEMPLATES
+              </Badge>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="md:col-span-1 space-y-2">
+                  <Label className="text-xs font-bold uppercase text-muted-foreground">Situación</Label>
+                  <div className="flex flex-col gap-1">
+                    {TEMPLATE_TYPES.map(t => (
+                      <button
+                        key={t.id}
+                        onClick={() => handleTemplateTypeChange(t.id)}
+                        className={cn(
+                          "flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-bold text-left transition-all",
+                          selectedTemplate === t.id 
+                            ? "bg-primary text-white shadow-md" 
+                            : "hover:bg-muted text-muted-foreground"
+                        )}
+                      >
+                        <t.icon className={cn("h-4 w-4", selectedTemplate === t.id ? "text-white" : "text-primary")} />
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="md:col-span-2 space-y-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                      <Code className="h-3.5 w-3.5" /> Cuerpo del Mensaje
+                    </Label>
+                    <Textarea 
+                      value={templateContent} 
+                      onChange={(e) => setTemplateContent(e.target.value)}
+                      className="min-h-[250px] font-mono text-xs leading-relaxed bg-muted/20 focus-visible:ring-primary border-none shadow-inner p-4"
+                      placeholder="Redacta tu mensaje aquí..."
+                    />
+                  </div>
+                  
+                  <div className="space-y-3 p-4 rounded-xl border-2 border-dashed bg-primary/5">
+                    <div className="flex items-center gap-2 text-[9px] font-black uppercase text-primary tracking-widest">
+                      <Info className="h-3.5 w-3.5" /> Etiquetas Dinámicas (Insertar)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DYNAMIC_TAGS.map(t => (
+                        <Button 
+                          key={t.tag} 
+                          variant="secondary" 
+                          size="sm" 
+                          className="h-6 text-[9px] font-black px-2 rounded-md bg-white border border-primary/20 hover:border-primary text-primary transition-all"
+                          onClick={() => insertTag(t.tag)}
+                        >
+                          {t.tag}
+                        </Button>
+                      ))}
+                    </div>
+                    <p className="text-[9px] text-muted-foreground italic">
+                      * El sistema reemplazará estos campos por datos reales al enviar el WhatsApp.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button onClick={handleSaveTemplate} className="gap-2 w-full md:w-auto h-10 px-6">
+                  <Save className="h-4 w-4" /> Guardar Cambios en Mensajería
+                </Button>
               </div>
             </CardContent>
           </Card>
