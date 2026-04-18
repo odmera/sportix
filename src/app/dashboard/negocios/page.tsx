@@ -85,6 +85,35 @@ const teamColorPresets = [
   { name: 'Negro', class: 'bg-slate-900' },
 ];
 
+// --- MOCK DATA GENERATOR FOR TESTING ---
+const generateMockData = () => {
+  const suffixes = ['FC', 'Club', 'Sport', 'United', 'Real', 'Atlético'];
+  const cities = ['Cali', 'Medellín', 'Bogotá', 'Palmira', 'Jamundí'];
+  const names = ['Oscar Mera', 'Juan Pérez', 'Carlos Ruiz', 'Andrés Silva', 'Mateo Casas'];
+  
+  const randomSuffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+  const randomCity = cities[Math.floor(Math.random() * cities.length)];
+  const randomName = names[Math.floor(Math.random() * names.length)];
+  const randomNum = Math.floor(100 + Math.random() * 900);
+  
+  const clubName = `${randomSuffix} ${randomCity} ${randomNum}`;
+  const shortName = clubName.split(' ').map(w => w[0]).join('').toUpperCase();
+  
+  return {
+    clubName,
+    shortName,
+    foundation: (2010 + Math.floor(Math.random() * 15)).toString(),
+    description: `El mejor club de ${randomCity}. Formando campeones desde siempre.`,
+    adminName: randomName,
+    adminDoc: `1144${Math.floor(100000 + Math.random() * 900000)}`,
+    adminPhone: `3${Math.floor(100000000 + Math.random() * 900000000)}`,
+    adminEmail: `test-${randomNum}@sportix.app`,
+    adminPass: 'password123',
+    instagram: `@${shortName.toLowerCase()}_oficial`,
+    facebook: `${shortName.toLowerCase()}club`
+  };
+};
+
 export default function ClubesPage() {
   const { toast } = useToast()
   const supabase = createClient()
@@ -104,10 +133,13 @@ export default function ClubesPage() {
   const [shortNameManuallyEdited, setShortNameManuallyEdited] = useState(false)
   const [shortNameValue, setShortNameValue] = useState('')
 
+  // State to hold mock data
+  const [mockData, setMockData] = useState<any>(null);
+
   const [teams, setTeams] = useState<TeamEntry[]>([
     { 
       id: crypto.randomUUID(), 
-      name: '', 
+      name: 'Equipo Masculino A', 
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
@@ -128,6 +160,16 @@ export default function ClubesPage() {
     }
     checkAccess()
   }, [supabase, toast])
+
+  // Generate new mock data when entering create view
+  useEffect(() => {
+    if (view === 'create') {
+      const data = generateMockData();
+      setMockData(data);
+      setShortNameValue(data.shortName);
+      setShortNameManuallyEdited(false);
+    }
+  }, [view]);
 
   const fetchClubs = async () => {
     setIsLoadingClubs(true)
@@ -166,7 +208,7 @@ export default function ClubesPage() {
   const addTeam = () => {
     setTeams([...teams, { 
       id: crypto.randomUUID(), 
-      name: '', 
+      name: `Equipo ${teams.length + 1}`, 
       category: 'Masculino', 
       level: 'Amateur', 
       ageCategory: 'Libre', 
@@ -269,16 +311,6 @@ export default function ClubesPage() {
       setShortNameManuallyEdited(false);
       setClubLogoFile(null);
       setClubLogoPreview(null);
-      setTeams([{ 
-        id: crypto.randomUUID(), 
-        name: '', 
-        category: 'Masculino', 
-        level: 'Amateur', 
-        ageCategory: 'Libre', 
-        identityColor: 'bg-red-600',
-        logoFile: null,
-        logoPreview: null
-      }]);
       setView('list')
       fetchClubs()
 
@@ -314,7 +346,7 @@ export default function ClubesPage() {
         </div>
 
         <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
-          {/* 1. IDENTIDAD DEL CLUB REDISEÑADA */}
+          {/* 1. IDENTIDAD DEL CLUB */}
           <Card className="shadow-md border-t-4 overflow-hidden" style={{ borderColor: `hsl(${clubColor})` }}>
             <CardHeader className="bg-muted/10 border-b">
               <div className="flex items-center gap-3">
@@ -354,7 +386,7 @@ export default function ClubesPage() {
                    <div className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="clubName">Nombre Completo *</Label>
-                        <Input id="clubName" name="clubName" placeholder="Ej: Real Amigos Fútbol Club" required onChange={handleClubNameChange} className="h-11" />
+                        <Input id="clubName" name="clubName" defaultValue={mockData?.clubName} placeholder="Ej: Real Amigos Fútbol Club" required onChange={handleClubNameChange} className="h-11" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="shortName">Siglas / Nombre Corto *</Label>
@@ -392,7 +424,7 @@ export default function ClubesPage() {
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="foundation">Fundación</Label>
-                        <Input id="foundation" name="foundation" type="number" placeholder="2020" className="h-11" />
+                        <Input id="foundation" name="foundation" defaultValue={mockData?.foundation} type="number" placeholder="2020" className="h-11" />
                       </div>
                       <div className="space-y-2">
                         <Label>Estado</Label>
@@ -405,17 +437,17 @@ export default function ClubesPage() {
 
                    <div className="space-y-2">
                       <Label htmlFor="description">Lema / Descripción</Label>
-                      <Textarea id="description" name="description" placeholder="El lema que aparecerá en tus documentos..." className="min-h-[90px] resize-none" />
+                      <Textarea id="description" name="description" defaultValue={mockData?.description} placeholder="El lema que aparecerá en tus documentos..." className="min-h-[90px] resize-none" />
                    </div>
 
                    <div className="grid grid-cols-2 gap-3">
                       <div className="relative">
                         <Instagram className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                        <Input name="instagram" className="pl-10 h-11" placeholder="Instagram" />
+                        <Input name="instagram" defaultValue={mockData?.instagram} className="pl-10 h-11" placeholder="Instagram" />
                       </div>
                       <div className="relative">
                         <Facebook className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                        <Input name="facebook" className="pl-10 h-11" placeholder="Facebook" />
+                        <Input name="facebook" defaultValue={mockData?.facebook} className="pl-10 h-11" placeholder="Facebook" />
                       </div>
                    </div>
                 </div>
@@ -438,19 +470,23 @@ export default function ClubesPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="adminName">Nombre completo *</Label>
-                  <Input id="adminName" name="adminName" placeholder="Ej: Juan Pérez" required />
+                  <Input id="adminName" name="adminName" defaultValue={mockData?.adminName} placeholder="Ej: Juan Pérez" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="adminDoc">Número de Identificación *</Label>
-                  <Input id="adminDoc" name="adminDoc" required />
+                  <Input id="adminDoc" name="adminDoc" defaultValue={mockData?.adminDoc} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="adminEmail">Email de Acceso *</Label>
-                  <Input id="adminEmail" name="adminEmail" type="email" required />
+                  <Input id="adminEmail" name="adminEmail" defaultValue={mockData?.adminEmail} type="email" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="adminPass">Contraseña Temporal *</Label>
-                  <Input id="adminPass" name="adminPass" type="password" required minLength={6} />
+                  <Input id="adminPass" name="adminPass" defaultValue={mockData?.adminPass} type="password" required minLength={6} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="adminPhone">Teléfono del Administrador</Label>
+                  <Input id="adminPhone" name="adminPhone" defaultValue={mockData?.adminPhone} required />
                 </div>
               </div>
             </CardContent>
