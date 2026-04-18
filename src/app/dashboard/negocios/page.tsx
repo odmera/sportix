@@ -43,7 +43,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
-import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface TeamEntry {
   id: string;
@@ -58,7 +58,6 @@ interface TeamEntry {
 const colorPresets = [
   { name: 'Forest', value: '120 39.2% 40%' },
   { name: 'Teal', value: '180 100% 25.1%' },
-  { name: 'Goldenrod', value: '45 80.5% 42.9%' },
   { name: 'Slate', value: '220 14.3% 34.3%' },
   { name: 'Crimson', value: '340 82% 52%' },
   { name: 'Indigo', value: '250 80% 55%' },
