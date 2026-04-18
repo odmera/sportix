@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useUserSession } from '@/contexts/user-role-context';
 import { uploadFile } from '@/lib/supabase/storage';
+import { Camera, Trash2, Shield, Palette, Users } from 'lucide-react';
 import Image from 'next/image';
 
 const colors = [
@@ -36,6 +37,7 @@ export default function ConfiguracionPage() {
   const { toast } = useToast()
   const supabase = createClient();
   const formRef = useRef<HTMLFormElement>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   
   const { clubId, primaryColor, setPrimaryColor } = useUserSession();
 
@@ -50,8 +52,6 @@ export default function ConfiguracionPage() {
 
   useEffect(() => {
     const fetchData = async () => {
-     
-      console.log('clubId', clubId);  
       if (!clubId) {
         setIsLoading(false);
         return;
@@ -59,31 +59,34 @@ export default function ConfiguracionPage() {
 
       setIsLoading(true);
       
-      const { data: rolesData, error: rolesError } = await supabase
-        .from('roles')
-        .select('*')
-        .eq('club_id', clubId);
+      try {
+        const { data: rolesData, error: rolesError } = await supabase
+          .from('roles')
+          .select('*')
+          .eq('club_id', clubId);
 
-      if (!rolesError) {
-        setRoles(rolesData as Role[]);
+        if (!rolesError) {
+          setRoles(rolesData as Role[]);
+        }
+
+        const { data: clubData } = await supabase
+          .from('clubs')
+          .select('logo_url')
+          .eq('id', clubId)
+          .single();
+        
+        if (clubData) {
+          setCurrentLogoUrl(clubData.logo_url);
+        }
+      } catch (error) {
+        console.error("Error fetching config:", error);
+      } finally {
+        setIsLoading(false);
       }
-
-      const { data: clubData } = await supabase
-        .from('clubs')
-        .select('logo_url')
-        .eq('id', clubId)
-        .single();
-      
-      if (clubData) {
-        setCurrentLogoUrl(clubData.logo_url);
-      }
-
-      setIsLoading(false);
     };
 
     fetchData();
-  }, [supabase, toast, clubId]);
-
+  }, [supabase, clubId]);
 
   const handleColorChange = (colorValue: string) => {
     setPrimaryColor(colorValue);
@@ -99,9 +102,9 @@ export default function ConfiguracionPage() {
       .eq('id', clubId);
 
     if (error) {
-      toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el color." });
+      toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el color de marca." });
     } else {
-      toast({ title: "Configuración Guardada", description: "Color de marca actualizado." });
+      toast({ title: "Configuración Guardada", description: "Color de marca actualizado correctamente." });
     }
     setIsSavingBranding(false);
   };
@@ -125,7 +128,7 @@ export default function ConfiguracionPage() {
       if (dbError) throw dbError;
 
       setCurrentLogoUrl(publicUrl);
-      toast({ title: "Logo Actualizado", description: "El logo de tu club ha sido guardado exitosamente." });
+      toast({ title: "Escudo Actualizado", description: "El logo oficial de tu club ha sido guardado." });
     } catch (error: any) {
       toast({ variant: "destructive", title: "Error al subir logo", description: error.message });
     } finally {
@@ -142,7 +145,7 @@ export default function ConfiguracionPage() {
 
     if (!error) {
       setCurrentLogoUrl(null);
-      toast({ title: "Logo Eliminado", description: "Se ha quitado el logo del club." });
+      toast({ title: "Logo Eliminado", description: "Se ha quitado el escudo del club." });
     }
   };
 
@@ -175,122 +178,167 @@ export default function ConfiguracionPage() {
   }
 
   return (
-    <>
-      <div className="grid gap-6 md:grid-cols-1">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Roles y Permisos</CardTitle>
-            <CardDescription>Crea roles para tu equipo y asigna permisos a cada uno.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-6 md:grid-cols-2">
-            <div>
-              <h3 className="font-medium mb-4">Crear Nuevo Rol</h3>
-                <form ref={formRef} onSubmit={onRoleSubmit} className="space-y-4">
+    <div className="max-w-6xl mx-auto space-y-8 pb-20">
+      <div className="grid gap-8 md:grid-cols-2">
+        {/* SECCIÓN IDENTIDAD VISUAL */}
+        <div className="space-y-8">
+          <Card className="shadow-lg border-t-4 border-t-primary">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center gap-2">
+                <Shield className="h-5 w-5 text-primary" /> Escudo del Club
+              </CardTitle>
+              <CardDescription>Sube la insignia oficial que representará a tu club en toda la plataforma.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center gap-6 py-6">
+              <div className="relative group">
+                <div 
+                  className="h-40 w-40 rounded-full border-4 border-white shadow-2xl flex items-center justify-center bg-muted overflow-hidden relative transition-all group-hover:opacity-90 cursor-pointer"
+                  onClick={() => logoInputRef.current?.click()}
+                >
+                  {currentLogoUrl ? (
+                    <Image src={currentLogoUrl} alt="Logo Club" fill className="object-contain p-4" />
+                  ) : (
+                    <div className="flex flex-col items-center text-muted-foreground">
+                      <Camera className="h-10 w-10 mb-2 opacity-20" />
+                      <span className="text-[10px] font-black uppercase tracking-widest">Sin Escudo</span>
+                    </div>
+                  )}
+                  {isUploadingLogo && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    </div>
+                  )}
+                </div>
+                <input 
+                  type="file" 
+                  ref={logoInputRef} 
+                  className="hidden" 
+                  accept="image/*" 
+                  onChange={handleLogoUpload}
+                  disabled={isUploadingLogo || isLoading} 
+                />
+              </div>
+              
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => logoInputRef.current?.click()} disabled={isUploadingLogo}>
+                   {currentLogoUrl ? 'Cambiar Logo' : 'Subir Logo'}
+                </Button>
+                {currentLogoUrl && (
+                  <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={handleRemoveLogo}>
+                    <Trash2 className="h-4 w-4 mr-2" /> Eliminar
+                  </Button>
+                )}
+              </div>
+              <p className="text-[10px] text-muted-foreground text-center max-w-[200px]">Se recomienda usar archivos PNG con fondo transparente y tamaño mínimo de 512x512px.</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-lg border-t-4 border-t-accent">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center gap-2">
+                <Palette className="h-5 w-5 text-accent" /> Color de Identidad
+              </CardTitle>
+              <CardDescription>Elige el tono que teñirá la interfaz para que coincida con tus colores institucionales.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                    {colors.map((color) => (
+                        <button
+                            key={color.name}
+                            className={`flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-3 transition-all ${primaryColor === color.value ? 'border-primary bg-primary/5 scale-105 shadow-md' : 'border-transparent hover:bg-muted'}`}
+                            onClick={() => handleColorChange(color.value)}
+                        >
+                            <div className="h-8 w-8 rounded-lg shadow-inner" style={{ backgroundColor: `hsl(${color.value})` }}></div>
+                            <span className="text-[10px] font-bold uppercase tracking-tight">{color.name}</span>
+                        </button>
+                    ))}
+                </div>
+                <div className="flex justify-end pt-2">
+                    <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading} className="w-full sm:w-auto">Guardar Identidad</Button>
+                </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* SECCIÓN ROLES Y PERMISOS */}
+        <div className="space-y-8">
+          <Card className="shadow-lg border-t-4 border-t-primary">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" /> Roles de Usuarios
+              </CardTitle>
+              <CardDescription>Configura los perfiles de acceso para tu equipo de trabajo.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-8">
+              <div className="space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                   <div className="h-1 w-4 bg-primary rounded-full" /> Crear Nuevo Perfil
+                </h3>
+                <form ref={formRef} onSubmit={onRoleSubmit} className="space-y-4 p-4 rounded-xl border bg-muted/20">
                   <div className="space-y-2">
                     <Label htmlFor="name">Nombre del Rol</Label>
                     <Input id="name" name="name" placeholder="Ej: Entrenador, Delegado" required disabled={isSubmittingRole} />
                   </div>
-                   <div className="flex items-center justify-between rounded-lg border p-4">
+                   <div className="flex items-center justify-between rounded-lg border bg-white p-3">
                       <div className="space-y-0.5">
-                        <Label htmlFor="enabled" className="text-base">Habilitado</Label>
-                        <p className="text-sm text-muted-foreground">Indica si el rol está activo.</p>
+                        <Label htmlFor="enabled" className="text-sm font-bold">Rol Habilitado</Label>
+                        <p className="text-[10px] text-muted-foreground">Permite asignar este rol a nuevos usuarios.</p>
                       </div>
                       <Switch id="enabled" name="enabled" defaultChecked disabled={isSubmittingRole} />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isSubmittingRole || isLoading}>
-                    {isSubmittingRole ? 'Creando...' : 'Crear Rol'}
+                  <Button type="submit" className="w-full font-headline" disabled={isSubmittingRole || isLoading}>
+                    {isSubmittingRole ? 'Creando...' : 'Crear Rol de Acceso'}
                   </Button>
                 </form>
-            </div>
-            <div>
-                <h3 className="font-medium mb-4">Roles Existentes</h3>
-                {isLoading ? <Skeleton className="h-20 w-full" /> : roles.length > 0 ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Nombre del Rol</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead className="text-right">Acciones</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {roles.map((role) => (
-                        <TableRow key={role.id}>
-                          <TableCell>{role.name}</TableCell>
-                           <TableCell>
-                           <Switch checked={role.enabled} onCheckedChange={(checked) => handleEnabledChange(role, checked)} />
-                        </TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="outline" size="sm" onClick={() => { setSelectedRole(role); setIsPermissionsDialogOpen(true); }}>Permisos</Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : <p className="text-center p-4 border rounded-lg border-dashed">No hay roles.</p>}
-            </div>
-          </CardContent>
-        </Card>
+              </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Personalización de Marca</CardTitle>
-            <CardDescription>Elige el color principal que represente a tu club en la interfaz.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-                  {colors.map((color) => (
-                      <button
-                          key={color.name}
-                          className={`flex flex-col items-center justify-center gap-2 rounded-md border-2 p-4 transition-all ${primaryColor === color.value ? 'border-primary' : 'border-transparent'}`}
-                          onClick={() => handleColorChange(color.value)}
-                      >
-                          <div className="h-10 w-10 rounded-full" style={{ backgroundColor: `hsl(${color.value})` }}></div>
-                          <span className="text-sm font-medium">{color.name}</span>
-                      </button>
-                  ))}
-              </div>
-               <div className="flex justify-end pt-4">
-                  <Button onClick={handleSaveBranding} disabled={isSavingBranding || isLoading}>Guardar Color</Button>
-               </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Logo del Club</CardTitle>
-            <CardDescription>Sube el escudo oficial de tu club para la interfaz.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Logo Actual</Label>
-              <div className="flex items-center gap-4">
-                  <div className="h-20 w-20 rounded-md border flex items-center justify-center bg-muted overflow-hidden relative">
-                    {currentLogoUrl ? (
-                      <Image src={currentLogoUrl} alt="Logo Club" fill className="object-contain" />
-                    ) : (
-                      <span className="text-[10px] text-muted-foreground">Sin logo</span>
-                    )}
+              <div className="space-y-4">
+                <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                   <div className="h-1 w-4 bg-primary rounded-full" /> Perfiles Existentes
+                </h3>
+                {isLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-12 w-full" />
+                    <Skeleton className="h-12 w-full" />
                   </div>
-                  {currentLogoUrl && (
-                    <Button variant="outline" size="sm" onClick={handleRemoveLogo}>Quitar logo</Button>
-                  )}
+                ) : roles.length > 0 ? (
+                  <div className="rounded-xl border overflow-hidden">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow>
+                          <TableHead>Nombre</TableHead>
+                          <TableHead className="text-center">Estado</TableHead>
+                          <TableHead className="text-right">Ajustes</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {roles.map((role) => (
+                          <TableRow key={role.id}>
+                            <TableCell className="font-bold text-sm">{role.name}</TableCell>
+                             <TableCell className="text-center">
+                             <Switch checked={role.enabled} onCheckedChange={(checked) => handleEnabledChange(role, checked)} />
+                          </TableCell>
+                            <TableCell className="text-right">
+                              <Button variant="outline" size="sm" className="h-8 text-[10px] font-black uppercase tracking-tighter" onClick={() => { setSelectedRole(role); setIsPermissionsDialogOpen(true); }}>
+                                Permisos
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : (
+                  <div className="text-center p-8 border-2 border-dashed rounded-xl">
+                    <p className="text-xs text-muted-foreground italic">No has definido roles de acceso todavía.</p>
+                  </div>
+                )}
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="logo-upload">Subir nuevo escudo</Label>
-              <Input 
-                id="logo-upload" 
-                type="file" 
-                accept="image/*" 
-                onChange={handleLogoUpload}
-                disabled={isUploadingLogo || isLoading} 
-              />
-              <p className="text-xs text-muted-foreground">Formato sugerido: PNG transparente, 512x512px.</p>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
       <PermissionsDialog 
         role={selectedRole}
         isOpen={isPermissionsDialogOpen}
@@ -300,6 +348,6 @@ export default function ConfiguracionPage() {
           setIsPermissionsDialogOpen(false);
         }}
       />
-    </>
+    </div>
   )
 }
