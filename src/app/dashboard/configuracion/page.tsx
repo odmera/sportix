@@ -468,7 +468,7 @@ export default function ConfiguracionPage() {
                           <TableRow key={role.id}>
                             <TableCell className="font-bold text-sm text-slate-700">{role.name}</TableCell>
                              <TableCell className="text-center">
-                             <Switch checked={role.enabled} onCheckedChange={(checked) => handleRoleToggle(role, checked)} scale-75 />
+                             <Switch checked={role.enabled} onCheckedChange={(checked) => handleRoleToggle(role, checked)} className="scale-75" />
                           </TableCell>
                             <TableCell className="text-right">
                               <Button 
