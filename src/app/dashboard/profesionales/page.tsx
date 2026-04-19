@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useRef } from "react"
@@ -80,7 +79,7 @@ export default function EquipoPage() {
           currentClubId = clubData.id;
       } else {
            const { data: userData, error: userError } = await supabase
-              .from('team_users')
+              .from('club_users')
               .select('club_id')
               .eq('id', user.id)
               .single();

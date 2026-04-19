@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from 'react'
@@ -20,6 +19,7 @@ import {
   Ticket,
   TrendingUp,
   Briefcase,
+  WalletCards,
   LucideIcon
 } from 'lucide-react'
 
@@ -71,6 +71,7 @@ const iconMap: Record<string, LucideIcon> = {
   'Ticket': Ticket,
   'TrendingUp': TrendingUp,
   'Briefcase': Briefcase,
+  'WalletCards': WalletCards,
 };
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -127,20 +128,22 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
          const { data: firstClub } = await supabase.from('clubs').select('id').limit(1).single();
          if (firstClub) finalClubId = firstClub.id;
       } else {
-        const { data: teamUserData, error: teamUserError } = await supabase
-            .from('team_users')
+        const { data: clubUserData, error: clubUserError } = await supabase
+            .from('club_users')
             .select('club_id, role_id')
             .eq('id', authUser.id)
             .single();
         
-        if (teamUserError || !teamUserData) {
-          toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu rol.' });
+        if (clubUserError || !clubUserData) {
+          console.error("Session fetch error:", clubUserError);
+          toast({ variant: 'destructive', title: 'Error de Acceso', description: 'No se pudo verificar tu vinculación con el club.' });
           finalRole = null;
         } else {
-          finalClubId = teamUserData.club_id;
-          finalRoleId = teamUserData.role_id;
+          finalClubId = clubUserData.club_id;
+          finalRoleId = clubUserData.role_id;
           const { data: roleInfo } = await supabase.from('roles').select('name').eq('id', finalRoleId).single();
           if(roleInfo) setRoleName(roleInfo.name);
+          
           const { data: memberData } = await supabase.from('club_members').select('member_function').eq('user_id', authUser.id).single();
           if (memberData) {
             finalRole = memberData.member_function === 'PROFESIONAL_SERVICIOS' ? 'professional' : 'admin';
@@ -171,7 +174,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
               }));
             }
         } else if (finalRoleId) {
-            const { data: permissionData } = await supabase.from('role_permissions').select('permissions(*)').eq('role_id', finalRoleId);
+            const { data: permissionData } = await supabase
+                .from('role_permissions')
+                .select('permissions(*)')
+                .eq('role_id', finalRoleId);
+            
             if (permissionData) {
                 fetchedMenuItems = permissionData.map((p: any) => ({
                   ...p.permissions,

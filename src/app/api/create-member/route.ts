@@ -45,9 +45,9 @@ export async function POST(req: Request) {
             
             userId = authData.user.id;
 
-            // --- Step 2: Insert into public.team_users table ---
+            // --- Step 2: Insert into public.club_users table ---
             const { error: publicUserError } = await supabaseAdmin
-                .from('team_users')
+                .from('club_users')
                 .insert({
                     id: userId,
                     club_id: clubId,
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
                 });
             
             if (publicUserError) {
-                console.error('Error inserting into public.team_users:', publicUserError);
+                console.error('Error inserting into public.club_users:', publicUserError);
                 await supabaseAdmin.auth.admin.deleteUser(userId);
                 return NextResponse.json({ error: `Error al registrar los datos del usuario: ${publicUserError.message}` }, { status: 500 });
             }
