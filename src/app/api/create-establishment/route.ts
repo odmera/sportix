@@ -73,13 +73,15 @@ export async function POST(req: Request) {
         if (allPermissions && allPermissions.length > 0) {
             const rolePerms = [];
 
-            // Fundador y Administrador: Todos los permisos
-            allPermissions.forEach(p => {
+            // Fundador y Administrador: Todos los permisos EXCEPTO la administración global
+            const standardPermissions = allPermissions.filter(p => p.path !== '/dashboard/negocios');
+
+            standardPermissions.forEach(p => {
                 rolePerms.push({ role_id: roleFundador.id, permission_id: p.id });
                 rolePerms.push({ role_id: roleAdmin.id, permission_id: p.id });
             });
 
-            // Entrenador: Solo gestión deportiva
+            // Entrenador: Solo gestión deportiva básica
             const coachPaths = ['/dashboard', '/dashboard/jugadores', '/dashboard/convocatorias', '/dashboard/partidos'];
             allPermissions.filter(p => coachPaths.includes(p.path)).forEach(p => {
                 rolePerms.push({ role_id: roleEntrenador.id, permission_id: p.id });

@@ -180,10 +180,13 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 .eq('role_id', finalRoleId);
             
             if (permissionData) {
-                fetchedMenuItems = permissionData.map((p: any) => ({
-                  ...p.permissions,
-                  href: p.permissions.path || p.permissions.href || '/dashboard'
-                }));
+                // Seguridad Crítica: Solo super administradores ven la gestión global de clubes
+                fetchedMenuItems = permissionData
+                  .filter((p: any) => p.permissions.path !== '/dashboard/negocios')
+                  .map((p: any) => ({
+                    ...p.permissions,
+                    href: p.permissions.path || p.permissions.href || '/dashboard'
+                  }));
             }
         }
 
