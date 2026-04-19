@@ -19,7 +19,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { appointments } from '@/lib/placeholder-data'
 import { formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -32,8 +31,6 @@ export default function ProfessionalDashboard() {
   const { toast } = useToast();
   
   const [isLoading, setIsLoading] = useState(true);
-  
-  // Professional state
   const [mySales, setMySales] = useState(0);
   const [myVouchers, setMyVouchers] = useState(0);
 
@@ -43,7 +40,6 @@ export default function ProfessionalDashboard() {
         const { data: { user } } = await supabase.auth.getUser();
 
         if (!user) {
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudo identificar al usuario.' });
             setIsLoading(false);
             return;
         }
@@ -51,22 +47,27 @@ export default function ProfessionalDashboard() {
         const todayStart = startOfDay(new Date()).toISOString();
         const todayEnd = endOfDay(new Date()).toISOString();
 
-        const { data: memberData, error: memberError } = await supabase.from('team_members').select('id').eq('user_id', user.id).single();
+        const { data: memberData, error: memberError } = await supabase
+            .from('club_members')
+            .select('id')
+            .eq('user_id', user.id)
+            .single();
+
         if (memberError || !memberData) {
             toast({ variant: 'destructive', title: 'Error', description: 'No se encontró tu perfil de profesional.' });
-            setIsLoading(false); // Fix: Ensure loading is stopped on error
+            setIsLoading(false);
         } else {
             const professionalId = memberData.id;
-            const { data: mySalesData, error: mySalesError } = await supabase.from('sales').select('amount').eq('professional_id', professionalId).gte('created_at', todayStart).lte('created_at', todayEnd);
-            const { data: myVouchersData, error: myVouchersError } = await supabase.from('vouchers').select('amount').eq('professional_id', professionalId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd);
+            const [salesRes, vouchersRes] = await Promise.all([
+                supabase.from('sales').select('amount').eq('professional_id', professionalId).gte('created_at', todayStart).lte('created_at', todayEnd),
+                supabase.from('vouchers').select('amount').eq('professional_id', professionalId).eq('status', 'approved').gte('created_at', todayStart).lte('created_at', todayEnd)
+            ]);
             
-            if (mySalesError || myVouchersError) {
-                toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar tus datos financieros.' });
-            } else {
-                setMySales(mySalesData.reduce((acc, s) => acc + s.amount, 0));
-                setMyVouchers(myVouchersData.reduce((acc, v) => acc + v.amount, 0));
+            if (!salesRes.error && !vouchersRes.error) {
+                setMySales((salesRes.data || []).reduce((acc, s) => acc + s.amount, 0));
+                setMyVouchers((vouchersRes.data || []).reduce((acc, v) => acc + v.amount, 0));
             }
-            setIsLoading(false); // Fix: Ensure loading is stopped after successful fetch
+            setIsLoading(false);
         }
     };
 
@@ -77,12 +78,9 @@ export default function ProfessionalDashboard() {
     return (
         <div className="grid gap-6">
             <div className="grid gap-6 md:grid-cols-3">
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
+                <Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" />
             </div>
             <Skeleton className="h-80" />
-            <Skeleton className="h-60" />
         </div>
     )
   }
@@ -121,73 +119,29 @@ export default function ProfessionalDashboard() {
 
        <Card>
         <CardHeader>
-          <CardTitle className="font-headline">Mis Estadísticas del Mes</CardTitle>
-          <CardDescription>Un resumen de tu rendimiento en lo que va del mes (Datos de ejemplo).</CardDescription>
+          <CardTitle className="font-headline">Mi Rendimiento Mes</CardTitle>
+          <CardDescription>Resumen de tu actividad deportiva/laboral.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
             <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Scissors className="h-6 w-6" />
-                </div>
-                <div>
-                    <p className="text-sm text-muted-foreground">Servicios Este Mes</p>
-                    <p className="text-2xl font-bold font-headline">45</p>
-                </div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Scissors className="h-6 w-6" /></div>
+                <div><p className="text-sm text-muted-foreground">Servicios Mes</p><p className="text-2xl font-bold font-headline">--</p></div>
             </div>
             <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground">
-                    <Star className="h-6 w-6 text-amber-500" />
-                </div>
-                <div>
-                    <p className="text-sm text-muted-foreground">Servicio Más Popular</p>
-                    <p className="text-lg font-semibold font-headline">Corte y Barba</p>
-                </div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent-foreground"><Star className="h-6 w-6 text-amber-500" /></div>
+                <div><p className="text-sm text-muted-foreground">Más Popular</p><p className="text-lg font-semibold font-headline">--</p></div>
             </div>
             <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600">
-                    <Award className="h-6 w-6" />
-                </div>
-                <div>
-                    <p className="text-sm text-muted-foreground">Día Más Productivo</p>
-                    <p className="text-lg font-semibold font-headline">Viernes</p>
-                </div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10 text-green-600"><Award className="h-6 w-6" /></div>
+                <div><p className="text-sm text-muted-foreground">Día Productivo</p><p className="text-lg font-semibold font-headline">--</p></div>
             </div>
         </CardContent>
        </Card>
 
        <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Próximas Citas</CardTitle>
-          <CardDescription>Tus siguientes citas programadas para hoy.</CardDescription>
-        </CardHeader>
-        <CardContent className="relative">
-          <div className="blur-sm opacity-40">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Hora</TableHead>
-                  <TableHead>Servicio</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {appointments.slice(0, 4).map((appointment) => (
-                  <TableRow key={appointment.id}>
-                    <TableCell className="font-medium">{appointment.client}</TableCell>
-                    <TableCell>{appointment.time}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{appointment.service}</Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <ComingSoonOverlay />
-        </CardContent>
+        <CardHeader><CardTitle className="font-headline">Próximos Compromisos</CardTitle></CardHeader>
+        <CardContent className="relative min-h-[150px]"><ComingSoonOverlay /></CardContent>
       </Card>
     </div>
   )
 }
-
-    

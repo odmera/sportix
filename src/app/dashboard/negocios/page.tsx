@@ -1,6 +1,8 @@
+
 "use client"
 
 import { useRef, useState, useEffect, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { 
   ArrowRight, 
   Shield, 
@@ -85,7 +87,6 @@ const teamColorPresets = [
   { name: 'Negro', class: 'bg-slate-900' },
 ];
 
-// --- MOCK DATA GENERATOR FOR TESTING ---
 const generateMockData = () => {
   const suffixes = ['FC', 'Club', 'Sport', 'United', 'Real', 'Atlético'];
   const cities = ['Cali', 'Medellín', 'Bogotá', 'Palmira', 'Jamundí'];
@@ -115,6 +116,7 @@ const generateMockData = () => {
 };
 
 export default function ClubesPage() {
+  const router = useRouter()
   const { toast } = useToast()
   const supabase = createClient()
   
@@ -123,6 +125,7 @@ export default function ClubesPage() {
   const [clubs, setClubs] = useState<any[]>([])
   const [isLoadingClubs, setIsLoadingClubs] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null)
   
   const formRef = useRef<HTMLFormElement>(null)
   const clubLogoInputRef = useRef<HTMLInputElement>(null)
@@ -130,10 +133,7 @@ export default function ClubesPage() {
   const [clubColor, setClubColor] = useState('180 100% 25.1%')
   const [clubLogoFile, setClubLogoFile] = useState<File | null>(null)
   const [clubLogoPreview, setClubLogoPreview] = useState<string | null>(null)
-  const [shortNameManuallyEdited, setShortNameManuallyEdited] = useState(false)
   const [shortNameValue, setShortNameValue] = useState('')
-
-  // State to hold mock data
   const [mockData, setMockData] = useState<any>(null);
 
   const [teams, setTeams] = useState<TeamEntry[]>([
@@ -154,20 +154,20 @@ export default function ClubesPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user || !ALLOWED_ADMIN_EMAILS.includes(user.email || '')) {
         toast({ variant: 'destructive', title: 'Acceso Denegado', description: 'No tienes permisos de Súper Administrador.' })
+        router.replace('/dashboard')
         return
       }
+      setIsAuthorized(true)
       fetchClubs()
     }
     checkAccess()
-  }, [supabase, toast])
+  }, [supabase, toast, router])
 
-  // Generate new mock data when entering create view
   useEffect(() => {
     if (view === 'create') {
       const data = generateMockData();
       setMockData(data);
       setShortNameValue(data.shortName);
-      setShortNameManuallyEdited(false);
     }
   }, [view]);
 
@@ -187,54 +187,6 @@ export default function ClubesPage() {
       setIsLoadingClubs(false)
     }
   }
-
-  const handleClubNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const name = e.target.value;
-    if (!shortNameManuallyEdited) {
-      const suggestedShortName = name
-        .split(' ')
-        .filter(word => word.length > 0)
-        .map(word => word[0].toUpperCase())
-        .join('');
-      setShortNameValue(suggestedShortName);
-    }
-  }
-
-  const handleShortNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setShortNameValue(e.target.value.toUpperCase());
-    setShortNameManuallyEdited(true);
-  }
-
-  const addTeam = () => {
-    setTeams([...teams, { 
-      id: crypto.randomUUID(), 
-      name: `Equipo ${teams.length + 1}`, 
-      category: 'Masculino', 
-      level: 'Amateur', 
-      ageCategory: 'Libre', 
-      identityColor: 'bg-blue-600',
-      logoFile: null,
-      logoPreview: null
-    }])
-  }
-
-  const removeTeam = (id: string) => {
-    if (teams.length > 1) {
-      setTeams(teams.filter(t => t.id !== id))
-    }
-  }
-
-  const updateTeam = (id: string, field: keyof TeamEntry, value: any) => {
-    setTeams(teams.map(t => t.id === id ? { ...t, [field]: value } : t))
-  }
-
-  const handleTeamLogoChange = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      updateTeam(id, 'logoFile', file);
-      updateTeam(id, 'logoPreview', URL.createObjectURL(file));
-    }
-  };
 
   const handleCreateClub = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -297,29 +249,14 @@ export default function ClubesPage() {
 
       const result = await response.json();
 
-      if (!response.ok) {
-        throw new Error(result.error || 'No se pudo crear el club.');
-      }
+      if (!response.ok) throw new Error(result.error || 'No se pudo crear el club.');
 
-      toast({
-        title: "Registro Exitoso",
-        description: `El club "${clubData.club.name}" ha sido creado correctamente.`,
-      })
-      
-      formRef.current?.reset();
-      setShortNameValue('');
-      setShortNameManuallyEdited(false);
-      setClubLogoFile(null);
-      setClubLogoPreview(null);
+      toast({ title: "Registro Exitoso", description: `El club "${clubData.club.name}" ha sido creado correctamente.` })
       setView('list')
       fetchClubs()
 
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error en el registro",
-        description: error.message,
-      });
+      toast({ variant: "destructive", title: "Error en el registro", description: error.message });
     } finally {
       setLoading(false)
     }
@@ -331,6 +268,14 @@ export default function ClubesPage() {
       `${c.owner_first_name} ${c.owner_last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
     )
   }, [clubs, searchTerm])
+
+  if (isAuthorized === null) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      </div>
+    )
+  }
 
   if (view === 'create') {
     return (
@@ -346,7 +291,6 @@ export default function ClubesPage() {
         </div>
 
         <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
-          {/* 1. IDENTIDAD DEL CLUB */}
           <Card className="shadow-md border-t-4 overflow-hidden" style={{ borderColor: `hsl(${clubColor})` }}>
             <CardHeader className="bg-muted/10 border-b">
               <div className="flex items-center gap-3">
@@ -359,7 +303,6 @@ export default function ClubesPage() {
             </CardHeader>
             <CardContent className="pt-6 space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-                {/* Lado Izquierdo: Logo y Nombres */}
                 <div className="md:col-span-5 space-y-6">
                    <div className="flex flex-col items-center p-6 rounded-2xl bg-muted/20 border-2 border-dashed border-muted-foreground/20">
                       <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-4">Escudo Institucional</Label>
@@ -368,11 +311,7 @@ export default function ClubesPage() {
                         style={{ backgroundColor: `hsl(${clubColor})` }}
                         onClick={() => clubLogoInputRef.current?.click()}
                       >
-                        {clubLogoPreview ? (
-                          <img src={clubLogoPreview} alt="Preview" className="h-full w-full object-cover" />
-                        ) : (
-                          <Shield className="h-14 w-14" />
-                        )}
+                        {clubLogoPreview ? <img src={clubLogoPreview} alt="Preview" className="h-full w-full object-cover" /> : <Shield className="h-14 w-14" />}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                           <Camera className="h-6 w-6 text-white" />
                         </div>
@@ -382,20 +321,17 @@ export default function ClubesPage() {
                         if (file) { setClubLogoFile(file); setClubLogoPreview(URL.createObjectURL(file)); }
                       }}/>
                    </div>
-
                    <div className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="clubName">Nombre Completo *</Label>
-                        <Input id="clubName" name="clubName" defaultValue={mockData?.clubName} placeholder="Ej: Real Amigos Fútbol Club" required onChange={handleClubNameChange} className="h-11" />
+                        <Input id="clubName" name="clubName" defaultValue={mockData?.clubName} placeholder="Ej: Real Amigos Fútbol Club" required onChange={(e) => setShortNameValue(e.target.value.split(' ').map(w => w[0]).join('').toUpperCase())} className="h-11" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="shortName">Siglas / Nombre Corto *</Label>
-                        <Input id="shortName" name="shortName" placeholder="Ej: RAFC" required value={shortNameValue} onChange={handleShortNameChange} className="h-11 font-bold tracking-widest" />
+                        <Input id="shortName" name="shortName" required value={shortNameValue} onChange={(e) => setShortNameValue(e.target.value.toUpperCase())} className="h-11 font-bold tracking-widest" />
                       </div>
                    </div>
                 </div>
-
-                {/* Lado Derecho: Colores y Detalles */}
                 <div className="md:col-span-7 space-y-6">
                    <div className="space-y-4 p-5 rounded-2xl bg-primary/5 border border-primary/10">
                       <Label className="flex items-center gap-2 font-black uppercase tracking-widest text-[10px] text-primary">
@@ -418,9 +354,7 @@ export default function ClubesPage() {
                           </button>
                         ))}
                       </div>
-                      <p className="text-[10px] text-muted-foreground italic">Este color definirá los botones y elementos principales de la cuenta para todos tus miembros.</p>
                    </div>
-
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="foundation">Fundación</Label>
@@ -434,194 +368,34 @@ export default function ClubesPage() {
                         </div>
                       </div>
                    </div>
-
                    <div className="space-y-2">
                       <Label htmlFor="description">Lema / Descripción</Label>
-                      <Textarea id="description" name="description" defaultValue={mockData?.description} placeholder="El lema que aparecerá en tus documentos..." className="min-h-[90px] resize-none" />
-                   </div>
-
-                   <div className="grid grid-cols-2 gap-3">
-                      <div className="relative">
-                        <Instagram className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                        <Input name="instagram" defaultValue={mockData?.instagram} className="pl-10 h-11" placeholder="Instagram" />
-                      </div>
-                      <div className="relative">
-                        <Facebook className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                        <Input name="facebook" defaultValue={mockData?.facebook} className="pl-10 h-11" placeholder="Facebook" />
-                      </div>
+                      <Textarea id="description" name="description" defaultValue={mockData?.description} placeholder="..." className="min-h-[90px] resize-none" />
                    </div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* 2. ADMINISTRADOR */}
           <Card className="shadow-md border-t-4 border-t-accent">
             <CardHeader className="flex flex-row items-center gap-4">
-              <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
-                <UserCircle className="h-6 w-6" />
-              </div>
-              <div>
-                <CardTitle className="font-headline text-xl">Responsable de Gestión</CardTitle>
-                <CardDescription>Credenciales del usuario dueño del ecosistema.</CardDescription>
-              </div>
+              <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent"><UserCircle className="h-6 w-6" /></div>
+              <div><CardTitle className="font-headline text-xl">Responsable de Gestión</CardTitle><CardDescription>Credenciales del dueño.</CardDescription></div>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="adminName">Nombre completo *</Label>
-                  <Input id="adminName" name="adminName" defaultValue={mockData?.adminName} placeholder="Ej: Juan Pérez" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminDoc">Número de Identificación *</Label>
-                  <Input id="adminDoc" name="adminDoc" defaultValue={mockData?.adminDoc} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminEmail">Email de Acceso *</Label>
-                  <Input id="adminEmail" name="adminEmail" defaultValue={mockData?.adminEmail} type="email" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminPass">Contraseña Temporal *</Label>
-                  <Input id="adminPass" name="adminPass" defaultValue={mockData?.adminPass} type="password" required minLength={6} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminPhone">Teléfono del Administrador</Label>
-                  <Input id="adminPhone" name="adminPhone" defaultValue={mockData?.adminPhone} required />
-                </div>
-              </div>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2"><Label>Nombre *</Label><Input name="adminName" defaultValue={mockData?.adminName} required /></div>
+              <div className="space-y-2"><Label>Identificación *</Label><Input name="adminDoc" defaultValue={mockData?.adminDoc} required /></div>
+              <div className="space-y-2"><Label>Email *</Label><Input name="adminEmail" defaultValue={mockData?.adminEmail} type="email" required /></div>
+              <div className="space-y-2"><Label>Contraseña *</Label><Input name="adminPass" defaultValue={mockData?.adminPass} type="password" required /></div>
+              <div className="space-y-2"><Label>Teléfono</Label><Input name="adminPhone" defaultValue={mockData?.adminPhone} required /></div>
             </CardContent>
           </Card>
 
-          {/* 3. EQUIPOS */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-2xl font-bold font-headline flex items-center gap-3">
-                 <Users className="h-6 w-6 text-blue-600" /> Equipos Iniciales
-              </h3>
-              <Button type="button" onClick={addTeam} variant="outline" className="gap-2 font-headline border-primary text-primary hover:bg-primary/5">
-                <Plus className="h-4 w-4" /> Añadir Equipo
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6">
-              {teams.map((team, index) => (
-                <Card key={team.id} className={cn("relative shadow-sm border-l-8 transition-all overflow-hidden", team.identityColor.replace('bg-', 'border-'))}>
-                  <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
-                    <Badge variant="secondary" className="font-black text-[10px]">EQUIPO #{index + 1}</Badge>
-                    {teams.length > 1 && (
-                      <Button 
-                        type="button" 
-                        variant="ghost" 
-                        size="icon" 
-                        className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                        onClick={() => removeTeam(team.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                  <CardContent className="pt-8 space-y-6 bg-white">
-                    <div className="flex flex-col md:flex-row gap-8">
-                       <div className="flex flex-col items-center gap-4 shrink-0">
-                          <div className="space-y-2 flex flex-col items-center">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Escudo Equipo</Label>
-                            <div 
-                              className="h-24 w-24 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center cursor-pointer overflow-hidden bg-muted/10 hover:border-primary transition-colors relative group shadow-inner"
-                              onClick={() => document.getElementById(`logo-team-${team.id}`)?.click()}
-                            >
-                              {team.logoPreview ? (
-                                <img src={team.logoPreview} alt="Team Logo" className="h-full w-full object-contain p-2" />
-                              ) : (
-                                <Shield className="h-8 w-8 text-muted-foreground/20" />
-                              )}
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                                <Camera className="h-5 w-5 text-white" />
-                              </div>
-                            </div>
-                            <input 
-                              id={`logo-team-${team.id}`}
-                              type="file" 
-                              className="hidden" 
-                              accept="image/*" 
-                              onChange={(e) => handleTeamLogoChange(team.id, e)}
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground block text-center">Color Identidad</Label>
-                            <div className="grid grid-cols-4 gap-1.5">
-                              {teamColorPresets.map((c) => (
-                                  <button
-                                    key={c.class}
-                                    type="button"
-                                    onClick={() => updateTeam(team.id, 'identityColor', c.class)}
-                                    className={cn(
-                                      "h-6 w-6 rounded-full border transition-all flex items-center justify-center",
-                                      c.class,
-                                      team.identityColor === c.class ? "ring-2 ring-offset-1 ring-slate-400 scale-110" : "border-white"
-                                    )}
-                                  >
-                                    {team.identityColor === c.class && <Check className="h-3 w-3 text-white" />}
-                                  </button>
-                              ))}
-                            </div>
-                          </div>
-                       </div>
-                       
-                       <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-6">
-                          <div className="space-y-2 md:col-span-2">
-                            <Label>Nombre del Equipo</Label>
-                            <Input value={team.name} onChange={(e) => updateTeam(team.id, 'name', e.target.value)} required placeholder="Ej: Juvenil A" className="h-11" />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Categoría</Label>
-                            <Select value={team.category} onValueChange={(v) => updateTeam(team.id, 'category', v)}>
-                              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Masculino">Masculino</SelectItem>
-                                <SelectItem value="Femenino">Femenino</SelectItem>
-                                <SelectItem value="Mixto">Mixto</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Nivel</Label>
-                            <Select value={team.level} onValueChange={(v) => updateTeam(team.id, 'level', v)}>
-                              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Amateur">Amateur</SelectItem>
-                                <SelectItem value="Profesional">Profesional</SelectItem>
-                                <SelectItem value="Formativo">Formativo / Escuela</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Rango de Edad</Label>
-                            <Select value={team.ageCategory} onValueChange={(v) => updateTeam(team.id, 'ageCategory', v)}>
-                              <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Libre">Libre (Cualquiera)</SelectItem>
-                                <SelectItem value="Sub-20">Sub-20</SelectItem>
-                                <SelectItem value="Sub-17">Sub-17</SelectItem>
-                                <SelectItem value="Sub-15">Sub-15</SelectItem>
-                                <SelectItem value="+30">+30 Senior</SelectItem>
-                                <SelectItem value="+40">+40 Máster</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
           <div className="flex flex-col sm:flex-row gap-4 pt-6">
-            <Button type="submit" size="lg" className="flex-1 text-lg font-headline gap-2 h-14" disabled={loading} style={{ backgroundColor: `hsl(${clubColor})` }}>
-              {loading ? 'Procesando registro...' : <><Shield className="h-5 w-5" /> Crear Ecosistema Deportivo <ArrowRight className="h-5 w-5" /></>}
+            <Button type="submit" size="lg" className="flex-1 text-lg font-headline h-14" disabled={loading} style={{ backgroundColor: `hsl(${clubColor})` }}>
+              {loading ? 'Procesando...' : <><Shield className="h-5 w-5 mr-2" /> Crear Ecosistema</>}
             </Button>
-            <Button type="button" variant="outline" size="lg" className="h-14 px-8" onClick={() => setView('list')}>Cancelar</Button>
+            <Button type="button" variant="outline" size="lg" className="h-14" onClick={() => setView('list')}>Cancelar</Button>
           </div>
         </form>
       </main>
@@ -632,125 +406,60 @@ export default function ClubesPage() {
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold font-headline flex items-center gap-3">
-             <Settings2 className="h-8 w-8 text-primary" /> Ecosistema de Clubes
-          </h1>
-          <p className="text-muted-foreground text-sm">Gestiona todas las entidades deportivas de la plataforma.</p>
+          <h1 className="text-3xl font-bold font-headline flex items-center gap-3"><Settings2 className="h-8 w-8 text-primary" /> Ecosistema de Clubes</h1>
+          <p className="text-muted-foreground text-sm">Administración global de la plataforma.</p>
         </div>
-        <Button onClick={() => setView('create')} className="gap-2 font-headline h-11 px-6 shadow-lg">
-          <PlusCircle className="h-5 w-5" /> Registrar Nuevo Club
-        </Button>
+        <Button onClick={() => setView('create')} className="gap-2 font-headline h-11 px-6 shadow-lg"><PlusCircle className="h-5 w-5" /> Nuevo Club</Button>
       </div>
 
       <Card className="border-none shadow-sm overflow-hidden bg-white/50 backdrop-blur-sm">
         <CardHeader className="pb-4 border-b bg-muted/20">
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Buscar por club o administrador..." 
-              className="pl-10 bg-white" 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+            <Input placeholder="Buscar por club..." className="pl-10 bg-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
           </div>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader className="bg-muted/10">
               <TableRow>
-                <TableHead className="w-[300px]">Club / Identidad</TableHead>
-                <TableHead>Fundación</TableHead>
+                <TableHead>Club</TableHead>
                 <TableHead>Administrador</TableHead>
-                <TableHead className="text-center">Equipos</TableHead>
                 <TableHead className="text-center">Estado</TableHead>
-                <TableHead className="text-right pr-6">Gestión</TableHead>
+                <TableHead className="text-right pr-6">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoadingClubs ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell colSpan={6} className="py-8"><Skeleton className="h-12 w-full" /></TableCell>
-                  </TableRow>
-                ))
+                Array.from({ length: 3 }).map((_, i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-12 w-full" /></TableCell></TableRow>)
               ) : filteredClubs.length > 0 ? (
                 filteredClubs.map((club) => (
-                  <TableRow key={club.id} className="hover:bg-muted/5 transition-colors group">
-                    <TableCell className="py-4">
-                      <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-xl flex items-center justify-center text-white shadow-sm border-2 border-white shrink-0 overflow-hidden" style={{ backgroundColor: club.primary_color ? `hsl(${club.primary_color})` : 'hsl(var(--primary))' }}>
-                          {club.logo_url ? (
-                            <img src={club.logo_url} alt={club.name} className="h-full w-full object-cover" />
-                          ) : (
-                            <Shield className="h-6 w-6" />
-                          )}
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-bold text-sm leading-tight">{club.name}</span>
-                          <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mt-1">{club.short_name}</span>
-                        </div>
+                  <TableRow key={club.id}>
+                    <TableCell className="font-bold">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10 border shadow-sm">
+                          <AvatarImage src={club.logo_url} className="object-cover" />
+                          <AvatarFallback className="bg-primary/10 text-primary font-bold">{club.name[0]}</AvatarFallback>
+                        </Avatar>
+                        <span>{club.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
-                        <Calendar className="h-3.5 w-3.5" />
-                        {club.foundation_year || 'N/A'}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <UserCircle className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-xs font-medium">{club.owner_first_name} {club.owner_last_name}</span>
-                      </div>
-                    </TableCell>
+                    <TableCell>{club.owner_first_name} {club.owner_last_name}</TableCell>
                     <TableCell className="text-center">
-                       <Badge variant="secondary" className="font-black text-[10px] px-2 py-0.5">
-                         {club.teams?.length || 0} EQUIPOS
-                       </Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge className={cn("text-[9px] font-black py-0 h-5 uppercase", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
-                        {club.is_active ? 'Activo' : 'Pausa'}
+                      <Badge className={cn("text-[9px] font-black", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
+                        {club.is_active ? 'Activo' : 'Inactivo'}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right pr-6">
                       <div className="flex justify-end gap-2">
-                         <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="outline" size="icon" className="h-8 w-8 hover:border-primary hover:text-primary">
-                                  <Plus className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent><p>Añadir Equipo</p></TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="outline" size="icon" className="h-8 w-8 hover:border-primary hover:text-primary">
-                                  <Edit2 className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent><p>Editar Club</p></TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10">
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent><p>Eliminar Ecosistema</p></TooltipContent>
-                            </Tooltip>
-                         </TooltipProvider>
+                        <Button variant="outline" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
                       </div>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-48 text-center text-muted-foreground italic">
-                    No se han registrado clubes todavía.
-                  </TableCell>
-                </TableRow>
+                <TableRow><TableCell colSpan={4} className="h-48 text-center text-muted-foreground italic">No hay clubes registrados.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>

@@ -1,7 +1,8 @@
+
 "use client"
 
 import { useState, useEffect } from 'react';
-import { Banknote, Calendar, Scissors, Users, Award, Star } from 'lucide-react'
+import { Banknote, Scissors, Users } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -17,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { formatNumber } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -50,19 +51,19 @@ export default function AdminDashboard() {
             return;
         }
 
-        const { data: teamUserData, error: teamUserError } = await supabase
-            .from('team_users')
+        const { data: clubUserData, error: clubUserError } = await supabase
+            .from('club_users')
             .select('club_id')
             .eq('id', user.id)
             .single();
 
-        if (teamUserError || !userData) {
+        if (clubUserError || !clubUserData) {
             toast({ variant: 'destructive', title: 'Error', description: 'No se pudo encontrar tu club.' });
             setIsLoading(false);
             return;
         }
 
-        const currentClubId = teamUserData.club_id;
+        const currentClubId = clubUserData.club_id;
         setClubId(currentClubId);
         
         const todayStart = startOfDay(new Date()).toISOString();
@@ -74,15 +75,12 @@ export default function AdminDashboard() {
           supabase.from('club_members').select('*').eq('club_id', currentClubId).eq('enabled', true)
         ]);
 
-        if (salesRes.error || vouchersRes.error || membersRes.error) {
-            toast({ variant: 'destructive', title: 'Error', description: 'No se pudieron cargar los datos del dashboard.' });
-        } else {
+        if (!salesRes.error && !vouchersRes.error && !membersRes.error) {
             const sales = salesRes.data || [];
             const vouchers = vouchersRes.data || [];
             const members = membersRes.data || [];
 
-            const total = sales.reduce((acc, sale) => acc + sale.amount, 0);
-            setTotalSales(total);
+            setTotalSales(sales.reduce((acc, sale) => acc + sale.amount, 0));
             setTotalAppointments(sales.length);
             setActiveProfessionals(members.filter(m => m.member_function === 'PROFESIONAL_SERVICIOS').length);
 
@@ -145,7 +143,7 @@ export default function AdminDashboard() {
           </Card>
           <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Profesionales Activos</CardTitle>
+              <CardTitle className="text-sm font-medium">Personal Activo</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -189,24 +187,15 @@ export default function AdminDashboard() {
                             </TableBody>
                           </Table>
                       ) : (
-                          <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No hay datos hoy.</div>
+                          <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No hay datos financieros hoy.</div>
                       )}
                   </CardContent>
               </Card>
           </div>
           <div className="lg:col-span-1 space-y-6">
               <Card>
-                <CardHeader><CardTitle className="font-headline">Estadísticas del Mes</CardTitle></CardHeader>
-                <CardContent className="grid gap-4">
-                    <div className="flex items-center gap-4 rounded-lg bg-secondary/50 p-4">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Scissors className="h-6 w-6" /></div>
-                        <div><p className="text-sm text-muted-foreground">Servicios (Mes)</p><p className="text-2xl font-bold">213</p></div>
-                    </div>
-                </CardContent>
-              </Card>
-              <Card>
                   <CardHeader><CardTitle className="font-headline">Inventario Bajo</CardTitle></CardHeader>
-                  <CardContent className="relative"><div className="blur-sm opacity-40"><p>Cargando...</p></div><ComingSoonOverlay /></CardContent>
+                  <CardContent className="relative min-h-[100px]"><ComingSoonOverlay /></CardContent>
               </Card>
           </div>
       </div>

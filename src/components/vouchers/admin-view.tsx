@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, FormEvent, useRef, useMemo, useCallback } from "react"
@@ -43,10 +44,7 @@ import {
 import {
   CheckCircle,
   XCircle,
-  PlusCircle,
-  DollarSign,
   Calendar as CalendarIcon,
-  Undo2,
 } from "lucide-react"
 
 import { useToast } from "@/hooks/use-toast"
@@ -101,13 +99,11 @@ export function AdminView() {
 
     const { data, error } = await query.order('created_at', { ascending: false });
 
-    if (error) {
-      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los vales." });
-    } else {
+    if (!error) {
       setVouchers(data as Voucher[]);
     }
     setIsLoading(false);
-  }, [supabase, toast, dateRange, singleDate, activeTab]);
+  }, [supabase, dateRange, singleDate, activeTab]);
 
 
   useEffect(() => {
@@ -120,18 +116,17 @@ export function AdminView() {
       }
       setUserId(user.id);
 
-      const { data: teamUserData, error: teamUserError } = await supabase
-        .from('team_users')
+      const { data: clubUserData, error: clubUserError } = await supabase
+        .from('club_users')
         .select('club_id')
         .eq('id', user.id)
         .single();
       
-      if (teamUserError || !userData) {
-        toast({ variant: "destructive", title: "Error", description: "No se encontró tu club." });
+      if (clubUserError || !clubUserData) {
         setIsLoading(false);
         return;
       }
-      const currentClubId = teamUserData.club_id;
+      const currentClubId = clubUserData.club_id;
       setClubId(currentClubId);
 
       const { data: membersData, error: membersError } = await supabase
@@ -146,7 +141,7 @@ export function AdminView() {
     };
 
     fetchInitialData();
-  }, [supabase, toast]);
+  }, [supabase]);
 
   useEffect(() => {
     if (clubId) {
@@ -188,6 +183,7 @@ export function AdminView() {
     } else {
       setVouchers(prev => [newVoucher as Voucher, ...prev])
       formRef.current?.reset()
+      toast({ title: "Vale Creado" })
     }
     setIsSubmitting(false)
   }
@@ -196,8 +192,6 @@ export function AdminView() {
     if (!actionToConfirm || !userId) return;
     const { voucher, status } = actionToConfirm;
     
-    setVouchers(prev => prev.map(v => v.id === voucher.id ? { ...v, status } : v));
-
     const { error } = await supabase
       .from('vouchers')
       .update({ status, processed_by: userId, processed_at: new Date().toISOString() })
@@ -205,6 +199,8 @@ export function AdminView() {
     
     if (error) {
       toast({ variant: "destructive", title: "Error", description: error.message })
+    } else {
+      setVouchers(prev => prev.map(v => v.id === voucher.id ? { ...v, status } : v));
     }
     setActionToConfirm(null);
   }
@@ -230,7 +226,7 @@ export function AdminView() {
             <h3 className="font-semibold text-lg">Crear Vale Directo</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                 <div className="space-y-2">
-                    <Label>Miembro</Label>
+                    <Label>Miembro del Staff</Label>
                     <Select name="professionalId" required disabled={isSubmitting}>
                         <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
                         <SelectContent>{professionals.map(p => <SelectItem key={p.id} value={p.id}>{p.first_name} {p.last_name}</SelectItem>)}</SelectContent>
@@ -285,7 +281,7 @@ export function AdminView() {
                 </TableBody>
               </Table>
             ) : (
-                <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No hay vales.</div>
+                <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No hay registros de vales para mostrar.</div>
             )}
           </CardContent>
         </Card>

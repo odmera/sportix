@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
@@ -43,7 +42,7 @@ export function ProfessionalView() {
   const formRef = useRef<HTMLFormElement>(null)
 
   const [myVouchers, setMyVouchers] = useState<Voucher[]>([])
-  const [establishmentId, setEstablishmentId] = useState<string | null>(null)
+  const [clubId, setClubId] = useState<string | null>(null)
   const [professionalId, setProfessionalId] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -73,13 +72,11 @@ export function ProfessionalView() {
 
     const { data: vouchersData, error: vouchersError } = await query.order('created_at', { ascending: false });
 
-    if (vouchersError) {
-      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar tus vales anteriores." })
-    } else {
+    if (!vouchersError) {
       setMyVouchers(vouchersData as Voucher[])
     }
     setIsLoading(false)
-  }, [supabase, toast, dateRange, singleDate, activeTab]);
+  }, [supabase, dateRange, singleDate, activeTab]);
 
 
   useEffect(() => {
@@ -88,43 +85,37 @@ export function ProfessionalView() {
       const { data: { user } } = await supabase.auth.getUser()
 
       if (!user) {
-        toast({ variant: "destructive", title: "Error de autenticación", description: "No se pudo identificar al usuario." })
         setIsLoading(false)
         return
       }
 
-      // 1. Get establishment_id from team_users
-      const { data: teamUserData, error: teamUserError } = await supabase
-        .from('team_users')
-        .select('establishment_id')
+      const { data: clubUserData, error: clubUserError } = await supabase
+        .from('club_users')
+        .select('club_id')
         .eq('id', user.id)
         .single()
       
-      if (teamUserError || !teamUserData) {
-        toast({ variant: "destructive", title: "Error de datos", description: "No se encontró la configuración de tu establecimiento." })
+      if (clubUserError || !clubUserData) {
         setIsLoading(false)
         return
       }
-      setEstablishmentId(teamUserData.establishment_id)
+      setClubId(clubUserData.club_id)
       
-      // 2. Get the professional's ID from the team_members table using the auth user's ID
-      const { data: teamMemberData, error: teamMemberError } = await supabase
-        .from('team_members')
+      const { data: clubMemberData, error: clubMemberError } = await supabase
+        .from('club_members')
         .select('id')
         .eq('user_id', user.id)
         .single()
 
-      if (teamMemberError || !teamMemberData) {
-        toast({ variant: "destructive", title: "Error de perfil", description: "No se encontró tu perfil de miembro de equipo." })
+      if (clubMemberError || !clubMemberData) {
         setIsLoading(false)
         return
       }
-      const currentProfessionalId = teamMemberData.id;
-      setProfessionalId(currentProfessionalId)
+      setProfessionalId(clubMemberData.id)
     }
 
     fetchUserData()
-  }, [supabase, toast])
+  }, [supabase]);
 
   useEffect(() => {
     if (professionalId) {
@@ -135,8 +126,8 @@ export function ProfessionalView() {
 
   const handleRequestVoucher = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!professionalId || !establishmentId) {
-      toast({ variant: "destructive", title: "Error", description: "No se ha podido verificar tu información. Recarga la página." })
+    if (!professionalId || !clubId) {
+      toast({ variant: "destructive", title: "Error", description: "No se ha podido verificar tu información." })
       return
     }
 
@@ -148,7 +139,7 @@ export function ProfessionalView() {
     const { data: newVoucher, error } = await supabase
       .from('vouchers')
       .insert({
-        establishment_id: establishmentId,
+        club_id: clubId,
         professional_id: professionalId,
         amount,
         reason,
@@ -158,24 +149,10 @@ export function ProfessionalView() {
       .single()
 
     if (error) {
-      toast({
-        variant: "destructive",
-        title: "Error al enviar la solicitud",
-        description: error.message,
-      })
+      toast({ variant: "destructive", title: "Error", description: error.message })
     } else {
-      toast({
-        title: "Solicitud Enviada",
-        description: "Tu solicitud de vale ha sido enviada para aprobación.",
-      })
-      // Only add to list if the created voucher is within the current date filter
-      const creationDate = startOfDay(new Date(newVoucher.created_at));
-      const filterDateStart = startOfDay(activeTab === 'day' ? (singleDate || new Date()) : (dateRange?.from || new Date()));
-      const filterDateEnd = endOfDay(activeTab === 'day' ? (singleDate || new Date()) : (dateRange?.to || dateRange?.from || new Date()));
-      
-      if (creationDate >= filterDateStart && creationDate <= filterDateEnd) {
-          setMyVouchers(prev => [newVoucher as Voucher, ...prev])
-      }
+      toast({ title: "Solicitud Enviada" })
+      setMyVouchers(prev => [newVoucher as Voucher, ...prev])
       formRef.current?.reset()
     }
     setIsSubmitting(false)
@@ -183,150 +160,62 @@ export function ProfessionalView() {
 
   const renderStatusBadge = (status: Voucher['status']) => {
     switch (status) {
-      case 'approved':
-        return <Badge className="bg-green-600 hover:bg-green-700">Aprobado</Badge>
-      case 'pending':
-        return <Badge variant="secondary" className="bg-yellow-500 hover:bg-yellow-600 text-white">Pendiente</Badge>
-      case 'rejected':
-        return <Badge variant="destructive">Rechazado</Badge>
-      case 'voided':
-        return <Badge variant="outline" className="bg-gray-500 text-white">Anulado</Badge>
+      case 'approved': return <Badge className="bg-green-600">Aprobado</Badge>
+      case 'pending': return <Badge variant="secondary" className="bg-yellow-500 text-white">Pendiente</Badge>
+      case 'rejected': return <Badge variant="destructive">Rechazado</Badge>
+      case 'voided': return <Badge variant="outline">Anulado</Badge>
     }
   }
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <div>
-        <Card>
-            <CardHeader>
-                <CardDescription>
-                    Completa los datos para solicitar un nuevo vale o adelanto. Tu solicitud será revisada por un administrador.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <form ref={formRef} onSubmit={handleRequestVoucher} className="space-y-6">
-                <div className="space-y-2">
-                    <Label htmlFor="amount-req">Monto ($)</Label>
-                    <Input name="amount" id="amount-req" type="number" step="0.01" placeholder="Ej: 20000" required disabled={isSubmitting} />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="reason-req">Motivo (Opcional)</Label>
-                    <Textarea name="reason" id="reason-req" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
-                </div>
-                <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
-                    {isSubmitting ? 'Enviando...' : (<><Clock className="mr-2 h-4 w-4" /> Enviar Solicitud</>)}
-                </Button>
-                </form>
-            </CardContent>
-        </Card>
-      </div>
-      <div>
-        <Card>
-            <CardHeader>
-                  <CardTitle className="font-headline">Mis Solicitudes</CardTitle>
-                  <CardDescription>
-                  Historial de tus vales solicitados.
-                  </CardDescription>
-            </CardHeader>
-            <CardContent>
-             <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-4">
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="day">Por Día</TabsTrigger>
-                    <TabsTrigger value="range">Por Rango</TabsTrigger>
-                </TabsList>
-                <TabsContent value="day">
-                    <div className="flex items-center gap-2 mt-4">
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant={"outline"}
-                                    className="w-full justify-start text-left font-normal"
-                                >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {singleDate ? format(singleDate, "PPP", { locale: es }) : <span>Elige una fecha</span>}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                                <Calendar mode="single" selected={singleDate} onSelect={setSingleDate} initialFocus />
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                </TabsContent>
-                <TabsContent value="range">
-                   <div className="flex items-center gap-2 mt-4">
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            id="date"
-                            variant={"outline"}
-                            className="w-full justify-start text-left font-normal"
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {dateRange?.from ? (
-                              dateRange.to ? (
-                                <>
-                                  {format(dateRange.from, "dd LLL, y", { locale: es })} -{" "}
-                                  {format(dateRange.to, "dd LLL, y", { locale: es })}
-                                </>
-                              ) : (
-                                format(dateRange.from, "dd LLL, y", { locale: es })
-                              )
-                            ) : (
-                              <span>Elige un rango</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            initialFocus
-                            mode="range"
-                            defaultMonth={dateRange?.from}
-                            selected={dateRange}
-                            onSelect={setDateRange}
-                            numberOfMonths={2}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-                </TabsContent>
-            </Tabs>
-
-              {isLoading ? (
-                <div className="space-y-2 pt-4">
-                    <Skeleton className="h-12 w-full" />
-                    <Skeleton className="h-12 w-full" />
-                </div>
-              ) : myVouchers.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                      <TableRow>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead>Motivo</TableHead>
-                      <TableHead>Estado</TableHead>
-                      <TableHead className="text-right">Monto</TableHead>
-                      </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                      {myVouchers.map((voucher) => (
-                      <TableRow key={voucher.id} className={voucher.status === 'voided' ? 'opacity-50' : ''}>
-                          <TableCell>{format(new Date(voucher.created_at), "dd MMM, HH:mm", { locale: es })}</TableCell>
-                          <TableCell className="text-muted-foreground">{voucher.reason || '-'}</TableCell>
-                          <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
-                          <TableCell className="text-right font-bold">${formatNumber(voucher.amount)}</TableCell>
-                      </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-4 text-center text-muted-foreground p-8 border-2 border-dashed rounded-lg">
-                    <p>No has solicitado vales en este período.</p>
-                </div>
-              )}
-            </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader><CardTitle className="font-headline">Solicitar Vale</CardTitle></CardHeader>
+        <CardContent>
+            <form ref={formRef} onSubmit={handleRequestVoucher} className="space-y-6">
+            <div className="space-y-2">
+                <Label>Monto ($)</Label>
+                <Input name="amount" type="number" step="0.01" required disabled={isSubmitting} />
+            </div>
+            <div className="space-y-2">
+                <Label>Motivo</Label>
+                <Textarea name="reason" placeholder="Ej: Almuerzo, transporte..." disabled={isSubmitting} />
+            </div>
+            <Button type="submit" className="w-full" disabled={isSubmitting || isLoading}>
+                {isSubmitting ? 'Enviando...' : (<><Clock className="mr-2 h-4 w-4" /> Enviar Solicitud</>)}
+            </Button>
+            </form>
+        </CardContent>
+      </Card>
+      <Card>
+          <CardHeader><CardTitle className="font-headline">Mis Solicitudes</CardTitle></CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="space-y-2"><Skeleton className="h-12 w-full" /></div>
+            ) : myVouchers.length > 0 ? (
+              <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Fecha</TableHead>
+                    <TableHead>Estado</TableHead>
+                    <TableHead className="text-right">Monto</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {myVouchers.map((voucher) => (
+                    <TableRow key={voucher.id}>
+                        <TableCell>{format(new Date(voucher.created_at), "dd MMM", { locale: es })}</TableCell>
+                        <TableCell>{renderStatusBadge(voucher.status)}</TableCell>
+                        <TableCell className="text-right font-bold">${formatNumber(voucher.amount)}</TableCell>
+                    </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">No has solicitado vales aún.</div>
+            )}
+          </CardContent>
+      </Card>
     </div>
   );
 }
-
-    
