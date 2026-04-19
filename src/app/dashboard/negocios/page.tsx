@@ -19,7 +19,10 @@ import {
   Layout,
   Lock,
   AlertCircle,
-  Users
+  Users,
+  Save,
+  Power,
+  PowerOff
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -54,6 +57,7 @@ interface TeamEntry {
   identityColor: string;
   logoFile: File | null;
   logoPreview: string | null;
+  logoUrl?: string;
 }
 
 const colorPresets = [
@@ -104,7 +108,7 @@ export default function ClubesPage() {
   const { toast } = useToast()
   const supabase = createClient()
   
-  const [view, setView] = useState<'list' | 'create'>('list')
+  const [view, setView] = useState<'list' | 'create' | 'edit'>('list')
   const [loading, setLoading] = useState(false)
   const [clubs, setClubs] = useState<any[]>([])
   const [isLoadingClubs, setIsLoadingClubs] = useState(true)
@@ -119,19 +123,9 @@ export default function ClubesPage() {
   const [clubLogoPreview, setClubLogoPreview] = useState<string | null>(null)
   const [shortNameValue, setShortNameValue] = useState('')
   const [mockData, setMockData] = useState<any>(null);
+  const [editingClub, setEditingClub] = useState<any>(null);
 
-  const [teams, setTeams] = useState<TeamEntry[]>([
-    { 
-      id: crypto.randomUUID(), 
-      name: 'Equipo Masculino A', 
-      category: 'Masculino', 
-      level: 'Amateur', 
-      ageCategory: 'Libre', 
-      identityColor: 'bg-red-600',
-      logoFile: null,
-      logoPreview: null
-    }
-  ])
+  const [teams, setTeams] = useState<TeamEntry[]>([])
 
   useEffect(() => {
     const checkAccess = async () => {
@@ -152,6 +146,16 @@ export default function ClubesPage() {
       const data = generateMockData();
       setMockData(data);
       setShortNameValue(data.shortName);
+      setTeams([{ 
+        id: crypto.randomUUID(), 
+        name: 'Equipo Masculino A', 
+        category: 'Masculino', 
+        level: 'Amateur', 
+        ageCategory: 'Libre', 
+        identityColor: 'bg-red-600',
+        logoFile: null,
+        logoPreview: null
+      }]);
     }
   }, [view]);
 
@@ -161,6 +165,7 @@ export default function ClubesPage() {
       const { data, error } = await supabase
         .from('clubs')
         .select('*, teams(count)')
+        .order('is_active', { ascending: false })
         .order('name', { ascending: true })
       
       if (error) throw error
@@ -172,27 +177,87 @@ export default function ClubesPage() {
     }
   }
 
-  const handleCreateClub = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleToggleActive = async (club: any) => {
+    const newStatus = !club.is_active;
+    try {
+      const { error } = await supabase
+        .from('clubs')
+        .update({ is_active: newStatus })
+        .eq('id', club.id);
+      
+      if (error) throw error;
+      
+      setClubs(prev => prev.map(c => c.id === club.id ? { ...c, is_active: newStatus } : c)
+        .sort((a, b) => Number(b.is_active) - Number(a.is_active)));
+      
+      toast({ 
+        title: newStatus ? "Club Activado" : "Club Desactivado", 
+        description: `El club ${club.name} ha sido ${newStatus ? 'habilitado' : 'inhabilitado'}.` 
+      });
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error", description: error.message });
+    }
+  };
+
+  const handleEditClick = async (club: any) => {
+    setLoading(true);
+    try {
+      const { data: teamData } = await supabase
+        .from('teams')
+        .select('*')
+        .eq('club_id', club.id);
+
+      setEditingClub(club);
+      setClubColor(club.primary_color || '180 100% 25.1%');
+      setShortNameValue(club.short_name || '');
+      setClubLogoPreview(club.logo_url || null);
+      
+      if (teamData) {
+        setTeams(teamData.map(t => ({
+          id: t.id,
+          name: t.name,
+          category: t.category || '',
+          level: t.level || '',
+          ageCategory: t.age_category || '',
+          identityColor: t.identity_color || '',
+          logoFile: null,
+          logoPreview: t.logo_url || null,
+          logoUrl: t.logo_url
+        })));
+      }
+
+      setView('edit');
+    } catch (error: any) {
+      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los datos del club." });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveClub = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!isAuthorized) return;
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    let clubLogoUrl = null;
+    let clubLogoUrl = editingClub?.logo_url || null;
 
     try {
+      // 1. Subir logo del club si cambió
       if (clubLogoFile) {
         const fileName = `logos/club-${Date.now()}.${clubLogoFile.name.split('.').pop()}`;
         clubLogoUrl = await uploadFile('clubs', fileName, clubLogoFile);
       }
 
+      // 2. Procesar equipos y sus logos
       const processedTeams = await Promise.all(teams.map(async (team) => {
-        let teamLogoUrl = null;
+        let teamLogoUrl = team.logoUrl || null;
         if (team.logoFile) {
           const teamFileName = `teams/team-${team.id}-${Date.now()}.${team.logoFile.name.split('.').pop()}`;
           teamLogoUrl = await uploadFile('clubs', teamFileName, team.logoFile);
         }
         return {
+          id: team.id,
           name: team.name,
           category: team.category,
           level: team.level,
@@ -202,46 +267,82 @@ export default function ClubesPage() {
         };
       }));
 
-      const clubData = {
-        club: {
-          name: formData.get('clubName'),
-          shortName: shortNameValue,
-          identityColor: clubColor,
-          foundationYear: formData.get('foundation'),
-          description: formData.get('description'),
-          logoUrl: clubLogoUrl,
-          socials: {
-            instagram: formData.get('instagram'),
-            facebook: formData.get('facebook')
+      const clubPayload = {
+        name: formData.get('clubName') as string,
+        short_name: shortNameValue,
+        primary_color: clubColor,
+        foundation_year: formData.get('foundation') ? parseInt(formData.get('foundation') as string) : null,
+        description: formData.get('description') as string,
+        logo_url: clubLogoUrl,
+        instagram_url: formData.get('instagram') as string,
+        facebook_url: formData.get('facebook') as string,
+        is_active: formData.get('clubActive') === 'on',
+        owner_first_name: (formData.get('adminName') as string).split(' ')[0],
+        owner_last_name: (formData.get('adminName') as string).split(' ').slice(1).join(' '),
+        owner_identification: formData.get('adminDoc') as string,
+        owner_phone: formData.get('adminPhone') as string,
+      };
+
+      if (view === 'edit' && editingClub) {
+        // Actualizar Club
+        const { error: clubError } = await supabase
+          .from('clubs')
+          .update(clubPayload)
+          .eq('id', editingClub.id);
+        
+        if (clubError) throw clubError;
+
+        // Actualizar Equipos (Lógica simplificada: eliminamos y recreamos o actualizamos)
+        // Para este MVP, actualizaremos los existentes y añadiremos nuevos
+        for (const t of processedTeams) {
+          const { error: tError } = await supabase
+            .from('teams')
+            .upsert({ ...t, club_id: editingClub.id }, { onConflict: 'id' });
+          if (tError) throw tError;
+        }
+
+        toast({ title: "Club Actualizado", description: "Los cambios se guardaron correctamente." });
+      } else {
+        // Registro Nuevo (Usa la API existente para crear auth, roles, etc)
+        const fullData = {
+          club: {
+            ...clubPayload,
+            name: clubPayload.name,
+            isActive: clubPayload.is_active,
+            identityColor: clubPayload.primary_color,
+            shortName: clubPayload.short_name,
+            logoUrl: clubPayload.logo_url,
+            foundationYear: clubPayload.foundation_year,
+            socials: { instagram: clubPayload.instagram_url, facebook: clubPayload.facebook_url }
           },
-          isActive: formData.get('clubActive') === 'on'
-        },
-        admin: {
-          fullName: formData.get('adminName'),
-          idNumber: formData.get('adminDoc'),
-          phone: formData.get('adminPhone'),
-          email: formData.get('adminEmail'),
-          password: formData.get('adminPass')
-        },
-        teams: processedTeams
+          admin: {
+            fullName: formData.get('adminName'),
+            idNumber: formData.get('adminDoc'),
+            phone: formData.get('adminPhone'),
+            email: formData.get('adminEmail'),
+            password: formData.get('adminPass')
+          },
+          teams: processedTeams
+        };
+
+        const response = await fetch('/api/create-establishment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fullData),
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'No se pudo crear el club.');
+
+        toast({ title: "Registro Exitoso", description: `El club "${fullData.club.name}" ha sido creado.` });
       }
 
-      const response = await fetch('/api/create-establishment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(clubData),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) throw new Error(result.error || 'No se pudo crear el club.');
-
-      toast({ title: "Registro Exitoso", description: `El club "${clubData.club.name}" ha sido creado correctamente.` })
-      setView('list')
-      fetchClubs()
+      setView('list');
+      setEditingClub(null);
+      fetchClubs();
 
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error en el registro", description: error.message });
+      toast({ variant: "destructive", title: "Error en la operación", description: error.message });
     } finally {
       setLoading(false)
     }
@@ -262,20 +363,21 @@ export default function ClubesPage() {
     )
   }
 
-  if (view === 'create' && isAuthorized) {
+  if ((view === 'create' || view === 'edit') && isAuthorized) {
+    const isEdit = view === 'edit';
     return (
       <main className="max-w-5xl mx-auto space-y-8 pb-12 animate-in slide-in-from-bottom-4 duration-500">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => setView('list')} className="rounded-full">
+          <Button variant="ghost" size="icon" onClick={() => { setView('list'); setEditingClub(null); }} className="rounded-full">
             <ChevronLeft className="h-6 w-6" />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold font-headline">Configurar Ecosistema</h1>
-            <p className="text-muted-foreground text-sm">Registra la marca institucional y sus equipos.</p>
+            <h1 className="text-3xl font-bold font-headline">{isEdit ? 'Editar Ecosistema' : 'Configurar Ecosistema'}</h1>
+            <p className="text-muted-foreground text-sm">Gestiona la identidad y administración de {isEdit ? editingClub.name : 'un nuevo club'}.</p>
           </div>
         </div>
 
-        <form ref={formRef} onSubmit={handleCreateClub} className="space-y-8">
+        <form ref={formRef} onSubmit={handleSaveClub} className="space-y-8">
           <Card className="shadow-md border-t-4 overflow-hidden" style={{ borderColor: `hsl(${clubColor})` }}>
             <CardHeader className="bg-muted/10 border-b">
               <div className="flex items-center gap-3">
@@ -309,7 +411,7 @@ export default function ClubesPage() {
                    <div className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="clubName">Nombre Completo *</Label>
-                        <Input id="clubName" name="clubName" defaultValue={mockData?.clubName} placeholder="Ej: Real Amigos Fútbol Club" required onChange={(e) => setShortNameValue(e.target.value.split(' ').map(w => w[0]).join('').toUpperCase())} className="h-11" />
+                        <Input id="clubName" name="clubName" defaultValue={isEdit ? editingClub.name : mockData?.clubName} placeholder="Ej: Real Amigos Fútbol Club" required onChange={(e) => !isEdit && setShortNameValue(e.target.value.split(' ').map(w => w[0]).join('').toUpperCase())} className="h-11" />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="shortName">Siglas / Nombre Corto *</Label>
@@ -343,19 +445,19 @@ export default function ClubesPage() {
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="foundation">Fundación</Label>
-                        <Input id="foundation" name="foundation" defaultValue={mockData?.foundation} type="number" placeholder="2020" className="h-11" />
+                        <Input id="foundation" name="foundation" defaultValue={isEdit ? editingClub.foundation_year : mockData?.foundation} type="number" placeholder="2020" className="h-11" />
                       </div>
                       <div className="space-y-2">
                         <Label>Estado</Label>
                         <div className="flex items-center justify-between h-11 px-4 border rounded-lg bg-white">
                            <span className="text-xs font-bold uppercase">Activo</span>
-                           <Switch name="clubActive" defaultChecked />
+                           <Switch name="clubActive" defaultChecked={isEdit ? editingClub.is_active : true} />
                         </div>
                       </div>
                    </div>
                    <div className="space-y-2">
                       <Label htmlFor="description">Lema / Descripción</Label>
-                      <Textarea id="description" name="description" defaultValue={mockData?.description} placeholder="..." className="min-h-[90px] resize-none" />
+                      <Textarea id="description" name="description" defaultValue={isEdit ? editingClub.description : mockData?.description} placeholder="..." className="min-h-[90px] resize-none" />
                    </div>
                 </div>
               </div>
@@ -365,22 +467,35 @@ export default function ClubesPage() {
           <Card className="shadow-md border-t-4 border-t-accent">
             <CardHeader className="flex flex-row items-center gap-4">
               <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center text-accent"><UserCircle className="h-6 w-6" /></div>
-              <div><CardTitle className="font-headline text-xl">Responsable de Gestión</CardTitle><CardDescription>Credenciales del dueño.</CardDescription></div>
+              <div><CardTitle className="font-headline text-xl">Responsable de Gestión</CardTitle><CardDescription>Datos del administrador principal.</CardDescription></div>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2"><Label>Nombre *</Label><Input name="adminName" defaultValue={mockData?.adminName} required /></div>
-              <div className="space-y-2"><Label>Identificación *</Label><Input name="adminDoc" defaultValue={mockData?.adminDoc} required /></div>
-              <div className="space-y-2"><Label>Email *</Label><Input name="adminEmail" defaultValue={mockData?.adminEmail} type="email" required /></div>
-              <div className="space-y-2"><Label>Contraseña *</Label><Input name="adminPass" defaultValue={mockData?.adminPass} type="password" required /></div>
-              <div className="space-y-2"><Label>Teléfono</Label><Input name="adminPhone" defaultValue={mockData?.adminPhone} required /></div>
+              <div className="space-y-2">
+                <Label>Nombre Completo *</Label>
+                <Input name="adminName" defaultValue={isEdit ? `${editingClub.owner_first_name} ${editingClub.owner_last_name}` : mockData?.adminName} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Identificación *</Label>
+                <Input name="adminDoc" defaultValue={isEdit ? editingClub.owner_identification : mockData?.adminDoc} required />
+              </div>
+              {!isEdit && (
+                <>
+                  <div className="space-y-2"><Label>Email de Acceso *</Label><Input name="adminEmail" defaultValue={mockData?.adminEmail} type="email" required /></div>
+                  <div className="space-y-2"><Label>Contraseña Temporal *</Label><Input name="adminPass" defaultValue={mockData?.adminPass} type="password" required /></div>
+                </>
+              )}
+              <div className="space-y-2">
+                <Label>Teléfono Celular</Label>
+                <Input name="adminPhone" defaultValue={isEdit ? editingClub.owner_phone : mockData?.adminPhone} required />
+              </div>
             </CardContent>
           </Card>
 
           <div className="flex flex-col sm:flex-row gap-4 pt-6">
             <Button type="submit" size="lg" className="flex-1 text-lg font-headline h-14" disabled={loading} style={{ backgroundColor: `hsl(${clubColor})` }}>
-              {loading ? 'Procesando...' : <><Shield className="h-5 w-5 mr-2" /> Crear Ecosistema</>}
+              {loading ? 'Procesando...' : <><Save className="h-5 w-5 mr-2" /> {isEdit ? 'Guardar Cambios' : 'Crear Ecosistema'}</>}
             </Button>
-            <Button type="button" variant="outline" size="lg" className="h-14" onClick={() => setView('list')}>Cancelar</Button>
+            <Button type="button" variant="outline" size="lg" className="h-14" onClick={() => { setView('list'); setEditingClub(null); }}>Cancelar</Button>
           </div>
         </form>
       </main>
@@ -409,7 +524,7 @@ export default function ClubesPage() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle className="font-bold">Acceso Restringido</AlertTitle>
           <AlertDescription>
-            Solo los Súper Administradores de Sportix pueden registrar nuevos clubes o ver el listado global de socios. Si crees que deberías tener acceso, contacta con soporte técnico.
+            Solo los Súper Administradores de Sportix pueden registrar nuevos clubes o ver el listado global de socios.
           </AlertDescription>
         </Alert>
       )}
@@ -419,7 +534,7 @@ export default function ClubesPage() {
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input 
-              placeholder="Buscar por club..." 
+              placeholder="Buscar por club o administrador..." 
               className="pl-10 bg-white" 
               value={searchTerm} 
               onChange={(e) => setSearchTerm(e.target.value)} 
@@ -435,7 +550,7 @@ export default function ClubesPage() {
                   <TableHead className="pl-6">Club</TableHead>
                   <TableHead>Administrador</TableHead>
                   <TableHead className="text-center">Equipos</TableHead>
-                  <TableHead className="text-center">Estado</TableHead>
+                  <TableHead className="text-center">Activo</TableHead>
                   <TableHead className="text-right pr-6">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -444,7 +559,10 @@ export default function ClubesPage() {
                   Array.from({ length: 3 }).map((_, i) => <TableRow key={i}><TableCell colSpan={5} className="py-8"><Skeleton className="h-12 w-full" /></TableCell></TableRow>)
                 ) : filteredClubs.length > 0 ? (
                   filteredClubs.map((club) => (
-                    <TableRow key={club.id} className="hover:bg-muted/30 transition-colors">
+                    <TableRow key={club.id} className={cn(
+                      "transition-colors",
+                      club.is_active ? "hover:bg-muted/30" : "opacity-60 bg-muted/10 grayscale-[0.3]"
+                    )}>
                       <TableCell className="font-bold pl-6">
                         <div className="flex items-center gap-3 py-1">
                           <Avatar className="h-10 w-10 border shadow-sm ring-2 ring-white">
@@ -453,7 +571,10 @@ export default function ClubesPage() {
                           </Avatar>
                           <div className="flex flex-col">
                             <span>{club.name}</span>
-                            <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-tight">{club.short_name || 'CLUB'}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-tight">{club.short_name || 'CLUB'}</span>
+                              {!club.is_active && <Badge variant="outline" className="h-4 text-[7px] font-black py-0 px-1 border-slate-300">INACTIVO</Badge>}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -469,14 +590,31 @@ export default function ClubesPage() {
                          </Badge>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge className={cn("text-[9px] font-black uppercase h-6 px-3", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
-                          {club.is_active ? 'Activo' : 'Inactivo'}
-                        </Badge>
+                        <Switch 
+                          checked={club.is_active} 
+                          onCheckedChange={() => handleToggleActive(club)}
+                          className={cn(club.is_active ? "data-[state=checked]:bg-green-600" : "")}
+                        />
                       </TableCell>
                       <TableCell className="text-right pr-6">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-9 w-9 hover:bg-primary/10 hover:text-primary"><Edit2 className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-9 w-9 hover:bg-primary/10 hover:text-primary"
+                            onClick={() => handleEditClick(club)}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-9 w-9 text-muted-foreground hover:bg-slate-100"
+                            title={club.is_active ? "Desactivar" : "Activar"}
+                            onClick={() => handleToggleActive(club)}
+                          >
+                            {club.is_active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
