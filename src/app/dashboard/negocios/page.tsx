@@ -18,7 +18,8 @@ import {
   Check,
   Layout,
   Lock,
-  AlertCircle
+  AlertCircle,
+  Users
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -159,7 +160,7 @@ export default function ClubesPage() {
     try {
       const { data, error } = await supabase
         .from('clubs')
-        .select('*, teams(id)')
+        .select('*, teams(count)')
         .order('name', { ascending: true })
       
       if (error) throw error
@@ -431,43 +432,57 @@ export default function ClubesPage() {
             <Table>
               <TableHeader className="bg-muted/10">
                 <TableRow>
-                  <TableHead>Club</TableHead>
+                  <TableHead className="pl-6">Club</TableHead>
                   <TableHead>Administrador</TableHead>
+                  <TableHead className="text-center">Equipos</TableHead>
                   <TableHead className="text-center">Estado</TableHead>
                   <TableHead className="text-right pr-6">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoadingClubs ? (
-                  Array.from({ length: 3 }).map((_, i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-12 w-full" /></TableCell></TableRow>)
+                  Array.from({ length: 3 }).map((_, i) => <TableRow key={i}><TableCell colSpan={5} className="py-8"><Skeleton className="h-12 w-full" /></TableCell></TableRow>)
                 ) : filteredClubs.length > 0 ? (
                   filteredClubs.map((club) => (
-                    <TableRow key={club.id}>
-                      <TableCell className="font-bold">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-10 w-10 border shadow-sm">
+                    <TableRow key={club.id} className="hover:bg-muted/30 transition-colors">
+                      <TableCell className="font-bold pl-6">
+                        <div className="flex items-center gap-3 py-1">
+                          <Avatar className="h-10 w-10 border shadow-sm ring-2 ring-white">
                             <AvatarImage src={club.logo_url} className="object-cover" />
                             <AvatarFallback className="bg-primary/10 text-primary font-bold">{club.name[0]}</AvatarFallback>
                           </Avatar>
-                          <span>{club.name}</span>
+                          <div className="flex flex-col">
+                            <span>{club.name}</span>
+                            <span className="text-[10px] text-muted-foreground font-normal uppercase tracking-tight">{club.short_name || 'CLUB'}</span>
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell>{club.owner_first_name} {club.owner_last_name}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                           <span className="text-sm font-medium">{club.owner_first_name} {club.owner_last_name}</span>
+                           <span className="text-[10px] text-muted-foreground">{club.owner_phone || 'Sin teléfono'}</span>
+                        </div>
+                      </TableCell>
                       <TableCell className="text-center">
-                        <Badge className={cn("text-[9px] font-black", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
+                         <Badge variant="secondary" className="gap-1.5 font-bold h-7 px-3">
+                            <Users className="h-3 w-3" /> {club.teams?.[0]?.count || 0}
+                         </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge className={cn("text-[9px] font-black uppercase h-6 px-3", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
                           {club.is_active ? 'Activo' : 'Inactivo'}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right pr-6">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" className="h-9 w-9 hover:bg-primary/10 hover:text-primary"><Edit2 className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10"><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
-                  <TableRow><TableCell colSpan={4} className="h-48 text-center text-muted-foreground italic">No hay clubes registrados.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="h-48 text-center text-muted-foreground italic">No hay clubes registrados que coincidan con la búsqueda.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
