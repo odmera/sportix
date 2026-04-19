@@ -20,7 +20,9 @@ import {
   TrendingUp,
   Briefcase,
   WalletCards,
-  LucideIcon
+  LucideIcon,
+  ShieldAlert,
+  PowerOff
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -95,6 +97,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   
   const [clubName, setClubName] = React.useState('Sportix');
   const [clubLogo, setClubLogo] = React.useState<string | null>(null);
+  const [isClubActive, setIsClubActive] = React.useState(true);
+  const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
 
   const activeItem = React.useMemo(() => {
     const allItems = Object.values(groupedMenu).flat();
@@ -121,6 +125,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       let finalRoleId: string | null = null;
 
       const isAllowedAdmin = authUser.email ? ALLOWED_ADMIN_EMAILS.includes(authUser.email) : false;
+      setIsSuperAdmin(isAllowedAdmin);
 
       if (isAllowedAdmin) {
          setRoleName('Super Admin');
@@ -156,10 +161,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
       if(finalClubId || isAllowedAdmin) {
         if (finalClubId) {
-          const { data: clubData } = await supabase.from('clubs').select('name, logo_url, primary_color').eq('id', finalClubId).single();
+          const { data: clubData } = await supabase.from('clubs').select('name, logo_url, primary_color, is_active').eq('id', finalClubId).single();
           if (clubData) {
             setClubName(clubData.name);
             setClubLogo(clubData.logo_url);
+            setIsClubActive(clubData.is_active ?? true);
             if (clubData.primary_color) setPrimaryColor(clubData.primary_color);
           }
         }
@@ -242,6 +248,39 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
   
   if (!user) return null;
+
+  // Bloqueo por inactividad del club (Excepto Super Admin)
+  if (!isClubActive && !isSuperAdmin) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background p-6">
+        <div className="max-w-md w-full text-center space-y-8 animate-in fade-in zoom-in duration-500">
+          <div className="mx-auto h-24 w-24 rounded-3xl bg-destructive/10 flex items-center justify-center border-4 border-destructive/20 shadow-2xl">
+            <PowerOff className="h-12 w-12 text-destructive animate-pulse" />
+          </div>
+          <div className="space-y-3">
+            <h1 className="text-4xl font-black font-headline tracking-tighter text-slate-900 italic uppercase">
+              Club <span className="text-destructive">Suspendido</span>
+            </h1>
+            <p className="text-muted-foreground font-medium text-lg leading-tight">
+              Tu ecosistema deportivo se encuentra temporalmente inactivo por disposición administrativa.
+            </p>
+          </div>
+          <div className="p-6 bg-muted/50 rounded-2xl border-2 border-dashed border-muted-foreground/20">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4">¿Deseas reactivar tu cuenta?</p>
+            <p className="text-sm text-slate-600 mb-6 italic">Contacta con el soporte de Sportix para regularizar el estado de tu suscripción o gestión administrativa.</p>
+            <Button 
+              variant="outline" 
+              className="w-full h-12 gap-2 font-headline text-destructive hover:bg-destructive/10 border-destructive/20"
+              onClick={handleLogout}
+            >
+              <LogOut className="h-5 w-5" /> Cerrar Sesión Segura
+            </Button>
+          </div>
+          <p className="text-[10px] font-black uppercase text-muted-foreground tracking-[0.3em]">Sportix Platform</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>
