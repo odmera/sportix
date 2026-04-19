@@ -22,7 +22,8 @@ import {
   Users,
   Save,
   Power,
-  PowerOff
+  PowerOff,
+  Mail
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -202,12 +203,15 @@ export default function ClubesPage() {
   const handleEditClick = async (club: any) => {
     setLoading(true);
     try {
-      const { data: teamData } = await supabase
-        .from('teams')
-        .select('*')
-        .eq('club_id', club.id);
+      const [{ data: teamData }, { data: memberData }] = await Promise.all([
+        supabase.from('teams').select('*').eq('club_id', club.id),
+        supabase.from('club_members').select('email').eq('user_id', club.user_id).single()
+      ]);
 
-      setEditingClub(club);
+      setEditingClub({
+        ...club,
+        owner_email: memberData?.email || 'N/A'
+      });
       setClubColor(club.primary_color || '180 100% 25.1%');
       setShortNameValue(club.short_name || '');
       setClubLogoPreview(club.logo_url || null);
@@ -228,7 +232,8 @@ export default function ClubesPage() {
 
       setView('edit');
     } catch (error: any) {
-      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los datos del club." });
+      console.error("Error al cargar club:", error);
+      toast({ variant: "destructive", title: "Error", description: "No se pudieron cargar los datos completos del club." });
     } finally {
       setLoading(false);
     }
@@ -292,8 +297,7 @@ export default function ClubesPage() {
         
         if (clubError) throw clubError;
 
-        // Actualizar Equipos (Lógica simplificada: eliminamos y recreamos o actualizamos)
-        // Para este MVP, actualizaremos los existentes y añadiremos nuevos
+        // Actualizar Equipos
         for (const t of processedTeams) {
           const { error: tError } = await supabase
             .from('teams')
@@ -303,7 +307,7 @@ export default function ClubesPage() {
 
         toast({ title: "Club Actualizado", description: "Los cambios se guardaron correctamente." });
       } else {
-        // Registro Nuevo (Usa la API existente para crear auth, roles, etc)
+        // Registro Nuevo
         const fullData = {
           club: {
             ...clubPayload,
@@ -478,11 +482,24 @@ export default function ClubesPage() {
                 <Label>Identificación *</Label>
                 <Input name="adminDoc" defaultValue={isEdit ? editingClub.owner_identification : mockData?.adminDoc} required />
               </div>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Mail className="h-3 w-3" /> Email de Acceso {isEdit && "(Solo lectura)"}
+                </Label>
+                <Input 
+                  name="adminEmail" 
+                  defaultValue={isEdit ? editingClub.owner_email : mockData?.adminEmail} 
+                  type="email" 
+                  required={!isEdit} 
+                  readOnly={isEdit}
+                  className={cn(isEdit && "bg-muted cursor-not-allowed opacity-70")}
+                />
+              </div>
               {!isEdit && (
-                <>
-                  <div className="space-y-2"><Label>Email de Acceso *</Label><Input name="adminEmail" defaultValue={mockData?.adminEmail} type="email" required /></div>
-                  <div className="space-y-2"><Label>Contraseña Temporal *</Label><Input name="adminPass" defaultValue={mockData?.adminPass} type="password" required /></div>
-                </>
+                <div className="space-y-2">
+                  <Label>Contraseña Temporal *</Label>
+                  <Input name="adminPass" defaultValue={mockData?.adminPass} type="password" required />
+                </div>
               )}
               <div className="space-y-2">
                 <Label>Teléfono Celular</Label>
