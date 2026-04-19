@@ -4,29 +4,24 @@
 import { useRef, useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
-  ArrowRight, 
   Shield, 
-  Users, 
   Plus, 
   Trash2, 
   UserCircle, 
-  Instagram, 
-  Facebook, 
-  Globe,
-  Camera,
-  Palette,
-  Search,
+  Camera, 
+  Palette, 
+  Search, 
   ChevronLeft,
-  Calendar,
   Settings2,
   Edit2,
-  ExternalLink,
   PlusCircle,
   Check,
-  Layout
+  Layout,
+  Lock,
+  AlertCircle
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
@@ -38,16 +33,15 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from '@/components/ui/switch'
-import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_ADMIN_EMAILS } from '@/lib/config'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { uploadFile } from '@/lib/supabase/storage'
 
 interface TeamEntry {
@@ -74,17 +68,6 @@ const colorPresets = [
   { name: 'Emerald', value: '150 80% 40%' },
   { name: 'Rose', value: '350 80% 60%' },
   { name: 'Deep Sea', value: '210 100% 20%' },
-];
-
-const teamColorPresets = [
-  { name: 'Rojo', class: 'bg-red-600' },
-  { name: 'Azul', class: 'bg-blue-600' },
-  { name: 'Verde', class: 'bg-green-600' },
-  { name: 'Amarillo', class: 'bg-yellow-500' },
-  { name: 'Morado', class: 'bg-purple-600' },
-  { name: 'Naranja', class: 'bg-orange-500' },
-  { name: 'Rosa', class: 'bg-pink-500' },
-  { name: 'Negro', class: 'bg-slate-900' },
 ];
 
 const generateMockData = () => {
@@ -153,15 +136,15 @@ export default function ClubesPage() {
     const checkAccess = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user || !ALLOWED_ADMIN_EMAILS.includes(user.email || '')) {
-        toast({ variant: 'destructive', title: 'Acceso Denegado', description: 'No tienes permisos de Súper Administrador.' })
-        router.replace('/dashboard')
+        setIsAuthorized(false)
+        setIsLoadingClubs(false)
         return
       }
       setIsAuthorized(true)
       fetchClubs()
     }
     checkAccess()
-  }, [supabase, toast, router])
+  }, [supabase]);
 
   useEffect(() => {
     if (view === 'create') {
@@ -182,7 +165,7 @@ export default function ClubesPage() {
       if (error) throw error
       setClubs(data || [])
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Error al cargar clubes', description: error.message })
+      console.error('Error al cargar clubes:', error.message)
     } finally {
       setIsLoadingClubs(false)
     }
@@ -190,6 +173,7 @@ export default function ClubesPage() {
 
   const handleCreateClub = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!isAuthorized) return;
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
@@ -271,13 +255,13 @@ export default function ClubesPage() {
 
   if (isAuthorized === null) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-[60vh] items-center justify-center">
         <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
       </div>
     )
   }
 
-  if (view === 'create') {
+  if (view === 'create' && isAuthorized) {
     return (
       <main className="max-w-5xl mx-auto space-y-8 pb-12 animate-in slide-in-from-bottom-4 duration-500">
         <div className="flex items-center gap-4">
@@ -409,60 +393,92 @@ export default function ClubesPage() {
           <h1 className="text-3xl font-bold font-headline flex items-center gap-3"><Settings2 className="h-8 w-8 text-primary" /> Ecosistema de Clubes</h1>
           <p className="text-muted-foreground text-sm">Administración global de la plataforma.</p>
         </div>
-        <Button onClick={() => setView('create')} className="gap-2 font-headline h-11 px-6 shadow-lg"><PlusCircle className="h-5 w-5" /> Nuevo Club</Button>
+        <Button 
+          onClick={() => isAuthorized && setView('create')} 
+          disabled={!isAuthorized}
+          className="gap-2 font-headline h-11 px-6 shadow-lg"
+        >
+          {isAuthorized ? <PlusCircle className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
+          Nuevo Club
+        </Button>
       </div>
+
+      {!isAuthorized && (
+        <Alert variant="destructive" className="bg-destructive/5 border-destructive/20 text-destructive shadow-sm">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle className="font-bold">Acceso Restringido</AlertTitle>
+          <AlertDescription>
+            Solo los Súper Administradores de Sportix pueden registrar nuevos clubes o ver el listado global de socios. Si crees que deberías tener acceso, contacta con soporte técnico.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Card className="border-none shadow-sm overflow-hidden bg-white/50 backdrop-blur-sm">
         <CardHeader className="pb-4 border-b bg-muted/20">
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar por club..." className="pl-10 bg-white" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            <Input 
+              placeholder="Buscar por club..." 
+              className="pl-10 bg-white" 
+              value={searchTerm} 
+              onChange={(e) => setSearchTerm(e.target.value)} 
+              disabled={!isAuthorized}
+            />
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-muted/10">
-              <TableRow>
-                <TableHead>Club</TableHead>
-                <TableHead>Administrador</TableHead>
-                <TableHead className="text-center">Estado</TableHead>
-                <TableHead className="text-right pr-6">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoadingClubs ? (
-                Array.from({ length: 3 }).map((_, i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-12 w-full" /></TableCell></TableRow>)
-              ) : filteredClubs.length > 0 ? (
-                filteredClubs.map((club) => (
-                  <TableRow key={club.id}>
-                    <TableCell className="font-bold">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 border shadow-sm">
-                          <AvatarImage src={club.logo_url} className="object-cover" />
-                          <AvatarFallback className="bg-primary/10 text-primary font-bold">{club.name[0]}</AvatarFallback>
-                        </Avatar>
-                        <span>{club.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{club.owner_first_name} {club.owner_last_name}</TableCell>
-                    <TableCell className="text-center">
-                      <Badge className={cn("text-[9px] font-black", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
-                        {club.is_active ? 'Activo' : 'Inactivo'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right pr-6">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow><TableCell colSpan={4} className="h-48 text-center text-muted-foreground italic">No hay clubes registrados.</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
+          {isAuthorized ? (
+            <Table>
+              <TableHeader className="bg-muted/10">
+                <TableRow>
+                  <TableHead>Club</TableHead>
+                  <TableHead>Administrador</TableHead>
+                  <TableHead className="text-center">Estado</TableHead>
+                  <TableHead className="text-right pr-6">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoadingClubs ? (
+                  Array.from({ length: 3 }).map((_, i) => <TableRow key={i}><TableCell colSpan={4}><Skeleton className="h-12 w-full" /></TableCell></TableRow>)
+                ) : filteredClubs.length > 0 ? (
+                  filteredClubs.map((club) => (
+                    <TableRow key={club.id}>
+                      <TableCell className="font-bold">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-10 w-10 border shadow-sm">
+                            <AvatarImage src={club.logo_url} className="object-cover" />
+                            <AvatarFallback className="bg-primary/10 text-primary font-bold">{club.name[0]}</AvatarFallback>
+                          </Avatar>
+                          <span>{club.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>{club.owner_first_name} {club.owner_last_name}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge className={cn("text-[9px] font-black", club.is_active ? 'bg-green-600' : 'bg-slate-400')}>
+                          {club.is_active ? 'Activo' : 'Inactivo'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right pr-6">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="outline" size="icon" className="h-8 w-8"><Edit2 className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow><TableCell colSpan={4} className="h-48 text-center text-muted-foreground italic">No hay clubes registrados.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+               <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+                  <Shield className="h-8 w-8 opacity-20" />
+               </div>
+               <p className="text-sm font-medium">Contenido oculto por razones de seguridad.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
