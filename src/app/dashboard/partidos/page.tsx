@@ -169,7 +169,7 @@ export default function PartidosPage() {
     const newMatchData = {
       team_id: formMyTeamId,
       rival_id: formRivalId,
-      field_id: fieldId || null,
+      field_id: fieldId === 'none' || !fieldId ? null : fieldId,
       league_id: leagueId,
       date: matchDate,
       match_type: matchType,
@@ -386,7 +386,7 @@ export default function PartidosPage() {
                       </div>
                       <div className="space-y-2 col-span-2">
                         <Label className="text-xs">Sede / Cancha</Label>
-                        <Select name="fieldId">
+                        <Select name="fieldId" defaultValue="none">
                           <SelectTrigger className="h-11">
                              <div className="flex items-center gap-2">
                                <Map className="h-4 w-4 text-muted-foreground" />
@@ -394,7 +394,7 @@ export default function PartidosPage() {
                              </div>
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">Por definir</SelectItem>
+                            <SelectItem value="none">Por definir</SelectItem>
                             {fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name} - {f.city}</SelectItem>)}
                           </SelectContent>
                         </Select>
