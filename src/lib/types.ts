@@ -123,25 +123,28 @@ export interface Opponent {
 
 export interface Match {
   id: string;
-  teamId: string;
+  team_id: string;
   date: string;
-  rivalId: string;
-  rivalName?: string;
-  rivalLogo?: string;
-  fieldId: string;
-  fieldName?: string;
-  leagueId: string;
-  leagueName?: string;
-  type: string;
-  result?: string;
+  rival_id: string;
+  field_id: string;
+  league_id: string;
+  club_id: string;
+  match_type: string;
+  status: 'upcoming' | 'played' | 'cancelled';
   goals_for?: number;
   goals_against?: number;
-  status: 'upcoming' | 'played' | 'cancelled';
   win?: boolean;
-  club_id: string;
+  goalscorers?: string;
+  created_at?: string;
+  // Campos unidos (Joins)
+  rival_name?: string;
+  rival_logo?: string;
+  field_name?: string;
+  league_name?: string;
+  team_name?: string;
+  team_color?: string;
   rsvp_confirmed?: number;
   rsvp_total?: number;
-  goalscorers?: string;
 }
 
 export interface MatchPlayerStats {
