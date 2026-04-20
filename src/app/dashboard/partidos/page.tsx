@@ -12,25 +12,18 @@ import {
   Clock, 
   Sword, 
   PlusCircle, 
-  Search, 
   Check, 
-  ClipboardCheck, 
   LayoutList, 
   Edit3, 
   Users, 
-  MessageCircle, 
   Share2, 
   ChevronRight, 
   UserCheck,
   Shield,
   Map,
-  ChevronDown,
-  Info,
+  AlertCircle,
   CalendarCheck2,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  AlertCircle
+  TrendingUp
 } from 'lucide-react'
 import {
   Card,
@@ -38,7 +31,6 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardFooter
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -65,10 +57,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 import {
-  Tooltip,
-  TooltipContent,
   TooltipProvider,
-  TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -107,7 +96,6 @@ export default function PartidosPage() {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
   const [previewMsgData, setPreviewMsgData] = useState<{title: string, body: string} | null>(null);
 
-  // Form state
   const [formRivalId, setFormRivalId] = useState<string>('');
   const [formMyTeamId, setFormMyTeamId] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -174,10 +162,8 @@ export default function PartidosPage() {
     const rawTime = formData.get('time') as string;
     
     let matchDate = null;
-    if (rawDate && rawTime) {
-      matchDate = `${rawDate}T${rawTime}:00`;
-    } else if (rawDate) {
-      matchDate = `${rawDate}T00:00:00`;
+    if (rawDate) {
+      matchDate = rawTime ? `${rawDate}T${rawTime}:00` : `${rawDate}T00:00:00`;
     }
 
     const newMatchData = {
@@ -257,13 +243,8 @@ export default function PartidosPage() {
   const groupedUpcoming = useMemo(() => {
     const now = new Date();
     const nextWeek = addDays(now, 7);
-    
-    // Partidos con fecha definida esta semana
     const thisWeek = upcomingMatchesSorted.filter(m => m.date && isBefore(new Date(m.date), nextWeek));
-    
-    // Partidos con fecha definida más adelante o sin fecha definida
     const later = upcomingMatchesSorted.filter(m => !m.date || isAfter(new Date(m.date), nextWeek));
-    
     return { thisWeek, later };
   }, [upcomingMatchesSorted]);
 
@@ -310,7 +291,6 @@ export default function PartidosPage() {
               
               <form onSubmit={handleCreateMatch} className="space-y-0">
                 <div className="max-h-[70vh] overflow-y-auto px-6 py-6 space-y-8">
-                  
                   <div className="flex items-center justify-between gap-4 bg-primary/5 p-6 rounded-2xl border-2 border-dashed border-primary/20">
                     <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
                       <Avatar className="h-16 w-16 border-2 border-white shadow-md">
@@ -322,11 +302,9 @@ export default function PartidosPage() {
                         {teams.find(t => t.id === formMyTeamId)?.name || "Tu Equipo"}
                       </span>
                     </div>
-
                     <div className="flex flex-col items-center">
                        <span className="text-2xl font-black text-primary/40 italic">VS</span>
                     </div>
-
                     <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
                       <Avatar className="h-16 w-16 border-2 border-white shadow-md bg-white">
                         <AvatarImage src={opponents.find(o => o.id === formRivalId)?.logo_url} className="object-contain p-2" />
@@ -361,7 +339,6 @@ export default function PartidosPage() {
                           value={formRivalId}
                           onValueChange={setFormRivalId}
                           placeholder="Buscar o seleccionar rival..."
-                          searchPlaceholder="Escribe el nombre del club..."
                         />
                       </div>
                       <div className="space-y-2">
@@ -423,12 +400,6 @@ export default function PartidosPage() {
                         </Select>
                       </div>
                     </div>
-                    <div className="flex items-start gap-2 p-3 bg-muted/40 rounded-lg border border-dashed">
-                       <AlertCircle className="h-3 w-3 text-muted-foreground mt-0.5" />
-                       <p className="text-[9px] text-muted-foreground leading-tight italic">
-                          Puedes programar el partido ahora sin detalles de campo y actualizarlos cuando el torneo confirme la programación oficial.
-                       </p>
-                    </div>
                   </div>
                 </div>
 
@@ -469,15 +440,14 @@ export default function PartidosPage() {
                     <TrendingUp className="h-3 w-3" /> ESTA SEMANA
                   </h3>
                   <div className="grid gap-4">
-                    {groupedUpcoming.thisWeek.map((match, idx) => (
+                    {groupedUpcoming.thisWeek.map((match) => (
                       <Card key={match.id} className={cn(
                         "group overflow-hidden transition-all hover:shadow-xl border-l-8", 
-                        match.team_color?.replace('bg-', 'border-'),
-                        idx === 0 && "ring-2 ring-primary/20 ring-offset-2"
+                        match.team_color?.replace('bg-', 'border-')
                       )}>
-                        <CardHeader className="pb-3 bg-muted/10 relative">
+                        <CardHeader className="pb-3 bg-muted/10">
                           <div className="flex items-center justify-between">
-                             <Badge variant="outline" className="text-[10px] bg-white shadow-sm border-muted-foreground/10">{match.league_name}</Badge>
+                             <Badge variant="outline" className="text-[10px] bg-white">{match.league_name}</Badge>
                              <div className="flex items-center gap-1.5">
                                 <MapPin className="h-3 w-3 text-muted-foreground" />
                                 <span className="text-[10px] font-bold text-muted-foreground uppercase">{match.field_name || "Por definir"}</span>
@@ -492,15 +462,11 @@ export default function PartidosPage() {
                                 </Avatar>
                                 <span className="text-[10px] font-black uppercase text-center truncate w-full">{match.team_name}</span>
                              </div>
-                             <div className="flex flex-col items-center">
-                                <span className="text-xl font-black text-primary/30 italic">VS</span>
-                             </div>
+                             <div className="flex flex-col items-center"><span className="text-xl font-black text-primary/30 italic">VS</span></div>
                              <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
                                 <Avatar className="h-12 w-12 border-2 border-white shadow-sm bg-white">
                                   <AvatarImage src={match.rival_logo} className="object-contain p-1" />
-                                  <AvatarFallback className="bg-slate-100 text-slate-400">
-                                    <Shield className="h-6 w-6" />
-                                  </AvatarFallback>
+                                  <AvatarFallback className="bg-slate-100 text-slate-400"><Shield className="h-6 w-6" /></AvatarFallback>
                                 </Avatar>
                                 <span className="text-[10px] font-black uppercase text-center truncate w-full">{match.rival_name}</span>
                              </div>
@@ -516,13 +482,6 @@ export default function PartidosPage() {
                                 <Clock className="h-3.5 w-3.5 text-primary" />
                                 <span>{match.date ? format(new Date(match.date), "HH:mm") + "hs" : "--:--"}</span>
                              </div>
-                          </div>
-                          <div className="space-y-2 px-2">
-                             <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-muted-foreground">
-                                <span>Confirmados</span>
-                                <span>{match.rsvp_confirmed}/{match.rsvp_total}</span>
-                             </div>
-                             <Progress value={((match.rsvp_confirmed || 0) / (match.rsvp_total || 25)) * 100} className="h-1.5" />
                           </div>
                           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-2">
                             <Button size="sm" variant="default" className="w-full sm:w-auto gap-2 font-headline h-9" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
@@ -566,9 +525,7 @@ export default function PartidosPage() {
                                 <Badge variant="outline" className="text-[8px] h-4 py-0 uppercase font-black tracking-tighter opacity-70">{match.league_name}</Badge>
                                 <span className="text-[9px] font-bold text-muted-foreground uppercase">{match.field_name || "Sede por definir"}</span>
                               </div>
-                              <div className="flex items-center gap-3">
-                                <p className="font-bold text-sm truncate">vs. {match.rival_name}</p>
-                              </div>
+                              <p className="font-bold text-sm truncate">vs. {match.rival_name}</p>
                           </div>
                           <div className="flex items-center gap-1">
                               <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleOpenGroupPreview(match)}>
