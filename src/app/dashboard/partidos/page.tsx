@@ -591,9 +591,15 @@ export default function PartidosPage() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center justify-end">
                        <Button variant="outline" size="sm" className="h-9 gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
                           <Edit3 className="h-4 w-4" /> Editar Ficha
+                       </Button>
+                       <Button variant="outline" size="sm" className="h-9 gap-2 text-primary border-primary/20" asChild>
+                          <Link href="/dashboard/confirmaciones"><UserCheck className="h-4 w-4" /> Confirmaciones</Link>
+                       </Button>
+                       <Button variant="outline" size="sm" className="h-9 gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
+                          <LayoutList className="h-4 w-4" /> Asistencia
                        </Button>
                     </div>
                   </div>
