@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Switch } from "@/components/ui/switch"
 import { 
   Trophy, 
   Minus, 
@@ -24,7 +25,8 @@ import {
   ShieldCheck, 
   AlertCircle,
   Save,
-  Search
+  Search,
+  Hand
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -50,12 +52,13 @@ interface MatchResultDialogProps {
   isOpen: boolean;
   onClose: () => void;
   match: Match | null;
-  onSave: (matchId: string, result: { goals_for: number, goals_against: number }, stats: MatchPlayerStats[]) => void;
+  onSave: (matchId: string, result: { goals_for: number, goals_against: number, is_walkover: boolean }, stats: MatchPlayerStats[]) => void;
 }
 
 export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResultDialogProps) {
   const [goalsFor, setGoalsFor] = useState<number>(0);
   const [goalsAgainst, setGoalsAgainst] = useState<number>(0);
+  const [isWalkover, setIsWalkover] = useState<boolean>(false);
   const [playerStats, setPlayerStats] = useState<Record<string, MatchPlayerStats>>({});
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -63,6 +66,7 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
     if (isOpen) {
       setGoalsFor(match?.goals_for || 0);
       setGoalsAgainst(match?.goals_against || 0);
+      setIsWalkover(match?.is_walkover || false);
       setSearchTerm("");
       
       const initialStats: Record<string, MatchPlayerStats> = {};
@@ -84,6 +88,14 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
     }
   }, [isOpen, match]);
 
+  const handleWalkoverChange = (checked: boolean) => {
+    setIsWalkover(checked);
+    if (checked) {
+      setGoalsFor(3);
+      setGoalsAgainst(0);
+    }
+  };
+
   const totalPlayerGoals = useMemo(() => {
     return Object.values(playerStats).reduce((acc, curr) => acc + curr.goals, 0);
   }, [playerStats]);
@@ -95,7 +107,7 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
     );
   }, [searchTerm]);
 
-  const hasMismatch = totalPlayerGoals !== goalsFor;
+  const hasMismatch = totalPlayerGoals !== goalsFor && !isWalkover;
 
   const updateStat = (playerId: string, field: keyof MatchPlayerStats, value: number | boolean) => {
     setPlayerStats(prev => ({
@@ -106,7 +118,7 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
 
   const handleSave = () => {
     if (!match) return;
-    onSave(match.id, { goals_for: goalsFor, goals_against: goalsAgainst }, Object.values(playerStats));
+    onSave(match.id, { goals_for: goalsFor, goals_against: goalsAgainst, is_walkover: isWalkover }, Object.values(playerStats));
     onClose();
   };
 
@@ -117,14 +129,24 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
       <DialogContent className="max-w-2xl p-0 overflow-hidden flex flex-col h-[95vh] sm:h-[85vh]">
         <DialogHeader className="p-6 border-b bg-card shrink-0">
           <div className="flex flex-col gap-4">
-            <div>
-              <DialogTitle className="text-2xl font-headline flex items-center gap-2">
-                <Trophy className="h-6 w-6 text-primary" /> 
-                {match.status === 'played' ? 'Editar Ficha del Partido' : 'Registrar Resultado'}
-              </DialogTitle>
-              <DialogDescription className="text-xs font-bold uppercase tracking-wider mt-1">
-                vs. {match.rivalName} • {match.leagueName}
-              </DialogDescription>
+            <div className="flex justify-between items-start">
+              <div>
+                <DialogTitle className="text-2xl font-headline flex items-center gap-2">
+                  <Trophy className="h-6 w-6 text-primary" /> 
+                  {match.status === 'played' ? 'Editar Ficha del Partido' : 'Registrar Resultado'}
+                </DialogTitle>
+                <DialogDescription className="text-xs font-bold uppercase tracking-wider mt-1">
+                  vs. {match.rival_name || match.rival_id} • {match.league_name || match.league_id}
+                </DialogDescription>
+              </div>
+              <div className="flex items-center gap-2 bg-muted/50 p-2 rounded-lg border">
+                <Label htmlFor="wo-mode" className="text-[10px] font-black uppercase text-muted-foreground">Ganado por W.O.</Label>
+                <Switch 
+                  id="wo-mode" 
+                  checked={isWalkover} 
+                  onCheckedChange={handleWalkoverChange} 
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-center gap-8 bg-muted/30 p-4 rounded-xl border">
@@ -134,7 +156,11 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                   type="number" 
                   value={goalsFor} 
                   onChange={(e) => setGoalsFor(Number(e.target.value))}
-                  className="w-20 h-14 text-3xl font-black text-center border-2 border-primary/20"
+                  disabled={isWalkover}
+                  className={cn(
+                    "w-20 h-14 text-3xl font-black text-center border-2",
+                    isWalkover ? "bg-muted text-muted-foreground" : "border-primary/20"
+                  )}
                 />
               </div>
               <div className="text-2xl font-black text-muted-foreground opacity-30 mt-6">-</div>
@@ -144,7 +170,11 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                   type="number" 
                   value={goalsAgainst} 
                   onChange={(e) => setGoalsAgainst(Number(e.target.value))}
-                  className="w-20 h-14 text-3xl font-black text-center border-2"
+                  disabled={isWalkover}
+                  className={cn(
+                    "w-20 h-14 text-3xl font-black text-center border-2",
+                    isWalkover ? "bg-muted text-muted-foreground" : ""
+                  )}
                 />
               </div>
             </div>
@@ -163,6 +193,12 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
               <div className="flex items-center gap-2 p-2 bg-amber-50 border border-amber-100 rounded text-[10px] font-bold text-amber-700 animate-in fade-in">
                 <AlertCircle className="h-3 w-3" />
                 Los goles individuales ({totalPlayerGoals}) no coinciden con el total ({goalsFor}).
+              </div>
+            )}
+            {isWalkover && (
+              <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-100 rounded text-[10px] font-bold text-green-700 animate-in fade-in">
+                <Hand className="h-3 w-3" />
+                MODO WALK-OVER: Marcador establecido en 3-0 por defecto.
               </div>
             )}
           </div>
@@ -220,9 +256,9 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                             <Target className="h-2.5 w-2.5 text-primary" /> Goles
                           </Label>
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals', Math.max(0, stats.goals - 1))}><Minus className="h-3 w-3"/></Button>
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals', Math.max(0, stats.goals - 1))}><Minus className="h-3 w-3"/></Button>
                             <span className="text-sm font-black w-4 text-center">{stats.goals}</span>
-                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals', stats.goals + 1)}><Plus className="h-3 w-3"/></Button>
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals', stats.goals + 1)}><Plus className="h-3 w-3"/></Button>
                           </div>
                         </div>
 
@@ -231,9 +267,9 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                             <Zap className="h-2.5 w-2.5 text-amber-500" /> Pases Gol
                           </Label>
                           <div className="flex items-center gap-2">
-                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'assists', Math.max(0, stats.assists - 1))}><Minus className="h-3 w-3"/></Button>
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'assists', Math.max(0, stats.assists - 1))}><Minus className="h-3 w-3"/></Button>
                             <span className="text-sm font-black w-4 text-center">{stats.assists}</span>
-                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'assists', stats.assists + 1)}><Plus className="h-3 w-3"/></Button>
+                            <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'assists', stats.assists + 1)}><Plus className="h-3 w-3"/></Button>
                           </div>
                         </div>
 
@@ -244,9 +280,9 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                                 <ShieldCheck className="h-2.5 w-2.5 text-green-600" /> Atajadas
                               </Label>
                               <div className="flex items-center gap-2">
-                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'saves', Math.max(0, (stats.saves || 0) - 1))}><Minus className="h-3 w-3"/></Button>
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'saves', Math.max(0, (stats.saves || 0) - 1))}><Minus className="h-3 w-3"/></Button>
                                 <span className="text-sm font-black w-4 text-center">{stats.saves}</span>
-                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'saves', (stats.saves || 0) + 1)}><Plus className="h-3 w-3"/></Button>
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'saves', (stats.saves || 0) + 1)}><Plus className="h-3 w-3"/></Button>
                               </div>
                             </div>
                             <div className="space-y-1.5">
@@ -254,9 +290,9 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                                 Goles Recib.
                               </Label>
                               <div className="flex items-center gap-2">
-                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals_conceded', Math.max(0, (stats.goals_conceded || 0) - 1))}><Minus className="h-3 w-3"/></Button>
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals_conceded', Math.max(0, (stats.goals_conceded || 0) - 1))}><Minus className="h-3 w-3"/></Button>
                                 <span className="text-sm font-black w-4 text-center">{stats.goals_conceded}</span>
-                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" onClick={() => updateStat(player.id!, 'goals_conceded', (stats.goals_conceded || 0) + 1)}><Plus className="h-3 w-3"/></Button>
+                                <Button variant="outline" size="icon" className="h-7 w-7 rounded-md" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals_conceded', (stats.goals_conceded || 0) + 1)}><Plus className="h-3 w-3"/></Button>
                               </div>
                             </div>
                           </>

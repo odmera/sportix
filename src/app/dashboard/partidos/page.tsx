@@ -193,7 +193,7 @@ export default function PartidosPage() {
     }
   };
 
-  const handleSaveResult = async (matchId: string, result: { goals_for: number, goals_against: number }, stats: MatchPlayerStats[]) => {
+  const handleSaveResult = async (matchId: string, result: { goals_for: number, goals_against: number, is_walkover: boolean }, stats: MatchPlayerStats[]) => {
     try {
       const { error } = await supabase
         .from('matches')
@@ -201,6 +201,7 @@ export default function PartidosPage() {
           status: 'played', 
           goals_for: result.goals_for, 
           goals_against: result.goals_against,
+          is_walkover: result.is_walkover,
           win: result.goals_for > result.goals_against
         })
         .eq('id', matchId);
@@ -561,6 +562,7 @@ export default function PartidosPage() {
                          <span className="text-[10px] font-bold text-muted-foreground uppercase">
                            {match.date ? format(new Date(match.date), "dd MMMM, yyyy", { locale: es }) : "Fecha no registrada"}
                          </span>
+                         {match.is_walkover && <Badge className="bg-amber-600 text-[8px] h-4">W.O.</Badge>}
                       </div>
                       <div className="flex items-center gap-6">
                         <div className="flex flex-col items-center gap-1.5 flex-1 max-w-[100px] overflow-hidden">

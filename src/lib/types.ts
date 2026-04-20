@@ -134,6 +134,7 @@ export interface Match {
   goals_for?: number;
   goals_against?: number;
   win?: boolean;
+  is_walkover?: boolean;
   goalscorers?: string;
   created_at?: string;
   // Campos unidos (Joins)

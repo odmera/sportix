@@ -141,23 +141,32 @@ export default function TeamDashboard() {
           .eq('team_id', selectedTeam.id);
 
         // 2. Fetch Next Upcoming Match
-        const { data: nextMatch } = await supabase
+        const { data: nMatches } = await supabase
           .from('matches')
-          .select('*')
-          .eq('teamId', selectedTeam.id)
+          .select('*, rival:opponents(name)')
+          .eq('team_id', selectedTeam.id)
           .eq('status', 'upcoming')
           .order('date', { ascending: true })
-          .limit(1)
-          .maybeSingle();
+          .limit(1);
+
+        const nextMatch = nMatches && nMatches.length > 0 ? {
+          ...nMatches[0],
+          rival_name: (nMatches[0] as any).rival?.name
+        } : null;
 
         // 3. Fetch Recent Played Matches
-        const { data: recentMatches } = await supabase
+        const { data: rMatches } = await supabase
           .from('matches')
-          .select('*')
-          .eq('teamId', selectedTeam.id)
+          .select('*, rival:opponents(name)')
+          .eq('team_id', selectedTeam.id)
           .eq('status', 'played')
           .order('date', { ascending: false })
           .limit(5);
+
+        const recentMatches = (rMatches || []).map((m: any) => ({
+          ...m,
+          rival_name: m.rival?.name
+        }));
 
         setTeamStats({
           playerCount: pCount || 0,
@@ -315,8 +324,8 @@ export default function TeamDashboard() {
           <CardContent>
             {teamStats.isLoading ? <Skeleton className="h-8 w-24" /> : teamStats.nextMatch ? (
               <>
-                <div className="text-md font-bold truncate">vs. {teamStats.nextMatch.rivalName}</div>
-                <p className="text-xs text-muted-foreground">{format(new Date(teamStats.nextMatch.date), "dd MMM, HH:mm 'hs'", { locale: es })}</p>
+                <div className="text-md font-bold truncate">vs. {teamStats.nextMatch.rival_name || 'Rival'}</div>
+                <p className="text-xs text-muted-foreground">{teamStats.nextMatch.date ? format(new Date(teamStats.nextMatch.date), "dd MMM, HH:mm 'hs'", { locale: es }) : 'Fecha por definir'}</p>
               </>
             ) : (
               <div className="text-md font-medium text-muted-foreground italic">Sin programar</div>
@@ -364,8 +373,8 @@ export default function TeamDashboard() {
                 {teamStats.recentMatches.map(match => (
                   <div key={match.id} className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
                     <div className="flex flex-col">
-                      <span className="text-xs font-bold text-muted-foreground">{format(new Date(match.date), "dd/MM/yyyy")}</span>
-                      <span className="font-bold text-sm">vs. {match.rivalName}</span>
+                      <span className="text-xs font-bold text-muted-foreground">{match.date ? format(new Date(match.date), "dd/MM/yyyy") : 'Fecha N/A'}</span>
+                      <span className="font-bold text-sm">vs. {match.rival_name || 'Rival'}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="bg-slate-900 text-white px-3 py-1 rounded-lg text-sm font-black tabular-nums">
