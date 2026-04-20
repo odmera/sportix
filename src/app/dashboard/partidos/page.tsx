@@ -29,7 +29,8 @@ import {
   CalendarCheck2,
   TrendingUp,
   TrendingDown,
-  Minus
+  Minus,
+  AlertCircle
 } from 'lucide-react'
 import {
   Card,
@@ -126,7 +127,7 @@ export default function PartidosPage() {
           field:fields(name),
           league:leagues(name),
           team:teams(name, identity_color)
-        `).eq('club_id', clubId).order('date', { ascending: true })
+        `).eq('club_id', clubId).order('date', { ascending: true, nullsLast: true })
       ]);
 
       if (teamsRes.data) setTeams(teamsRes.data);
@@ -143,7 +144,7 @@ export default function PartidosPage() {
           league_name: m.league?.name,
           team_name: m.team?.name,
           team_color: m.team?.identity_color,
-          rsvp_confirmed: 0, // Por ahora 0, se conectará con rsvp real después
+          rsvp_confirmed: 0,
           rsvp_total: 25
         }));
         setMatches(formattedMatches);
@@ -168,12 +169,21 @@ export default function PartidosPage() {
     const fieldId = formData.get('fieldId') as string;
     const leagueId = formData.get('leagueId') as string;
     const matchType = formData.get('type') as string;
-    const matchDate = `${formData.get('date')}T${formData.get('time')}:00`;
+    
+    const rawDate = formData.get('date') as string;
+    const rawTime = formData.get('time') as string;
+    
+    let matchDate = null;
+    if (rawDate && rawTime) {
+      matchDate = `${rawDate}T${rawTime}:00`;
+    } else if (rawDate) {
+      matchDate = `${rawDate}T00:00:00`;
+    }
 
     const newMatchData = {
       team_id: formMyTeamId,
       rival_id: formRivalId,
-      field_id: fieldId,
+      field_id: fieldId || null,
       league_id: leagueId,
       date: matchDate,
       match_type: matchType,
@@ -236,21 +246,33 @@ export default function PartidosPage() {
   );
 
   const historyMatchesSorted = useMemo(() => 
-    filteredMatches.filter(m => m.status === 'played').sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()), 
+    filteredMatches.filter(m => m.status === 'played').sort((a, b) => {
+      if (!a.date) return 1;
+      if (!b.date) return -1;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    }), 
     [filteredMatches]
   );
 
   const groupedUpcoming = useMemo(() => {
     const now = new Date();
     const nextWeek = addDays(now, 7);
-    return {
-      thisWeek: upcomingMatchesSorted.filter(m => isBefore(new Date(m.date), nextWeek)),
-      later: upcomingMatchesSorted.filter(m => isAfter(new Date(m.date), nextWeek))
-    };
+    
+    // Partidos con fecha definida esta semana
+    const thisWeek = upcomingMatchesSorted.filter(m => m.date && isBefore(new Date(m.date), nextWeek));
+    
+    // Partidos con fecha definida más adelante o sin fecha definida
+    const later = upcomingMatchesSorted.filter(m => !m.date || isAfter(new Date(m.date), nextWeek));
+    
+    return { thisWeek, later };
   }, [upcomingMatchesSorted]);
 
   const handleOpenGroupPreview = (match: Match) => {
-    const text = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${match.league_name} ⚽️🥅\n\nPARTIDO EL *${format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }).toUpperCase()}*\n\nVS *${match.rival_name?.toUpperCase()}*\n\nCANCHA: *${match.field_name?.toUpperCase()}* 🏟️\nHORA: *${format(new Date(match.date), "HH:mm")}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nFavor confirmar asistencia en la plataforma.`;
+    const dateStr = match.date ? format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }).toUpperCase() : "POR DEFINIR";
+    const timeStr = match.date ? format(new Date(match.date), "HH:mm") : "--:--";
+    const venueStr = match.field_name?.toUpperCase() || "POR DEFINIR";
+
+    const text = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${match.league_name} ⚽️🥅\n\nPARTIDO EL *${dateStr}*\n\nVS *${match.rival_name?.toUpperCase()}*\n\nCANCHA: *${venueStr}* 🏟️\nHORA: *${timeStr}* 🕣\n\nRESPONSABILIDAD Y COMPROMISO ✅\n\nFavor confirmar asistencia en la plataforma.`;
     setPreviewMsgData({ title: "WhatsApp Grupo", body: text });
   };
 
@@ -289,7 +311,6 @@ export default function PartidosPage() {
               <form onSubmit={handleCreateMatch} className="space-y-0">
                 <div className="max-h-[70vh] overflow-y-auto px-6 py-6 space-y-8">
                   
-                  {/* --- CABECERA VS DINÁMICA --- */}
                   <div className="flex items-center justify-between gap-4 bg-primary/5 p-6 rounded-2xl border-2 border-dashed border-primary/20">
                     <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
                       <Avatar className="h-16 w-16 border-2 border-white shadow-md">
@@ -365,36 +386,48 @@ export default function PartidosPage() {
                   </div>
 
                   <div className="space-y-4">
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
-                       <MapPin className="h-3 w-3" /> Logística del Campo
-                    </h4>
+                    <div className="flex items-center justify-between">
+                       <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-primary flex items-center gap-2">
+                          <MapPin className="h-3 w-3" /> Logística del Campo
+                       </h4>
+                       <Badge variant="outline" className="text-[8px] font-black uppercase py-0 border-primary/20">Opcional</Badge>
+                    </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label className="text-xs">Fecha del Partido *</Label>
+                        <Label className="text-xs">Fecha del Partido</Label>
                         <div className="relative">
                           <CalendarIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input name="date" type="date" className="pl-10 h-11" required />
+                          <Input name="date" type="date" className="pl-10 h-11" />
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs">Hora de Inicio *</Label>
+                        <Label className="text-xs">Hora de Inicio</Label>
                         <div className="relative">
                           <Clock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input name="time" type="time" className="pl-10 h-11" required />
+                          <Input name="time" type="time" className="pl-10 h-11" />
                         </div>
                       </div>
                       <div className="space-y-2 col-span-2">
-                        <Label className="text-xs">Sede / Cancha *</Label>
-                        <Select name="fieldId" required>
+                        <Label className="text-xs">Sede / Cancha</Label>
+                        <Select name="fieldId">
                           <SelectTrigger className="h-11">
                              <div className="flex items-center gap-2">
                                <Map className="h-4 w-4 text-muted-foreground" />
-                               <SelectValue placeholder="Seleccionar sede" />
+                               <SelectValue placeholder="Por definir..." />
                              </div>
                           </SelectTrigger>
-                          <SelectContent>{fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name} - {f.city}</SelectItem>)}</SelectContent>
+                          <SelectContent>
+                            <SelectItem value="">Por definir</SelectItem>
+                            {fields.map(f => <SelectItem key={f.id} value={f.id}>{f.name} - {f.city}</SelectItem>)}
+                          </SelectContent>
                         </Select>
                       </div>
+                    </div>
+                    <div className="flex items-start gap-2 p-3 bg-muted/40 rounded-lg border border-dashed">
+                       <AlertCircle className="h-3 w-3 text-muted-foreground mt-0.5" />
+                       <p className="text-[9px] text-muted-foreground leading-tight italic">
+                          Puedes programar el partido ahora sin detalles de campo y actualizarlos cuando el torneo confirme la programación oficial.
+                       </p>
                     </div>
                   </div>
                 </div>
@@ -447,7 +480,7 @@ export default function PartidosPage() {
                              <Badge variant="outline" className="text-[10px] bg-white shadow-sm border-muted-foreground/10">{match.league_name}</Badge>
                              <div className="flex items-center gap-1.5">
                                 <MapPin className="h-3 w-3 text-muted-foreground" />
-                                <span className="text-[10px] font-bold text-muted-foreground uppercase">{match.field_name}</span>
+                                <span className="text-[10px] font-bold text-muted-foreground uppercase">{match.field_name || "Por definir"}</span>
                              </div>
                           </div>
                           <div className="flex items-center justify-between gap-4 mt-4 px-2">
@@ -477,11 +510,11 @@ export default function PartidosPage() {
                           <div className="flex items-center justify-between text-xs font-bold px-2">
                              <div className="flex items-center gap-2">
                                 <CalendarIcon className="h-3.5 w-3.5 text-primary" />
-                                <span className="capitalize">{format(new Date(match.date), "eeee d 'de' MMM", { locale: es })}</span>
+                                <span className="capitalize">{match.date ? format(new Date(match.date), "eeee d 'de' MMM", { locale: es }) : "Fecha por definir"}</span>
                              </div>
                              <div className="flex items-center gap-2">
                                 <Clock className="h-3.5 w-3.5 text-primary" />
-                                <span>{format(new Date(match.date), "HH:mm")}hs</span>
+                                <span>{match.date ? format(new Date(match.date), "HH:mm") + "hs" : "--:--"}</span>
                              </div>
                           </div>
                           <div className="space-y-2 px-2">
@@ -518,20 +551,20 @@ export default function PartidosPage() {
               {groupedUpcoming.later.length > 0 && (
                 <div className="space-y-4">
                   <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 px-1">
-                    <CalendarDays className="h-3 w-3" /> MÁS ADELANTE
+                    <CalendarDays className="h-3 w-3" /> MÁS ADELANTE / POR DEFINIR
                   </h3>
                   <div className="grid gap-3">
                     <TooltipProvider>
                       {groupedUpcoming.later.map((match) => (
                         <div key={match.id} className="flex items-center gap-4 p-4 rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow group">
                           <div className="flex flex-col items-center justify-center min-w-[50px] border-r pr-4">
-                              <span className="text-[10px] font-black text-muted-foreground uppercase">{format(new Date(match.date), "MMM", { locale: es })}</span>
-                              <span className="text-xl font-black text-primary">{format(new Date(match.date), "dd")}</span>
+                              <span className="text-[10px] font-black text-muted-foreground uppercase">{match.date ? format(new Date(match.date), "MMM", { locale: es }) : "TBD"}</span>
+                              <span className="text-xl font-black text-primary">{match.date ? format(new Date(match.date), "dd") : "?"}</span>
                           </div>
                           <div className="flex-1 overflow-hidden text-left">
                               <div className="flex items-center gap-2 mb-1">
                                 <Badge variant="outline" className="text-[8px] h-4 py-0 uppercase font-black tracking-tighter opacity-70">{match.league_name}</Badge>
-                                <span className="text-[9px] font-bold text-muted-foreground uppercase">{match.field_name}</span>
+                                <span className="text-[9px] font-bold text-muted-foreground uppercase">{match.field_name || "Sede por definir"}</span>
                               </div>
                               <div className="flex items-center gap-3">
                                 <p className="font-bold text-sm truncate">vs. {match.rival_name}</p>
@@ -568,7 +601,9 @@ export default function PartidosPage() {
                     <div className="space-y-3 flex-1">
                       <div className="flex items-center gap-2">
                          <Badge variant="secondary" className="text-[9px] font-black uppercase tracking-tighter h-5">{match.team_name}</Badge>
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase">{format(new Date(match.date), "dd MMMM, yyyy", { locale: es })}</span>
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase">
+                           {match.date ? format(new Date(match.date), "dd MMMM, yyyy", { locale: es }) : "Fecha no registrada"}
+                         </span>
                       </div>
                       <div className="flex items-center gap-6">
                         <div className="flex flex-col items-center gap-1.5 flex-1 max-w-[100px] overflow-hidden">
