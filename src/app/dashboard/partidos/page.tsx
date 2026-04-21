@@ -124,6 +124,7 @@ export default function PartidosPage() {
       if (leaguesRes.data) setLeagues(leaguesRes.data);
       
       if (matchesRes.data) {
+        // En un escenario real, haríamos un join con match_callups para traer el conteo de confirmados
         const formattedMatches = matchesRes.data.map((m: any) => ({
           ...m,
           rival_name: m.rival?.name,
@@ -489,10 +490,10 @@ export default function PartidosPage() {
                               <Trophy className="h-4 w-4" /> Resultados
                             </Button>
                             <Button size="sm" variant="outline" className="w-full sm:w-auto gap-2 h-9" asChild>
-                              <Link href="/dashboard/convocatorias"><Users className="h-4 w-4" /> Convocatoria</Link>
+                              <Link href={`/dashboard/convocatorias?matchId=${match.id}`}><Users className="h-4 w-4" /> Convocatoria</Link>
                             </Button>
                             <Button size="sm" variant="outline" className="w-full sm:w-auto gap-2 h-9 text-primary border-primary/20" asChild>
-                              <Link href="/dashboard/confirmaciones"><UserCheck className="h-4 w-4" /> Confirmaciones</Link>
+                              <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}><UserCheck className="h-4 w-4" /> Confirmaciones</Link>
                             </Button>
                             <Button size="sm" variant="outline" className="w-full sm:w-auto gap-2 h-9" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
                               <LayoutList className="h-4 w-4" /> Asistencia
@@ -598,7 +599,7 @@ export default function PartidosPage() {
                           <Edit3 className="h-4 w-4" /> Editar Ficha
                        </Button>
                        <Button variant="outline" size="sm" className="h-9 gap-2 text-primary border-primary/20" asChild>
-                          <Link href="/dashboard/confirmaciones"><UserCheck className="h-4 w-4" /> Confirmaciones</Link>
+                          <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}><UserCheck className="h-4 w-4" /> Confirmaciones</Link>
                        </Button>
                        <Button variant="outline" size="sm" className="h-9 gap-2" onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
                           <LayoutList className="h-4 w-4" /> Asistencia

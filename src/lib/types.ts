@@ -124,9 +124,9 @@ export interface Opponent {
 export interface Match {
   id: string;
   team_id: string;
-  date: string;
+  date: string | null;
   rival_id: string;
-  field_id: string;
+  field_id: string | null;
   league_id: string;
   club_id: string;
   match_type: string;
@@ -148,10 +148,20 @@ export interface Match {
   rsvp_total?: number;
 }
 
+export interface MatchCallup {
+  id: string;
+  match_id: string;
+  player_id: string;
+  status: 'pending' | 'confirmed' | 'declined';
+  note?: string;
+  created_at?: string;
+}
+
 export interface MatchPlayerStats {
   id?: string;
   match_id: string;
   player_id: string;
+  attendance_status?: 'present' | 'absent' | 'excused';
   goals: number;
   assists: number;
   yellow_card: boolean;

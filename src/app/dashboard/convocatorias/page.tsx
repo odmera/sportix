@@ -1,95 +1,135 @@
 
 "use client"
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { 
   Users, 
   Search, 
   MessageCircle, 
   Share2, 
-  CheckCircle2, 
-  XCircle, 
   Copy, 
-  ExternalLink,
-  Calendar,
-  MapPin,
-  Trophy,
-  Info,
-  Check,
-  ChevronRight,
-  ArrowLeft,
-  Lock,
-  Globe
+  Calendar, 
+  MapPin, 
+  Info, 
+  Check, 
+  ChevronRight, 
+  ArrowLeft, 
+  Lock, 
+  Globe,
+  Save,
+  Loader2
 } from 'lucide-react'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import Link from 'next/link'
 import { ConvocationMessageDialog } from '@/components/convocation-message-dialog'
-
-// --- MOCK DATA ---
-const MOCK_MATCH = {
-  id: 'm1',
-  rivalName: 'Milanso F.C.',
-  date: 'Domingo 12 de Abril',
-  time: '09:10 AM',
-  fieldName: 'Súper Bowl #1',
-  leagueName: 'LFA-A',
-  teamName: 'Real Amigos F.C.'
-};
-
-const MOCK_PLAYERS = [
-  { id: 'p1', name: 'Óscar Mera', position: 'Portero', phone: '3001234567', number: 1 },
-  { id: 'p2', name: 'Barbas García', position: 'Delantero', phone: '3007654321', number: 10 },
-  { id: 'p3', name: 'Andrés Silva', position: 'Defensa', phone: '3101112233', number: 4 },
-  { id: 'p4', name: 'Juanito Pérez', position: 'Mediocentro', phone: '3154445566', number: 8 },
-  { id: 'p5', name: 'Mateo Casas', position: 'Lateral', phone: '3207778899', number: 2 },
-  { id: 'p6', name: 'Carlos Ruiz', position: 'Extremo', phone: '3012223344', number: 7 },
-  { id: 'p7', name: 'Santi López', position: 'Volante', phone: '3115556677', number: 6 },
-  { id: 'p8', name: 'Pipe Rodríguez', position: 'Defensa', phone: '3128889900', number: 5 },
-  { id: 'p9', name: 'Lucho Díaz', position: 'Portero', phone: '3131112222', number: 12 },
-  { id: 'p10', name: 'Nico Sánchez', position: 'Delantero', phone: '3143334444', number: 9 },
-  { id: 'p11', name: 'Sebas Villa', position: 'Mediocentro', phone: '3165556666', number: 14 },
-  { id: 'p12', name: 'Dani Marín', position: 'Lateral', phone: '3177778888', number: 3 },
-  { id: 'p13', name: 'Kevin Rivas', position: 'Defensa', phone: '3189990000', number: 13 },
-  { id: 'p14', name: 'Matias Gallo', position: 'Extremo', phone: '3191112233', number: 11 },
-  { id: 'p15', name: 'Jorge Tovar', position: 'Volante', phone: '3214445566', number: 15 },
-  { id: 'p16', name: 'Hugo Boss', position: 'Defensa', phone: '3227778899', number: 22 },
-];
+import { createClient } from '@/lib/supabase/client'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+import type { Player, Match, MatchCallup } from '@/lib/types'
 
 export default function ConvocatoriasPage() {
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const matchId = searchParams.get('matchId');
+  const supabase = createClient();
+
+  const [match, setMatch] = useState<Match | null>(null);
+  const [allTeamPlayers, setAllTeamPlayers] = useState<Player[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [convocationType, setConvocationType] = useState<string>("open");
   const [previewData, setPreviewData] = useState<{title: string, body: string, phone?: string} | null>(null);
+  
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSubmitting] = useState(false);
+
+  const fetchData = useCallback(async () => {
+    if (!matchId) return;
+    setIsLoading(true);
+    try {
+      // 1. Cargar datos del partido
+      const { data: matchData, error: matchError } = await supabase
+        .from('matches')
+        .select(`
+          *,
+          rival:opponents(name),
+          field:fields(name),
+          league:leagues(name),
+          team:teams(name)
+        `)
+        .eq('id', matchId)
+        .single();
+
+      if (matchError) throw matchError;
+
+      const formattedMatch = {
+        ...matchData,
+        rival_name: matchData.rival?.name,
+        field_name: matchData.field?.name,
+        league_name: matchData.league?.name,
+        team_name: matchData.team?.name
+      } as Match;
+      setMatch(formattedMatch);
+
+      // 2. Cargar jugadores del equipo
+      const { data: playersData, error: playersError } = await supabase
+        .from('players')
+        .select('*')
+        .eq('team_id', matchData.team_id)
+        .eq('enabled', true)
+        .order('first_name', { ascending: true });
+
+      if (playersError) throw playersError;
+      setAllTeamPlayers(playersData as Player[]);
+
+      // 3. Cargar convocatorias existentes
+      const { data: callupsData } = await supabase
+        .from('match_callups')
+        .select('player_id')
+        .eq('match_id', matchId);
+
+      if (callupsData) {
+        setSelectedIds(callupsData.map(c => c.player_id));
+        if (callupsData.length > 0) setConvocationType("closed");
+      }
+
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al cargar', description: error.message });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [matchId, supabase, toast]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const filteredPlayers = useMemo(() => {
-    const sorted = [...MOCK_PLAYERS].sort((a, b) => {
-      const order = { 'Portero': 1, 'Defensa': 2, 'Lateral': 3, 'Mediocentro': 4, 'Volante': 5, 'Extremo': 6, 'Delantero': 7 };
-      return (order[a.position as keyof typeof order] || 99) - (order[b.position as keyof typeof order] || 99);
+    const sorted = [...allTeamPlayers].sort((a, b) => {
+      const order: Record<string, number> = { 'Portero': 1, 'Defensa': 2, 'Lateral': 3, 'Mediocentro': 4, 'Volante Mixto': 5, 'Volante Creación': 6, 'Extremo': 7, 'Delantero': 8 };
+      return (order[a.position] || 99) - (order[b.position] || 99);
     });
-    return sorted.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
-  }, [searchTerm]);
+    return sorted.filter(p => `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()));
+  }, [searchTerm, allTeamPlayers]);
 
   const selectedPlayersNames = useMemo(() => {
-    return MOCK_PLAYERS
+    return allTeamPlayers
       .filter(p => selectedIds.includes(p.id))
-      .map(p => p.name);
-  }, [selectedIds]);
+      .map(p => `${p.first_name} ${p.last_name}`);
+  }, [selectedIds, allTeamPlayers]);
 
   const togglePlayer = (id: string) => {
     setSelectedIds(prev => 
@@ -97,16 +137,63 @@ export default function ConvocatoriasPage() {
     );
   };
 
-  const selectAll = () => setSelectedIds(MOCK_PLAYERS.map(p => p.id));
+  const selectAll = () => setSelectedIds(allTeamPlayers.map(p => p.id));
   const clearAll = () => setSelectedIds([]);
 
-  const generateIndividualMsg = (player: any) => {
-    const body = `Hola *${player.name}*, estás convocado para el partido vs *${MOCK_MATCH.rivalName}* el día *${MOCK_MATCH.date}* a las *${MOCK_MATCH.time}* en *${MOCK_MATCH.fieldName}*. Por favor confirma tu asistencia. ⚽`;
-    setPreviewData({ title: `Individual: ${player.name}`, body, phone: player.phone });
+  const handleSaveCallups = async () => {
+    if (!matchId || isSaving) return;
+    setIsSubmitting(true);
+
+    try {
+      // 1. Eliminar convocatorias anteriores
+      const { error: deleteError } = await supabase
+        .from('match_callups')
+        .delete()
+        .eq('match_id', matchId);
+
+      if (deleteError) throw deleteError;
+
+      // 2. Insertar nuevas si es convocatoria cerrada
+      if (selectedIds.length > 0) {
+        const newCallups = selectedIds.map(pid => ({
+          match_id: matchId,
+          player_id: pid,
+          status: 'pending'
+        }));
+
+        const { error: insertError } = await supabase
+          .from('match_callups')
+          .insert(newCallups);
+
+        if (insertError) throw insertError;
+      }
+
+      toast({ title: "Cambios Guardados", description: "La lista de convocados ha sido actualizada." });
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: 'Error al guardar', description: error.message });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const generateGroupMsg = () => {
-    let body = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${MOCK_MATCH.leagueName} ⚽️🥅\n\nPARTIDO ESTE *${MOCK_MATCH.date.toUpperCase()}*\n\n*${MOCK_MATCH.teamName.toUpperCase()}* VS *${MOCK_MATCH.rivalName.toUpperCase()}*\n\nCANCHA: *${MOCK_MATCH.fieldName.toUpperCase()}* 🏟️\nHORA: *${MOCK_MATCH.time}* 🕣\n\n`;
+  const generateIndividualMsg = (player: Player) => {
+    if (!match) return;
+    const dateStr = match.date ? format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }) : "POR DEFINIR";
+    const timeStr = match.date ? format(new Date(match.date), "HH:mm") : "--:--";
+    const body = `Hola *${player.first_name}*, estás convocado para el partido vs *${match.rival_name}* el día *${dateStr}* a las *${timeStr}* en *${match.field_name || 'POR DEFINIR'}*. Por favor confirma tu asistencia. ⚽`;
+    setPreviewData({ title: `Individual: ${player.first_name}`, body, phone: player.phone });
+  };
+
+  const generateGroupMsg = async () => {
+    if (!match) return;
+    
+    // Primero guardamos los cambios antes de generar el mensaje
+    await handleSaveCallups();
+
+    const dateStr = match.date ? format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }).toUpperCase() : "POR DEFINIR";
+    const timeStr = match.date ? format(new Date(match.date), "HH:mm") : "--:--";
+    
+    let body = `BUENAS TARDES 📣\n\nPRÓXIMA FECHA DE ${match.league_name || 'TORNEO'} ⚽️🥅\n\nPARTIDO ESTE *${dateStr}*\n\n*${match.team_name?.toUpperCase()}* VS *${match.rival_name?.toUpperCase()}*\n\nCANCHA: *${(match.field_name || "POR DEFINIR").toUpperCase()}* 🏟️\nHORA: *${timeStr}* 🕣\n\n`;
 
     if (convocationType === "closed" && selectedPlayersNames.length > 0) {
       body += `*LISTA DE CONVOCADOS ✅:*\n`;
@@ -116,10 +203,28 @@ export default function ConvocatoriasPage() {
       body += `\n`;
     }
 
-    body += `RESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nApuntarse en la lista o confirmar en la plataforma.`;
+    body += `RESPONSABILIDAD Y COMPROMISO ✅\n\nLlevar:\n- Medias blancas 🧦\n- Cuota del partido 💵\n- Canilleras 🛡️\n\nFavor confirmar asistencia en la plataforma o responder aquí.`;
     
     setPreviewData({ title: convocationType === 'open' ? "Convocatoria Abierta" : "Convocatoria Cerrada", body });
   };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-4">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-muted-foreground font-medium animate-pulse">Cargando plantilla...</p>
+      </div>
+    );
+  }
+
+  if (!match) {
+    return (
+      <div className="text-center py-20">
+         <h1 className="text-xl font-bold">Partido no encontrado</h1>
+         <Button asChild className="mt-4"><Link href="/dashboard/partidos">Volver</Link></Button>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20">
@@ -133,7 +238,7 @@ export default function ConvocatoriasPage() {
       {/* 1. HEADER DEL PARTIDO */}
       <Card className="border-t-4 border-t-primary shadow-lg overflow-hidden">
         <div className="bg-primary/5 p-4 border-b flex items-center justify-between">
-          <Badge variant="outline" className="bg-white font-bold">{MOCK_MATCH.leagueName}</Badge>
+          <Badge variant="outline" className="bg-white font-bold">{match.league_name}</Badge>
           <div className="flex items-center gap-2">
              <Badge className={cn("text-[10px] font-black uppercase", convocationType === 'open' ? "bg-green-600" : "bg-amber-600")}>
                 {convocationType === 'open' ? <Globe className="h-2.5 w-2.5 mr-1 inline" /> : <Lock className="h-2.5 w-2.5 mr-1 inline" />}
@@ -145,18 +250,18 @@ export default function ConvocatoriasPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-4">
               <h2 className="text-3xl font-black font-headline tracking-tighter">
-                {MOCK_MATCH.teamName} <span className="text-primary opacity-40">vs</span> {MOCK_MATCH.rivalName}
+                {match.team_name} <span className="text-primary opacity-40">vs</span> {match.rival_name}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm font-medium text-muted-foreground">
-                <div className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {MOCK_MATCH.date}</div>
-                <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {MOCK_MATCH.fieldName}</div>
-                <div className="flex items-center gap-2"><ChevronRight className="h-4 w-4 text-primary" /> Hora: {MOCK_MATCH.time}</div>
+                <div className="flex items-center gap-2"><Calendar className="h-4 w-4 text-primary" /> {match.date ? format(new Date(match.date), "eeee d 'de' MMMM", { locale: es }) : "Por definir"}</div>
+                <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /> {match.field_name || "Sede por definir"}</div>
+                <div className="flex items-center gap-2"><ChevronRight className="h-4 w-4 text-primary" /> Hora: {match.date ? format(new Date(match.date), "HH:mm") : "--:--"}</div>
               </div>
             </div>
             <div className="flex flex-col items-center justify-center p-4 bg-muted/30 rounded-2xl border-2 border-dashed border-primary/20 min-w-[140px]">
               <p className="text-[10px] font-black uppercase text-muted-foreground mb-1">Citados</p>
               <div className="text-4xl font-black text-primary">
-                {selectedIds.length} <span className="text-xl text-muted-foreground font-normal">/ 25</span>
+                {selectedIds.length} <span className="text-xl text-muted-foreground font-normal">/ {allTeamPlayers.length}</span>
               </div>
             </div>
           </div>
@@ -189,7 +294,10 @@ export default function ConvocatoriasPage() {
           <div className="flex gap-2 w-full sm:w-auto">
             <Button variant="outline" size="sm" onClick={selectAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">TODOS</Button>
             <Button variant="outline" size="sm" onClick={clearAll} className="flex-1 sm:flex-none text-[10px] font-bold h-8">LIMPIAR</Button>
-            <Button size="sm" onClick={generateGroupMsg} disabled={convocationType === 'closed' && selectedIds.length === 0} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-green-600 hover:bg-green-700 text-white">
+            <Button size="sm" onClick={handleSaveCallups} disabled={isSaving} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-slate-900 text-white">
+              <Save className="h-3.5 w-3.5" /> {isSaving ? 'GUARDANDO...' : 'GUARDAR LISTA'}
+            </Button>
+            <Button size="sm" onClick={generateGroupMsg} disabled={isSaving || (convocationType === 'closed' && selectedIds.length === 0)} className="flex-1 sm:flex-none text-[10px] font-bold h-8 gap-2 bg-green-600 hover:bg-green-700 text-white">
               <Share2 className="h-3.5 w-3.5" /> WHATSAPP GRUPO
             </Button>
           </div>
@@ -214,7 +322,7 @@ export default function ConvocatoriasPage() {
                   <div className="relative">
                     <Avatar className="h-10 w-10 border-2 border-background shadow-sm">
                       <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">
-                        {player.name.split(' ').map(n => n[0]).join('')}
+                        {player.first_name[0]}{player.last_name[0]}
                       </AvatarFallback>
                     </Avatar>
                     {isSelected && (
@@ -223,11 +331,11 @@ export default function ConvocatoriasPage() {
                       </div>
                     )}
                   </div>
-                  <div className="overflow-hidden">
-                    <p className="font-bold text-sm truncate leading-tight">{player.name}</p>
+                  <div className="overflow-hidden text-left">
+                    <p className="font-bold text-sm truncate leading-tight">{player.first_name} {player.last_name}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <Badge variant="secondary" className="text-[8px] h-4 font-black uppercase px-1">{player.position}</Badge>
-                      <span className="text-[10px] font-bold text-muted-foreground tracking-tighter">#{player.number}</span>
+                      <span className="text-[10px] font-bold text-muted-foreground tracking-tighter">#{player.shirt_number || '--'}</span>
                     </div>
                   </div>
                 </div>
@@ -265,11 +373,12 @@ export default function ConvocatoriasPage() {
 
       <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
         <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-800 space-y-1">
+        <div className="text-xs text-amber-800 space-y-1 text-left">
           <p className="font-bold">Modo Convocatoria:</p>
           <p>
-            En modo <strong>Abierta</strong>, se enviará una citación general para que todos confirmen disponibilidad. 
-            En modo <strong>Cerrada</strong>, el mensaje de WhatsApp listará automáticamente a los jugadores seleccionados abajo.
+            En modo <strong>Abierta</strong>, envías una citación general. 
+            En modo <strong>Cerrada</strong>, el mensaje de WhatsApp listará automáticamente a los jugadores seleccionados arriba. 
+            <strong> Importante:</strong> Al dar clic en "WhatsApp Grupo" los cambios se guardarán automáticamente en el sistema.
           </p>
         </div>
       </div>
