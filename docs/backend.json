@@ -1,277 +1,89 @@
 
 {
   "entities": {
-    "UserProfile": {
-      "title": "User Profile & Barbershop",
+    "Club": {
+      "title": "Club / Ecosistema Deportivo",
       "type": "object",
-      "description": "Represents the root document for a user, containing their profile and barbershop settings. The document ID is the user's UID.",
+      "description": "Entidad raíz que representa a un club deportivo o academia.",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the barbershop or user."
-        },
-        "logoUrl": {
-          "type": "string",
-          "description": "URL of the barbershop's logo.",
-          "format": "uri"
-        },
-        "primaryColor": {
-          "type": "string",
-          "description": "The primary color used for branding in the Barbershop (e.g., for UI)."
-        },
-        "accentColor": {
-          "type": "string",
-          "description": "The accent color used for branding in the Barbershop (e.g., for UI)."
-        }
+        "name": { "type": "string", "description": "Nombre oficial del club." },
+        "short_name": { "type": "string", "description": "Siglas o nombre corto." },
+        "logo_url": { "type": "string", "format": "uri" },
+        "primary_color": { "type": "string", "description": "Color principal de marca en formato HSL." },
+        "is_active": { "type": "boolean", "description": "Estado de la suscripción del club." }
       },
-      "required": [
-        "name"
-      ]
+      "required": ["name", "is_active"]
     },
-    "User": {
-      "title": "User",
+    "Team": {
+      "title": "Equipo / Categoría",
       "type": "object",
-      "description": "Represents an employee user with access to the system.",
+      "description": "Divisiones o equipos específicos dentro de un club.",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Full name of the user."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email for login, matches Firebase Auth.",
-          "format": "email"
-        },
-        "roleId": {
-          "type": "string",
-          "description": "Reference to the Role document that defines user permissions."
-        },
-        "ownerId": {
-          "type": "string",
-          "description": "The UID of the barbershop owner this user belongs to."
-        }
+        "name": { "type": "string" },
+        "category": { "type": "string", "description": "Ej: Masculino, Femenino" },
+        "age_category": { "type": "string", "description": "Ej: Sub-17, Libre" },
+        "level": { "type": "string", "description": "Ej: Amateur, Profesional" }
       },
-      "required": [
-        "name",
-        "email",
-        "roleId",
-        "ownerId"
-      ]
+      "required": ["name", "club_id"]
     },
-    "UserEmployeeLookup": {
-      "title": "User Employee Lookup",
+    "Player": {
+      "title": "Jugador",
       "type": "object",
-      "description": "A lookup document to quickly find which barbershop an employee belongs to. The document ID is the employee's UID.",
+      "description": "Deportistas registrados en el ecosistema.",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "description": "The UID of the barbershop owner this employee belongs to."
-        },
-        "email": {
-          "type": "string",
-          "description": "The employee's email for easy reference.",
-          "format": "email"
-        }
+        "first_name": { "type": "string" },
+        "last_name": { "type": "string" },
+        "position": { "type": "string", "description": "Posición principal en el campo." },
+        "status": { "type": "string", "description": "Activo, Lesionado, Suspendido" }
       },
-      "required": [
-        "ownerId",
-        "email"
-      ]
+      "required": ["first_name", "last_name", "team_id"]
     },
-    "Barber": {
-      "title": "Barber",
+    "Match": {
+      "title": "Partido / Encuentro",
       "type": "object",
-      "description": "Represents a barber who provides services within a specific barbershop. This is for contact info, not login.",
+      "description": "Programación y resultados de enfrentamientos.",
       "properties": {
-        "firstName": {
-          "type": "string",
-          "description": "The first name of the barber."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the barber."
-        },
-        "email": {
-          "type": "string",
-          "description": "The email address of the barber.",
-          "format": "email"
-        },
-        "phone": {
-          "type": "string",
-          "description": "The phone number of the barber."
-        }
+        "date": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "description": "upcoming, played, cancelled" },
+        "goals_for": { "type": "integer" },
+        "goals_against": { "type": "integer" },
+        "is_walkover": { "type": "boolean", "description": "Indica si se ganó por W.O. (3-0)" }
       },
-      "required": [
-        "firstName",
-        "lastName",
-        "email"
-      ]
+      "required": ["team_id", "rival_id", "club_id"]
     },
-    "Service": {
-      "title": "Service",
+    "MatchCallup": {
+      "title": "Convocatoria (RSVP)",
       "type": "object",
-      "description": "Represents a service offered by a specific barbershop.",
+      "description": "Citaciones previas al partido y confirmación del jugador.",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the service."
-        },
-        "price": {
-          "type": "number",
-          "description": "Price of the service."
-        }
+        "status": { "type": "string", "description": "pending, confirmed, declined" },
+        "note": { "type": "string" }
       },
-      "required": [
-        "name",
-        "price"
-      ]
+      "required": ["match_id", "player_id"]
     },
-    "Product": {
-      "title": "Product",
+    "MatchPlayerStat": {
+      "title": "Estadística de Jugador",
       "type": "object",
-      "description": "Represents a product or supply in the barbershop's inventory.",
+      "description": "Rendimiento individual real durante un partido.",
       "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the product."
-        },
-        "stock": {
-          "type": "number",
-          "description": "Current quantity in stock."
-        },
-        "low_stock_threshold": {
-          "type": "number",
-          "description": "The stock level at which to trigger a low stock alert."
-        }
+        "attendance_status": { "type": "string", "description": "present, absent, excused" },
+        "goals": { "type": "integer" },
+        "yellow_card": { "type": "boolean" },
+        "red_card": { "type": "boolean" }
       },
-      "required": [
-        "name",
-        "stock"
-      ]
-    },
-    "Sale": {
-      "title": "Sale",
-      "type": "object",
-      "description": "Represents a sale transaction for a specific barbershop.",
-      "properties": {
-        "barberId": {
-          "type": "string",
-          "description": "Reference to the Barber who performed the service."
-        },
-        "serviceId": {
-          "type": "string",
-          "description": "Reference to the Service provided."
-        },
-        "amount": {
-          "type": "number",
-          "description": "Total amount of the sale."
-        },
-        "dateTime": {
-          "type": "string",
-          "description": "Date and time of the sale.",
-          "format": "date-time"
-        },
-        "cashierId": {
-          "type": "string",
-          "description": "The UID of the user who registered the sale."
-        }
-      },
-      "required": [
-        "barberId",
-        "serviceId",
-        "amount",
-        "dateTime",
-        "cashierId"
-      ]
-    },
-    "Role": {
-      "title": "Role",
-      "type": "object",
-      "description": "Represents a user role within a barbershop, defining their permissions.",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "The name of the role (e.g., 'Cajero', 'Administrador')."
-        },
-        "permissions": {
-          "type": "array",
-          "description": "A list of menu routes accessible to this role.",
-          "items": {
-            "type": "string"
-          }
-        },
-        "establishment_id": {
-            "type": "string",
-            "description": "Reference to the Establishment document this role belongs to."
-        },
-        "enabled": {
-            "type": "boolean",
-            "description": "Indicates if the role is currently active and can be assigned."
-        }
-      },
-      "required": [
-        "name",
-        "establishment_id",
-        "enabled"
-      ]
+      "required": ["match_id", "player_id"]
     }
   },
   "auth": {
-    "providers": [
-      "password"
-    ]
+    "providers": ["password", "email"]
   },
   "firestore": {
-    "reasoning": "The Firestore structure is centered around a root `barbershops` collection. Each document within this collection represents a unique barbershop, and its ID corresponds to the UID of the user who owns and manages it. This creates a secure, multi-tenant data architecture where each user's data (barbers, services, sales, roles) is siloed within nested subcollections under their own barbershop document. Security rules can then easily enforce that a user can only access data within their own document tree. A new top-level `users` collection is added as a lookup table to quickly associate an employee's UID with their barbershop owner's UID, avoiding insecure collection group queries on login.",
+    "reasoning": "La arquitectura utiliza Supabase (PostgreSQL) para asegurar integridad referencial en estadísticas deportivas y manejo eficiente de grandes volúmenes de datos mediante RLS.",
     "structure": {
-      "/barbershops/{userId}": {
-        "schema": {
-          "$ref": "#/entities/UserProfile"
-        },
-        "description": "Root document for a user's barbershop. The {userId} is the UID of the authenticated user."
-      },
-      "/barbershops/{userId}/barbers/{barberId}": {
-        "schema": {
-          "$ref": "#/entities/Barber"
-        },
-        "description": "Stores the barbers belonging to a specific barbershop."
-      },
-      "/barbershops/{userId}/services/{serviceId}": {
-        "schema": {
-          "$ref": "#/entities/Service"
-        },
-        "description": "Stores the services offered by a specific barbershop."
-      },
-      "/barbershops/{userId}/products/{productId}": {
-        "schema": {
-          "$ref": "#/entities/Product"
-        },
-        "description": "Stores the inventory products for a specific barbershop."
-      },
-      "/barbershops/{userId}/sales/{saleId}": {
-        "schema": {
-          "$ref": "#/entities/Sale"
-        },
-        "description": "Stores sales transactions for a specific barbershop."
-      },
-      "/barbershops/{userId}/roles/{roleId}": {
-        "schema": {
-          "$ref": "#/entities/Role"
-        },
-        "description": "Stores the custom roles and permissions for a specific barbershop."
-      },
-      "/barbershops/{userId}/users/{employeeId}": {
-        "schema": {
-          "$ref": "#/entities/User"
-        },
-        "description": "Stores employee users who have login access for a specific barbershop."
-      },
-      "/users/{employeeId}": {
-        "schema": {
-          "$ref": "#/entities/UserEmployeeLookup"
-        },
-        "description": "A global lookup to find which barbershop an employee belongs to. The {employeeId} is the employee's UID."
-      }
+      "/clubs": { "description": "Entidad principal de propiedad." },
+      "/teams": { "description": "Sub-niveles de organización deportiva." },
+      "/players": { "description": "Plantilla de deportistas por equipo." },
+      "/matches": { "description": "Agenda y resultados históricos." }
     }
   }
 }
