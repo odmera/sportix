@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -238,7 +237,7 @@ export default function ConfirmacionesPage() {
                 <PlayerRow key={p.id} player={p} onStatusChange={updateStatus} />
               ))}
             </div>
-          </section>Section
+          </section>
         )}
 
         {/* GRUPO: PENDIENTES */}
