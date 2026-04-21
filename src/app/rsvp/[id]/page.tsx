@@ -11,14 +11,12 @@ import {
   Search, 
   ChevronRight,
   Shield,
-  MessageSquare,
-  Trophy,
   Users,
-  Info,
   ChevronLeft,
   Check,
   Send,
-  Loader2
+  Loader2,
+  Trophy
 } from 'lucide-react'
 import {
   Card,
@@ -207,263 +205,322 @@ export default function PublicRSVPPage() {
   if (isSubmitted) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <Card className="max-w-sm w-full text-center p-8 space-y-8 shadow-xl border-none rounded-[2rem]">
-          <div className="mx-auto h-20 w-20 rounded-full bg-green-50 flex items-center justify-center">
-            <CheckCircle2 className="h-10 w-10 text-green-600" />
+        <Card className="max-w-sm w-full text-center p-8 space-y-8 shadow-2xl border-none rounded-[2.5rem] bg-white">
+          <div className="mx-auto h-24 w-24 rounded-full bg-green-50 flex items-center justify-center shadow-inner">
+            <CheckCircle2 className="h-12 w-12 text-green-600" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-black uppercase italic tracking-tighter">¡LISTO!</h2>
-            <p className="text-slate-500 text-sm font-medium">
+            <h2 className="text-3xl font-black uppercase italic tracking-tighter text-slate-900">¡RECIBIDO!</h2>
+            <p className="text-slate-500 text-sm font-medium leading-relaxed">
               {status === 'confirmed' 
-                ? 'Tu asistencia está confirmada. ¡Nos vemos en la cancha!' 
-                : 'Gracias por notificar. El delegado ya recibió tu respuesta.'}
+                ? 'Tu asistencia está confirmada. ¡Prepárate para dejarlo todo en la cancha!' 
+                : 'Entendido. Se ha notificado al delegado que no asistirás.'}
             </p>
           </div>
-          <Button variant="outline" className="w-full gap-2 font-bold uppercase text-[10px] h-12 rounded-xl" onClick={() => setActiveTab('list')}>
-            <Users className="h-4 w-4" /> Ver Plantilla Completa
-          </Button>
-          <Button variant="link" className="w-full text-slate-400 text-[10px] uppercase font-bold" onClick={resetFlow}>
-            Cambiar respuesta
-          </Button>
+          <div className="space-y-3">
+            <Button 
+              className="w-full gap-2 font-black uppercase text-[11px] h-14 rounded-2xl shadow-lg bg-primary" 
+              onClick={() => { setActiveTab('list'); setIsSubmitted(false); }}
+            >
+              <Users className="h-4 w-4" /> Ver Plantilla Completa
+            </Button>
+            <Button variant="ghost" className="w-full text-slate-400 text-[10px] uppercase font-bold tracking-widest" onClick={resetFlow}>
+              Modificar mi respuesta
+            </Button>
+          </div>
         </Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] pb-20">
-      {/* HEADER: Logística e Información */}
-      <div className="bg-white border-b pt-8 pb-12 px-6 rounded-b-[2.5rem] shadow-sm relative overflow-hidden">
-        <div className="max-w-xl mx-auto space-y-6">
-          <div className="flex items-center justify-between gap-6">
-            <div className="flex flex-col items-center gap-2 flex-1">
-              <Avatar className="h-16 w-16 border shadow-sm rounded-2xl bg-white">
-                <AvatarImage src={match.team_logo} className="object-contain" />
-                <AvatarFallback className={cn("text-white font-black text-xl", match.team_color || "bg-slate-800")}>
-                  {match.team_name[0]}
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-[9px] font-black uppercase text-center opacity-60 truncate w-full">{match.team_name}</span>
+    <div className="min-h-screen bg-[#F1F5F9] pb-24 font-body">
+      {/* HEADER DINÁMICO */}
+      <div className="relative overflow-hidden bg-white pt-8 pb-14 px-6 rounded-b-[3rem] shadow-md border-b-4 border-primary/10">
+        {/* Elemento decorativo de fondo */}
+        <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/5 rounded-full blur-3xl" />
+        
+        <div className="max-w-xl mx-auto space-y-8 relative z-10">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col items-center gap-3 flex-1">
+              <div className="relative">
+                <Avatar className="h-20 w-20 border-4 border-white shadow-xl rounded-3xl bg-white">
+                  <AvatarImage src={match.team_logo} className="object-contain" />
+                  <AvatarFallback className={cn("text-white font-black text-2xl", match.team_color || "bg-slate-800")}>
+                    {match.team_name[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="absolute -bottom-2 -right-2 bg-primary text-white p-1 rounded-lg shadow-lg border-2 border-white">
+                  <Shield className="h-4 w-4" />
+                </div>
+              </div>
+              <span className="text-[10px] font-black uppercase text-center text-slate-800 tracking-tighter truncate w-full">{match.team_name}</span>
             </div>
-            <div className="text-xs font-black italic opacity-20">VS</div>
-            <div className="flex flex-col items-center gap-2 flex-1">
-              <Avatar className="h-16 w-16 border shadow-sm rounded-2xl bg-white">
-                <AvatarImage src={match.rival_logo} className="object-contain p-2" />
-                <AvatarFallback className="bg-slate-100 text-slate-400 font-black text-xl">{match.rival_name[0]}</AvatarFallback>
-              </Avatar>
-              <span className="text-[9px] font-black uppercase text-center opacity-60 truncate w-full">{match.rival_name}</span>
+            
+            <div className="flex flex-col items-center justify-center gap-1">
+              <span className="text-xl font-black italic text-primary/20 tracking-tighter">VS</span>
+              <div className="h-8 w-[2px] bg-slate-100" />
+            </div>
+
+            <div className="flex flex-col items-center gap-3 flex-1">
+              <div className="relative">
+                <Avatar className="h-20 w-20 border-4 border-white shadow-xl rounded-3xl bg-white">
+                  <AvatarImage src={match.rival_logo} className="object-contain p-2" />
+                  <AvatarFallback className="bg-slate-100 text-slate-400 font-black text-2xl">{match.rival_name[0]}</AvatarFallback>
+                </Avatar>
+                <div className="absolute -bottom-2 -left-2 bg-slate-200 text-slate-500 p-1 rounded-lg shadow-lg border-2 border-white">
+                  <Trophy className="h-4 w-4" />
+                </div>
+              </div>
+              <span className="text-[10px] font-black uppercase text-center text-slate-800 tracking-tighter truncate w-full">{match.rival_name}</span>
             </div>
           </div>
 
-          <div className="text-center space-y-4">
-            <div className="space-y-1">
-              <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase tracking-widest px-3">
-                {match.league_name}
-              </Badge>
-              <h1 className="text-2xl font-black uppercase italic tracking-tighter text-slate-900">PRÓXIMO ENCUENTRO</h1>
+          <div className="text-center space-y-5">
+            <div className="inline-block px-4 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-black text-[10px] uppercase tracking-widest italic">
+               {match.league_name}
             </div>
             
-            <div className="grid grid-cols-3 gap-2">
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <Calendar className="h-3.5 w-3.5 mx-auto mb-1 text-primary/60" />
-                <p className="text-[10px] font-black uppercase text-slate-900">{match.date ? format(new Date(match.date), "dd MMM", { locale: es }) : 'TBD'}</p>
+            <h1 className="text-3xl font-black uppercase italic tracking-tighter text-slate-900 leading-none">
+              PRÓXIMA <span className="text-primary">CITACIÓN</span>
+            </h1>
+            
+            <div className="grid grid-cols-3 gap-3">
+              <div className="bg-slate-50/80 backdrop-blur-sm p-3 rounded-2xl border border-white shadow-sm flex flex-col items-center justify-center">
+                <Calendar className="h-4 w-4 mb-1.5 text-primary" />
+                <p className="text-[11px] font-black uppercase text-slate-900 leading-none">
+                  {match.date ? format(new Date(match.date), "dd MMM", { locale: es }) : 'TBD'}
+                </p>
               </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <Clock className="h-3.5 w-3.5 mx-auto mb-1 text-primary/60" />
-                <p className="text-[10px] font-black uppercase text-slate-900">{match.date ? format(new Date(match.date), "HH:mm") : 'TBD'}</p>
+              <div className="bg-slate-50/80 backdrop-blur-sm p-3 rounded-2xl border border-white shadow-sm flex flex-col items-center justify-center">
+                <Clock className="h-4 w-4 mb-1.5 text-primary" />
+                <p className="text-[11px] font-black uppercase text-slate-900 leading-none">
+                  {match.date ? format(new Date(match.date), "HH:mm") : 'TBD'}
+                </p>
               </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <MapPin className="h-3.5 w-3.5 mx-auto mb-1 text-primary/60" />
-                <p className="text-[10px] font-black uppercase text-slate-900 truncate">{match.field_name || 'TBD'}</p>
+              <div className="bg-slate-50/80 backdrop-blur-sm p-3 rounded-2xl border border-white shadow-sm flex flex-col items-center justify-center overflow-hidden">
+                <MapPin className="h-4 w-4 mb-1.5 text-primary" />
+                <p className="text-[11px] font-black uppercase text-slate-900 leading-none truncate w-full px-1 text-center">
+                  {match.field_name || 'TBD'}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto px-4 -mt-6">
+      <div className="max-w-xl mx-auto px-4 -mt-7">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 h-12 bg-white/90 backdrop-blur-md border rounded-2xl p-1 shadow-lg">
-            <TabsTrigger value="confirm" className="rounded-xl gap-2 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">
+          <TabsList className="grid w-full grid-cols-2 h-14 bg-white/70 backdrop-blur-xl border-t border-x rounded-[1.5rem] p-1.5 shadow-2xl">
+            <TabsTrigger value="confirm" className="rounded-2xl gap-2 font-black text-[11px] uppercase tracking-[0.1em] data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">
               CONFIRMAR
             </TabsTrigger>
-            <TabsTrigger value="list" className="rounded-xl gap-2 font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">
-              EQUIPO ({stats.confirmed})
+            <TabsTrigger value="list" className="rounded-2xl gap-2 font-black text-[11px] uppercase tracking-[0.1em] data-[state=active]:bg-primary data-[state=active]:text-white transition-all duration-300">
+              CONVOCADOS <Badge variant="secondary" className="ml-1 h-5 min-w-[20px] justify-center bg-white/20 text-current">{stats.confirmed}</Badge>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="confirm" className="space-y-6 pt-4">
+          <TabsContent value="confirm" className="space-y-6 pt-6">
             {rsvpStep === 'status' && (
-              <div className="space-y-6 animate-in fade-in zoom-in-95 duration-400">
-                <div className="text-center">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">¿Cuentan con vos?</p>
+              <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500">
+                <div className="text-center px-4">
+                  <p className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] italic">¿Cuentan con vos para este encuentro?</p>
                 </div>
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-4">
                   <Button 
-                    className="h-24 bg-green-600 hover:bg-green-700 text-white rounded-2xl flex-col gap-2 shadow-lg transition-transform active:scale-[0.98]"
+                    className="h-28 bg-green-600 hover:bg-green-700 text-white rounded-[2rem] flex-col gap-2 shadow-xl shadow-green-200/50 transition-all active:scale-95 border-b-4 border-green-800"
                     onClick={() => handleStatusChoice('confirmed')}
                   >
-                    <CheckCircle2 className="h-8 w-8" />
-                    <span className="font-black text-sm uppercase italic tracking-wider">SÍ, ASISTO AL PARTIDO</span>
+                    <CheckCircle2 className="h-9 w-9" />
+                    <span className="font-black text-base uppercase italic tracking-widest">SÍ, VOY A JUGAR</span>
                   </Button>
+                  
                   <Button 
                     variant="outline"
-                    className="h-20 border-red-100 bg-white text-red-600 hover:bg-red-50 rounded-2xl flex-col gap-1 active:scale-[0.98]"
+                    className="h-20 border-red-100 bg-white text-red-600 hover:bg-red-50 rounded-[2rem] flex-col gap-1 active:scale-95 shadow-lg shadow-slate-200/20"
                     onClick={() => handleStatusChoice('declined')}
                   >
                     <XCircle className="h-5 w-5" />
-                    <span className="font-black text-[10px] uppercase tracking-widest">NO PUEDO IR ESTA VEZ</span>
+                    <span className="font-black text-[10px] uppercase tracking-[0.15em]">NO ASISTO ESTA VEZ</span>
                   </Button>
                 </div>
               </div>
             )}
 
             {rsvpStep === 'player' && (
-              <div className="space-y-4 animate-in slide-in-from-right-4 duration-300">
-                <div className="flex items-center gap-3">
-                  <Button variant="ghost" size="icon" className="rounded-full h-8 w-8 bg-white" onClick={() => setRsvpStep('status')}>
+              <div className="space-y-5 animate-in slide-in-from-right-8 duration-400">
+                <div className="flex items-center gap-4">
+                  <Button variant="outline" size="icon" className="rounded-full h-10 w-10 bg-white border-slate-200" onClick={() => setRsvpStep('status')}>
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
-                  <h2 className="text-sm font-black uppercase italic text-slate-900">ELIGE TU NOMBRE</h2>
+                  <h2 className="text-lg font-black uppercase italic text-slate-900 tracking-tighter">BUSCA TU NOMBRE</h2>
                 </div>
 
                 <div className="relative">
-                  <Search className="absolute left-4 top-4 h-4 w-4 text-slate-300" />
+                  <Search className="absolute left-4 top-4 h-5 w-5 text-slate-400" />
                   <Input 
-                    placeholder="Escribe para buscar..." 
-                    className="pl-10 h-12 bg-white rounded-xl border-none shadow-md text-sm font-bold"
+                    placeholder="Escribe tu apellido o nombre..." 
+                    className="pl-12 h-14 bg-white rounded-[1.2rem] border-none shadow-xl text-base font-bold placeholder:text-slate-300 placeholder:font-normal"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     autoFocus
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 max-h-[50vh] overflow-y-auto pb-10 pr-1">
+                <div className="grid grid-cols-1 gap-2.5 max-h-[55vh] overflow-y-auto pb-20 pr-1 scrollbar-hide">
                   {filteredPlayers.length > 0 ? filteredPlayers.map((player) => (
                     <button
                       key={player.id}
                       onClick={() => handlePlayerSelect(player)}
                       disabled={player.status !== 'pending'}
                       className={cn(
-                        "flex items-center justify-between p-3.5 bg-white rounded-xl border border-transparent transition-all shadow-sm active:scale-[0.98]",
-                        player.status !== 'pending' && "opacity-40 grayscale"
+                        "flex items-center justify-between p-4 bg-white rounded-2xl border border-transparent transition-all shadow-sm active:scale-[0.97]",
+                        player.status !== 'pending' ? "opacity-40 grayscale bg-slate-50" : "hover:border-primary/20 hover:shadow-md"
                       )}
                     >
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10 rounded-lg border bg-slate-50">
-                          <AvatarImage src={player.photo_url} className="object-cover" />
-                          <AvatarFallback className="bg-primary/5 text-primary font-black text-xs uppercase">{player.first_name[0]}</AvatarFallback>
-                        </Avatar>
+                      <div className="flex items-center gap-4">
+                        <div className="relative">
+                          <Avatar className="h-12 w-12 rounded-[1rem] border-2 border-slate-50 bg-white">
+                            <AvatarImage src={player.photo_url} className="object-cover" />
+                            <AvatarFallback className="bg-primary/5 text-primary font-black text-sm uppercase">{player.first_name[0]}</AvatarFallback>
+                          </Avatar>
+                          {player.status === 'confirmed' && (
+                            <div className="absolute -top-1 -right-1 bg-green-500 text-white rounded-full p-0.5 border-2 border-white">
+                              <Check className="h-2 w-2" />
+                            </div>
+                          )}
+                        </div>
                         <div className="text-left">
-                          <p className="font-black text-[11px] uppercase leading-none text-slate-800">{player.first_name} {player.last_name}</p>
-                          <p className="text-[9px] font-bold uppercase text-slate-400 mt-1">{player.position}</p>
+                          <p className="font-black text-[13px] uppercase leading-none text-slate-800 tracking-tight">{player.first_name} {player.last_name}</p>
+                          <p className="text-[10px] font-bold uppercase text-primary/60 mt-1.5 tracking-widest">{player.position}</p>
                         </div>
                       </div>
-                      {player.status === 'pending' ? <ChevronRight className="h-4 w-4 text-slate-300" /> : <Check className="h-4 w-4 text-green-600" />}
+                      {player.status === 'pending' ? (
+                        <div className="h-8 w-8 rounded-full bg-slate-50 flex items-center justify-center">
+                          <ChevronRight className="h-4 w-4 text-slate-300" />
+                        </div>
+                      ) : (
+                        <Badge className="bg-slate-100 text-slate-400 border-none font-black text-[8px] h-6 uppercase px-2">YA RESPONDIÓ</Badge>
+                      )}
                     </button>
                   )) : (
-                    <p className="text-center py-10 text-[10px] font-black uppercase text-slate-300 tracking-widest">No estás en la lista</p>
+                    <div className="text-center py-16 bg-white/50 rounded-[2rem] border-2 border-dashed">
+                      <p className="text-[11px] font-black uppercase text-slate-400 tracking-[0.2em] italic">Jugador no encontrado</p>
+                    </div>
                   )}
                 </div>
               </div>
             )}
 
             {rsvpStep === 'note' && selectedPlayer && (
-              <div className="animate-in slide-in-from-bottom-6 duration-400">
-                <Card className="rounded-[2rem] border-none shadow-xl overflow-hidden">
-                  <div className="p-8 space-y-6">
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-16 w-16 border-2 shadow-sm">
-                        <AvatarImage src={selectedPlayer.photo_url} />
-                        <AvatarFallback className="bg-primary/5 text-primary font-black">{selectedPlayer.first_name[0]}</AvatarFallback>
+              <div className="animate-in slide-in-from-bottom-10 duration-500">
+                <Card className="rounded-[2.5rem] border-none shadow-2xl overflow-hidden bg-white">
+                  <div className="p-8 space-y-8">
+                    <div className="flex items-center gap-5">
+                      <Avatar className="h-20 w-20 border-4 border-slate-50 shadow-lg rounded-[1.5rem]">
+                        <AvatarImage src={selectedPlayer.photo_url} className="object-cover" />
+                        <AvatarFallback className="bg-primary/5 text-primary font-black text-xl">{selectedPlayer.first_name[0]}</AvatarFallback>
                       </Avatar>
-                      <div>
-                        <Badge className={cn("text-[8px] font-black uppercase mb-1", status === 'confirmed' ? "bg-green-600" : "bg-red-600")}>
-                          {status === 'confirmed' ? 'VAS A JUGAR' : 'NO ASISTES'}
+                      <div className="space-y-1.5">
+                        <Badge className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-md italic tracking-widest", status === 'confirmed' ? "bg-green-600 shadow-md shadow-green-100" : "bg-red-600 shadow-md shadow-red-100")}>
+                          {status === 'confirmed' ? 'ASISTENCIA' : 'NO ASISTENCIA'}
                         </Badge>
-                        <p className="font-black text-lg uppercase italic text-slate-900 leading-none">{selectedPlayer.first_name} {selectedPlayer.last_name}</p>
+                        <p className="font-black text-xl uppercase italic text-slate-900 leading-none tracking-tighter">{selectedPlayer.first_name} {selectedPlayer.last_name}</p>
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <Label className="text-[9px] font-black uppercase text-slate-400 px-1 tracking-widest">Comentario (Opcional)</Label>
+                    <div className="space-y-3">
+                      <Label className="text-[10px] font-black uppercase text-slate-400 px-1 tracking-[0.2em] italic">Nota para el delegado (Opcional)</Label>
                       <Textarea 
-                        placeholder="Ej: Llego un poco tarde..."
-                        className="min-h-[100px] bg-slate-50 rounded-xl border-none resize-none p-4 text-xs font-medium"
+                        placeholder="Ej: Llego un poco tarde / Me retiro temprano..."
+                        className="min-h-[120px] bg-slate-50 rounded-2xl border-none resize-none p-5 text-sm font-medium focus-visible:ring-primary shadow-inner"
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         disabled={isSubmitting}
                       />
                     </div>
 
-                    <Button 
-                      className="w-full h-14 font-black text-xs tracking-[0.2em] rounded-xl shadow-lg bg-primary hover:bg-primary/90 uppercase italic" 
-                      onClick={handleConfirm}
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <>ENVIAR RESPUESTA <Send className="ml-2 h-4 w-4" /></>}
-                    </Button>
-                    <Button variant="ghost" className="w-full text-[9px] font-black uppercase text-slate-400" onClick={() => setRsvpStep('player')} disabled={isSubmitting}>
-                      CAMBIAR JUGADOR
-                    </Button>
+                    <div className="space-y-4">
+                      <Button 
+                        className="w-full h-16 font-black text-sm tracking-[0.25em] rounded-2xl shadow-xl bg-primary hover:bg-primary/90 uppercase italic transition-all active:scale-95" 
+                        onClick={handleConfirm}
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <>CONFIRMAR RESPUESTA <Send className="ml-3 h-5 w-5" /></>}
+                      </Button>
+                      <Button variant="ghost" className="w-full h-10 text-[10px] font-black uppercase text-slate-400 tracking-widest" onClick={() => setRsvpStep('player')} disabled={isSubmitting}>
+                        Corregir Jugador
+                      </Button>
+                    </div>
                   </div>
                 </Card>
               </div>
             )}
           </TabsContent>
 
-          <TabsContent value="list" className="space-y-6 pt-4">
-            <div className="grid grid-cols-3 gap-2">
-              <div className="bg-white p-3 rounded-2xl text-center shadow-sm border">
-                <p className="text-[8px] font-black uppercase text-green-600 mb-1">Listos</p>
-                <p className="text-xl font-black">{stats.confirmed}</p>
+          <TabsContent value="list" className="space-y-8 pt-6">
+            {/* STATS RÁPIDOS */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="bg-white p-4 rounded-[1.5rem] text-center shadow-md border-b-4 border-b-green-600">
+                <p className="text-[9px] font-black uppercase text-green-600 mb-2 italic">Confirmados</p>
+                <p className="text-3xl font-black text-slate-900 leading-none">{stats.confirmed}</p>
               </div>
-              <div className="bg-white p-3 rounded-2xl text-center shadow-sm border">
-                <p className="text-[8px] font-black uppercase text-red-500 mb-1">No van</p>
-                <p className="text-xl font-black">{stats.declined}</p>
+              <div className="bg-white p-4 rounded-[1.5rem] text-center shadow-md border-b-4 border-b-red-500">
+                <p className="text-[9px] font-black uppercase text-red-500 mb-2 italic">Bajas</p>
+                <p className="text-3xl font-black text-slate-900 leading-none">{stats.declined}</p>
               </div>
-              <div className="bg-white p-3 rounded-2xl text-center shadow-sm border">
-                <p className="text-[8px] font-black uppercase text-slate-400 mb-1">Duda</p>
-                <p className="text-xl font-black">{stats.pending}</p>
+              <div className="bg-white p-4 rounded-[1.5rem] text-center shadow-md border-b-4 border-b-slate-300">
+                <p className="text-[9px] font-black uppercase text-slate-400 mb-2 italic">Pendientes</p>
+                <p className="text-3xl font-black text-slate-900 leading-none">{stats.pending}</p>
               </div>
             </div>
 
-            <div className="space-y-6 pb-10">
-              <section className="space-y-2">
-                <h3 className="text-[9px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-2 px-2">
-                  <CheckCircle2 className="h-3 w-3 text-green-500" /> JUGADORES CONFIRMADOS
-                </h3>
-                <div className="grid gap-2">
+            <div className="space-y-8 pb-12">
+              <section className="space-y-4">
+                <div className="flex items-center justify-between px-2">
+                  <h3 className="text-[11px] font-black uppercase text-slate-900 tracking-[0.2em] flex items-center gap-2 italic">
+                    <CheckCircle2 className="h-4 w-4 text-green-500" /> LISTOS PARA EL JUEGO
+                  </h3>
+                </div>
+                <div className="grid gap-2.5">
                   {players.filter(p => p.status === 'confirmed').length > 0 ? (
                     players.filter(p => p.status === 'confirmed').map(player => (
-                      <div key={player.id} className="flex items-center justify-between p-3 bg-white rounded-xl border border-slate-100 shadow-sm">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8 rounded-lg border">
-                            <AvatarImage src={player.photo_url} />
-                            <AvatarFallback className="text-[9px] font-black uppercase">{player.first_name[0]}</AvatarFallback>
+                      <div key={player.id} className="flex items-center justify-between p-3.5 bg-white rounded-2xl border border-white shadow-sm hover:shadow-md transition-all">
+                        <div className="flex items-center gap-4">
+                          <Avatar className="h-10 w-10 rounded-xl border-2 border-slate-50 bg-slate-50">
+                            <AvatarImage src={player.photo_url} className="object-cover" />
+                            <AvatarFallback className="text-[10px] font-black uppercase text-primary bg-primary/5">{player.first_name[0]}</AvatarFallback>
                           </Avatar>
-                          <div>
-                            <p className="font-bold text-xs uppercase text-slate-800">{player.first_name} {player.last_name}</p>
-                            {player.note && <p className="text-[9px] text-slate-400 italic">"{player.note}"</p>}
+                          <div className="overflow-hidden">
+                            <p className="font-bold text-[13px] uppercase text-slate-800 leading-none tracking-tight truncate max-w-[150px]">{player.first_name} {player.last_name}</p>
+                            {player.note && (
+                              <div className="flex items-center gap-1.5 mt-1.5 text-primary">
+                                <Badge variant="secondary" className="bg-primary/5 text-[9px] font-bold border-none px-1.5 h-4 italic">"{player.note}"</Badge>
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <Badge variant="secondary" className="text-[7px] font-black uppercase bg-slate-50 text-slate-400">{player.position}</Badge>
+                        <Badge variant="outline" className="text-[8px] font-black uppercase bg-slate-50/50 text-slate-400 border-slate-100 tracking-tighter">
+                          {player.position}
+                        </Badge>
                       </div>
                     ))
                   ) : (
-                    <p className="text-center py-6 text-[10px] font-bold text-slate-300 uppercase tracking-widest bg-white rounded-xl border border-dashed">Nadie confirmado aún</p>
+                    <div className="text-center py-12 bg-white/40 rounded-[2rem] border-2 border-dashed">
+                       <p className="text-[11px] font-black uppercase text-slate-300 tracking-widest italic">Nadie ha confirmado aún</p>
+                    </div>
                   )}
                 </div>
               </section>
 
               {stats.pending > 0 && (
-                <section className="space-y-2 opacity-60">
-                  <h3 className="text-[9px] font-black uppercase text-slate-400 tracking-widest flex items-center gap-2 px-2">
-                    <Clock className="h-3 w-3" /> PENDIENTES
+                <section className="space-y-4 opacity-70">
+                  <h3 className="text-[11px] font-black uppercase text-slate-500 tracking-[0.2em] flex items-center gap-2 px-2 italic">
+                    <Clock className="h-4 w-4 text-amber-500" /> JUGADORES EN DUDA
                   </h3>
                   <div className="flex flex-wrap gap-2 px-2">
                     {players.filter(p => p.status === 'pending').map(player => (
-                      <div key={player.id} className="bg-white border rounded-lg px-2.5 py-1.5 text-[9px] font-bold uppercase text-slate-500">
+                      <div key={player.id} className="bg-white/80 border border-white rounded-xl px-3 py-2 text-[10px] font-black uppercase text-slate-500 shadow-sm italic">
                         {player.first_name}
                       </div>
                     ))}
@@ -475,9 +532,10 @@ export default function PublicRSVPPage() {
         </Tabs>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/80 backdrop-blur-md border-t text-center">
-        <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.4em]">
-          Powered by <span className="text-primary italic">SPORTIX</span>
+      {/* FOOTER FIXO */}
+      <div className="fixed bottom-0 left-0 right-0 p-5 bg-white/70 backdrop-blur-xl border-t border-white/20 text-center z-50">
+        <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.4em] italic">
+          Gestión Deportiva por <span className="text-primary not-italic">SPORTIX</span>
         </p>
       </div>
     </div>
