@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
@@ -29,7 +28,7 @@ import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import type { Match } from "@/lib/types"
 
-// --- MOCK DATA ---
+// --- MOCK PLAYERS ---
 const MOCK_PLAYERS = [
   { id: 'p1', name: 'Óscar', position: 'Arquero', nickname: 'Oskitar' },
   { id: 'p2', name: 'Barbas', position: 'Delantero', nickname: 'El Capi' },
@@ -139,7 +138,7 @@ export function AttendanceDialog({ isOpen, onClose, match }: AttendanceDialogPro
                 <Users className="h-4 w-4 text-primary" /> Asistencia
               </DialogTitle>
               <DialogDescription className="text-[10px] uppercase font-bold tracking-tight mt-0.5">
-                vs {match.rivalName} • {match.date.split('T')[0]}
+                vs {match.rival_name || 'Rival'} • {match.date ? match.date.split('T')[0] : 'Fecha por definir'}
               </DialogDescription>
             </div>
             <div className="flex gap-1">
