@@ -298,7 +298,7 @@ function PlayerRow({ player, onStatusChange }: {
   return (
     <div className={cn(
       "flex items-center justify-between p-3 bg-white rounded-2xl shadow-sm border border-transparent transition-all",
-      player.status === 'pending' ? "border-slate-100" : "opacity-90"
+      player.status === 'pending' ? "border-slate-100 ring-1 ring-slate-100" : "opacity-95"
     )}>
       <div className="flex items-center gap-3 overflow-hidden">
         <Avatar className="h-10 w-10 border-2 border-slate-50 shadow-inner">
@@ -308,44 +308,53 @@ function PlayerRow({ player, onStatusChange }: {
           </AvatarFallback>
         </Avatar>
         <div className="overflow-hidden">
-          <p className="font-bold text-sm text-slate-900 truncate">{player.first_name} {player.last_name}</p>
-          <p className="text-[10px] font-bold text-muted-foreground uppercase">{player.position}</p>
+          <p className="font-bold text-sm text-slate-900 truncate leading-tight">{player.first_name} {player.last_name}</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">{player.position}</p>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border">
+      <div className="flex items-center gap-1 bg-slate-100/50 p-1.5 rounded-xl border border-slate-200/60">
         <Button 
           size="icon" 
           variant="ghost" 
+          title="Asiste"
           onClick={() => onStatusChange(player.id, 'confirmed')}
           className={cn(
-            "h-8 w-8 rounded-lg transition-all",
-            player.status === 'confirmed' ? "bg-green-600 text-white shadow-md hover:bg-green-700 hover:text-white" : "text-slate-300 hover:text-green-600"
+            "h-9 w-9 rounded-lg transition-all duration-300",
+            player.status === 'confirmed' 
+              ? "bg-green-600 text-white shadow-lg shadow-green-200 scale-105 hover:bg-green-700 hover:text-white" 
+              : "text-slate-400 hover:text-green-600 hover:bg-green-50"
           )}
         >
-          <CheckCircle2 className="h-4 w-4" />
+          <CheckCircle2 className="h-5 w-5" />
         </Button>
         <Button 
           size="icon" 
           variant="ghost" 
+          title="No va"
           onClick={() => onStatusChange(player.id, 'declined')}
           className={cn(
-            "h-8 w-8 rounded-lg transition-all",
-            player.status === 'declined' ? "bg-red-600 text-white shadow-md hover:bg-red-700 hover:text-white" : "text-slate-300 hover:text-red-600"
+            "h-9 w-9 rounded-lg transition-all duration-300",
+            player.status === 'declined' 
+              ? "bg-red-600 text-white shadow-lg shadow-red-200 scale-105 hover:bg-red-700 hover:text-white" 
+              : "text-slate-400 hover:text-red-600 hover:bg-red-50"
           )}
         >
-          <XCircle className="h-4 w-4" />
+          <XCircle className="h-5 w-5" />
         </Button>
         <Button 
           size="icon" 
           variant="ghost" 
+          title="Pendiente"
           onClick={() => onStatusChange(player.id, 'pending')}
           className={cn(
-            "h-8 w-8 rounded-lg transition-all",
-            player.status === 'pending' ? "bg-amber-500 text-white shadow-md hover:bg-amber-600 hover:text-white" : "text-slate-300 hover:text-amber-600"
+            "h-9 w-9 rounded-lg transition-all duration-300",
+            player.status === 'pending' 
+              ? "bg-amber-500 text-white shadow-lg shadow-amber-200 scale-105 hover:bg-amber-600 hover:text-white" 
+              : "text-slate-400 hover:text-amber-600 hover:bg-amber-50"
           )}
         >
-          <Clock className="h-4 w-4" />
+          <Clock className="h-5 w-5" />
         </Button>
       </div>
     </div>
