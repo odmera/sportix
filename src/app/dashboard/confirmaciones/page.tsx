@@ -17,7 +17,8 @@ import {
   MessageCircle,
   ChevronDown,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  ExternalLink
 } from 'lucide-react'
 import {
   Card,
@@ -160,9 +161,14 @@ export default function ConfirmacionesPage() {
     <div className="max-w-3xl mx-auto space-y-6 pb-20 px-4">
       {/* HEADER MINIMALISTA */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" asChild className="rounded-full gap-2">
-          <Link href="/dashboard/partidos"><ArrowLeft className="h-4 w-4" /> Partidos</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" size="sm" asChild className="rounded-full gap-2">
+            <Link href="/dashboard/partidos"><ArrowLeft className="h-4 w-4" /> Partidos</Link>
+          </Button>
+          <Button variant="outline" size="sm" asChild className="rounded-full gap-2 border-primary/20 text-primary">
+            <Link href={`/rsvp/${matchId}`} target="_blank"><ExternalLink className="h-4 w-4" /> Ver Vista Jugador</Link>
+          </Button>
+        </div>
         <Button size="sm" onClick={generateReminder} className="gap-2 bg-green-600 hover:bg-green-700 text-white rounded-full h-9">
           <Share2 className="h-4 w-4" /> Recordatorio
         </Button>
