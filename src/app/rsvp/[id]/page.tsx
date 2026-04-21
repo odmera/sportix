@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -58,9 +59,12 @@ interface PlayerRSVP {
 }
 
 export default function PublicRSVPPage() {
-  const { id: matchId } = useParams();
+  const params = useParams();
+  const matchId = params?.id as string;
   const { toast } = useToast();
-  const supabase = createClient();
+  
+  // Memoize supabase client to avoid infinite loops in dependencies
+  const supabase = useMemo(() => createClient(), []);
 
   const [match, setMatch] = useState<MatchData | null>(null);
   const [players, setPlayers] = useState<PlayerRSVP[]>([]);
@@ -80,19 +84,21 @@ export default function PublicRSVPPage() {
     if (!matchId) return;
     setIsLoading(true);
     try {
-      const { data: matchData } = await supabase
+      const { data: matchData, error: matchError } = await supabase
         .from('matches')
         .select('*, rival:opponents(name, logo_url), team:teams(name, identity_color, logo_url), field:fields(name), league:leagues(name)')
         .eq('id', matchId)
         .single();
 
+      if (matchError) throw matchError;
+
       if (matchData) {
         setMatch({
           id: matchData.id,
-          team_name: matchData.team?.name,
+          team_name: matchData.team?.name || 'Tu Equipo',
           team_logo: matchData.team?.logo_url,
           team_color: matchData.team?.identity_color,
-          rival_name: matchData.rival?.name,
+          rival_name: matchData.rival?.name || 'Rival',
           rival_logo: matchData.rival?.logo_url,
           date: matchData.date,
           field_name: matchData.field?.name,
@@ -100,10 +106,12 @@ export default function PublicRSVPPage() {
         });
       }
 
-      const { data: callupsData } = await supabase
+      const { data: callupsData, error: callupsError } = await supabase
         .from('match_callups')
         .select('*, players(*)')
         .eq('match_id', matchId);
+
+      if (callupsError) throw callupsError;
 
       if (callupsData) {
         setPlayers(callupsData.map((c: any) => ({
@@ -117,7 +125,7 @@ export default function PublicRSVPPage() {
         })));
       }
     } catch (error) {
-      console.error(error);
+      console.error("Error fetching RSVP data:", error);
     } finally {
       setIsLoading(false);
     }
@@ -198,6 +206,7 @@ export default function PublicRSVPPage() {
       <div className="min-h-screen bg-muted/10 flex flex-col items-center justify-center p-6 text-center">
         <Shield className="h-12 w-12 text-muted-foreground/20 mb-4" />
         <h2 className="text-xl font-bold uppercase tracking-tight">Partido no encontrado</h2>
+        <p className="text-sm text-muted-foreground mt-2">El enlace podría haber expirado o ser incorrecto.</p>
       </div>
     );
   }
@@ -532,7 +541,7 @@ export default function PublicRSVPPage() {
         </Tabs>
       </div>
 
-      {/* FOOTER FIXO */}
+      {/* FOOTER FIJO */}
       <div className="fixed bottom-0 left-0 right-0 p-5 bg-white/70 backdrop-blur-xl border-t border-white/20 text-center z-50">
         <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.4em] italic">
           Gestión Deportiva por <span className="text-primary not-italic">SPORTIX</span>
