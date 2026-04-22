@@ -23,7 +23,8 @@ import {
   Map,
   AlertCircle,
   CalendarCheck2,
-  TrendingUp
+  TrendingUp,
+  Edit2
 } from 'lucide-react'
 import {
   Card,
@@ -94,6 +95,7 @@ export default function PartidosPage() {
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
   const [isResultOpen, setIsResultOpen] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [editingMatchData, setEditingMatchData] = useState<Match | null>(null);
   const [previewMsgData, setPreviewMsgData] = useState<{title: string, body: string} | null>(null);
 
   const [formRivalId, setFormRivalId] = useState<string>('');
@@ -124,7 +126,6 @@ export default function PartidosPage() {
       if (leaguesRes.data) setLeagues(leaguesRes.data);
       
       if (matchesRes.data) {
-        // En un escenario real, haríamos un join con match_callups para traer el conteo de confirmados
         const formattedMatches = matchesRes.data.map((m: any) => ({
           ...m,
           rival_name: m.rival?.name,
@@ -149,7 +150,7 @@ export default function PartidosPage() {
     fetchData();
   }, [fetchData]);
 
-  const handleCreateMatch = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveMatch = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!clubId || isSubmitting) return;
     setIsSubmitting(true);
@@ -167,7 +168,7 @@ export default function PartidosPage() {
       matchDate = rawTime ? `${rawDate}T${rawTime}:00` : `${rawDate}T00:00:00`;
     }
 
-    const newMatchData = {
+    const matchPayload = {
       team_id: formMyTeamId,
       rival_id: formRivalId,
       field_id: fieldId === 'none' || !fieldId ? null : fieldId,
@@ -175,15 +176,25 @@ export default function PartidosPage() {
       date: matchDate,
       match_type: matchType,
       club_id: clubId,
-      status: 'upcoming'
     };
 
     try {
-      const { error } = await supabase.from('matches').insert(newMatchData);
-      if (error) throw error;
+      if (editingMatchData) {
+        const { error } = await supabase
+          .from('matches')
+          .update(matchPayload)
+          .eq('id', editingMatchData.id);
+        
+        if (error) throw error;
+        toast({ title: "Partido Actualizado", description: "Los cambios han sido guardados." });
+      } else {
+        const { error } = await supabase.from('matches').insert({ ...matchPayload, status: 'upcoming' });
+        if (error) throw error;
+        toast({ title: "Partido Programado", description: "El encuentro ha sido registrado exitosamente." });
+      }
 
-      toast({ title: "Partido Programado", description: "El encuentro ha sido registrado exitosamente." });
       setIsCreateOpen(false);
+      setEditingMatchData(null);
       setFormRivalId('');
       setFormMyTeamId('');
       fetchData();
@@ -192,6 +203,13 @@ export default function PartidosPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const openEditDialog = (match: Match) => {
+    setEditingMatchData(match);
+    setFormMyTeamId(match.team_id);
+    setFormRivalId(match.rival_id);
+    setIsCreateOpen(true);
   };
 
   const handleSaveResult = async (matchId: string, result: { goals_for: number, goals_against: number, is_walkover: boolean }, stats: MatchPlayerStats[]) => {
@@ -276,7 +294,7 @@ export default function PartidosPage() {
 
           <Dialog open={isCreateOpen} onOpenChange={(open) => {
             setIsCreateOpen(open);
-            if(!open) { setFormRivalId(''); setFormMyTeamId(''); }
+            if(!open) { setEditingMatchData(null); setFormRivalId(''); setFormMyTeamId(''); }
           }}>
             <DialogTrigger asChild>
               <Button className="bg-primary text-primary-foreground font-headline shadow-md">
@@ -286,12 +304,13 @@ export default function PartidosPage() {
             <DialogContent className="sm:max-w-[550px] p-0 overflow-hidden">
               <DialogHeader className="p-6 bg-muted/30 border-b">
                 <DialogTitle className="text-2xl font-headline flex items-center gap-2">
-                   <PlusCircle className="h-6 w-6 text-primary" /> Nuevo Partido
+                   {editingMatchData ? <Edit2 className="h-6 w-6 text-primary" /> : <PlusCircle className="h-6 w-6 text-primary" />}
+                   {editingMatchData ? "Editar Partido" : "Nuevo Partido"}
                 </DialogTitle>
-                <DialogDescription>Completa la ficha técnica para programar el encuentro.</DialogDescription>
+                <DialogDescription>Completa la ficha técnica para {editingMatchData ? "actualizar" : "programar"} el encuentro.</DialogDescription>
               </DialogHeader>
               
-              <form onSubmit={handleCreateMatch} className="space-y-0">
+              <form onSubmit={handleSaveMatch} className="space-y-0">
                 <div className="max-h-[70vh] overflow-y-auto px-6 py-6 space-y-8">
                   <div className="flex items-center justify-between gap-4 bg-primary/5 p-6 rounded-2xl border-2 border-dashed border-primary/20">
                     <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
@@ -327,7 +346,7 @@ export default function PartidosPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-xs">Selecciona tu equipo *</Label>
-                        <Select name="teamId" required onValueChange={setFormMyTeamId}>
+                        <Select name="teamId" required value={formMyTeamId} onValueChange={setFormMyTeamId}>
                           <SelectTrigger className="h-11"><SelectValue placeholder="Elegir equipo" /></SelectTrigger>
                           <SelectContent>
                             {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
@@ -345,14 +364,14 @@ export default function PartidosPage() {
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs">Torneo / Liga *</Label>
-                        <Select name="leagueId" required>
+                        <Select name="leagueId" required defaultValue={editingMatchData?.league_id}>
                           <SelectTrigger className="h-11"><SelectValue placeholder="Seleccionar liga" /></SelectTrigger>
                           <SelectContent>{leagues.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs">Tipo de Encuentro *</Label>
-                        <Select name="type" required defaultValue="Liga">
+                        <Select name="type" required defaultValue={editingMatchData?.match_type || "Liga"}>
                           <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Liga">Liga Oficial</SelectItem>
@@ -376,19 +395,29 @@ export default function PartidosPage() {
                         <Label className="text-xs">Fecha del Partido</Label>
                         <div className="relative">
                           <CalendarIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input name="date" type="date" className="pl-10 h-11" />
+                          <Input 
+                            name="date" 
+                            type="date" 
+                            className="pl-10 h-11" 
+                            defaultValue={editingMatchData?.date ? editingMatchData.date.split('T')[0] : ''}
+                          />
                         </div>
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs">Hora de Inicio</Label>
                         <div className="relative">
                           <Clock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input name="time" type="time" className="pl-10 h-11" />
+                          <Input 
+                            name="time" 
+                            type="time" 
+                            className="pl-10 h-11" 
+                            defaultValue={editingMatchData?.date && editingMatchData.date.includes('T') ? editingMatchData.date.split('T')[1].substring(0, 5) : ''}
+                          />
                         </div>
                       </div>
                       <div className="space-y-2 col-span-2">
                         <Label className="text-xs">Sede / Cancha</Label>
-                        <Select name="fieldId" defaultValue="none">
+                        <Select name="fieldId" defaultValue={editingMatchData?.field_id || "none"}>
                           <SelectTrigger className="h-11">
                              <div className="flex items-center gap-2">
                                <Map className="h-4 w-4 text-muted-foreground" />
@@ -407,7 +436,7 @@ export default function PartidosPage() {
 
                 <DialogFooter className="p-6 bg-muted/30 border-t">
                   <Button type="submit" className="w-full h-12 text-lg font-headline gap-2" disabled={isSubmitting}>
-                    {isSubmitting ? "Guardando..." : <><Check className="h-5 w-5" /> Guardar y Programar</>}
+                    {isSubmitting ? "Guardando..." : <><Check className="h-5 w-5" /> {editingMatchData ? "Actualizar Partido" : "Guardar y Programar"}</>}
                   </Button>
                 </DialogFooter>
               </form>
@@ -489,6 +518,9 @@ export default function PartidosPage() {
                             <Button size="sm" variant="default" className="w-full sm:w-auto gap-2 font-headline h-9" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
                               <Trophy className="h-4 w-4" /> Resultados
                             </Button>
+                            <Button size="sm" variant="outline" className="w-full sm:w-auto gap-2 h-9" onClick={() => openEditDialog(match)}>
+                              <Edit2 className="h-4 w-4" /> Editar
+                            </Button>
                             <Button size="sm" variant="outline" className="w-full sm:w-auto gap-2 h-9" asChild>
                               <Link href={`/dashboard/convocatorias?matchId=${match.id}`}><Users className="h-4 w-4" /> Convocatoria</Link>
                             </Button>
@@ -533,6 +565,9 @@ export default function PartidosPage() {
                               <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleOpenGroupPreview(match)}>
                                 <Share2 className="h-4 w-4 text-green-600" />
                               </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => openEditDialog(match)}>
+                                <Edit2 className="h-4 w-4 text-primary" />
+                              </Button>
                               <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
                                 <Trophy className="h-4 w-4" />
                               </Button>
@@ -564,6 +599,7 @@ export default function PartidosPage() {
                            {match.date ? format(new Date(match.date), "dd MMMM, yyyy", { locale: es }) : "Fecha no registrada"}
                          </span>
                          {match.is_walkover && <Badge className="bg-amber-600 text-[8px] h-4">W.O.</Badge>}
+                         <span className="text-[10px] text-muted-foreground italic">— {match.field_name || "Sin sede"}</span>
                       </div>
                       <div className="flex items-center gap-6">
                         <div className="flex flex-col items-center gap-1.5 flex-1 max-w-[100px] overflow-hidden">
@@ -596,7 +632,10 @@ export default function PartidosPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center justify-end">
                        <Button variant="outline" size="sm" className="h-9 gap-2 font-headline" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
-                          <Edit3 className="h-4 w-4" /> Editar Ficha
+                          <Trophy className="h-4 w-4" /> Editar Ficha
+                       </Button>
+                       <Button variant="outline" size="sm" className="h-9 gap-2" onClick={() => openEditDialog(match)}>
+                          <Edit2 className="h-4 w-4" /> Editar Datos
                        </Button>
                        <Button variant="outline" size="sm" className="h-9 gap-2 text-primary border-primary/20" asChild>
                           <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}><UserCheck className="h-4 w-4" /> Confirmaciones</Link>
