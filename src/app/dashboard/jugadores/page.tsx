@@ -33,7 +33,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs"
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -66,6 +66,8 @@ const positions: PlayerPosition[] = [
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
+
+const NICKNAMES_POOL = ["Barbas", "Muri", "Zorro", "Pequeñas cosas", "Chiqui", "Chispy", "Ninja", "Labrada"];
 
 const calculateAge = (birthDate: string | null | undefined) => {
   if (!birthDate) return 'N/A';
@@ -103,6 +105,7 @@ export default function JugadoresPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [dynamicNicknamePlaceholder, setDynamicNicknamePlaceholder] = useState("Ej: El Toro");
 
   const [formValues, setFormValues] = useState<Partial<Player>>({
     status: 'Activo'
@@ -132,6 +135,14 @@ export default function JugadoresPage() {
     fetchData();
   }, [fetchData]);
 
+  // Placeholder dinámico al abrir el diálogo
+  useEffect(() => {
+    if (isFormDialogOpen) {
+      const randomIndex = Math.floor(Math.random() * NICKNAMES_POOL.length);
+      setDynamicNicknamePlaceholder(`Ej: ${NICKNAMES_POOL[randomIndex]}`);
+    }
+  }, [isFormDialogOpen]);
+
   const filteredPlayers = useMemo(() => {
     return players.filter(p => {
       const fullName = `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase();
@@ -159,7 +170,6 @@ export default function JugadoresPage() {
     }
   };
 
-  // Validates mandatory fields from Step 1
   const isStep1Valid = useMemo(() => {
     const v = formValues;
     return !!(
@@ -316,6 +326,23 @@ export default function JugadoresPage() {
   }
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
 
+  const handleDownloadPhoto = async (url: string, name: string) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `foto-${name.toLowerCase()}-${Date.now()}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Error al descargar' });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -357,7 +384,6 @@ export default function JugadoresPage() {
             
             <form ref={formRef} onSubmit={handleSavePlayer} className="space-y-0">
               <div className="p-6 pt-2">
-                {/* STEP 1: IDENTIDAD Y ASIGNACIÓN OBLIGATORIA */}
                 {currentStep === 1 && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
                     <div className="flex flex-col md:flex-row gap-6 items-start">
@@ -390,7 +416,12 @@ export default function JugadoresPage() {
                         </div>
                         <div className="space-y-2">
                           <Label>Apodo / Seudónimo</Label>
-                          <Input name="nickname" value={formValues.nickname || ''} onChange={handleInputChange} placeholder="Ej: El Toro" />
+                          <Input 
+                            name="nickname" 
+                            value={formValues.nickname || ''} 
+                            onChange={handleInputChange} 
+                            placeholder={dynamicNicknamePlaceholder} 
+                          />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-2">
@@ -454,7 +485,6 @@ export default function JugadoresPage() {
                   </div>
                 )}
 
-                {/* STEP 2: PERFIL FÍSICO Y SALUD */}
                 {currentStep === 2 && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
                     <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
@@ -492,7 +522,6 @@ export default function JugadoresPage() {
                   </div>
                 )}
 
-                {/* STEP 3: ASIGNACIÓN DEPORTIVA (SECUNDARIA) */}
                 {currentStep === 3 && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
                     <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
@@ -530,7 +559,6 @@ export default function JugadoresPage() {
                   </div>
                 )}
 
-                {/* STEP 4: CONTACTO Y EMERGENCIA */}
                 {currentStep === 4 && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-right-2 duration-300">
                     <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest">
