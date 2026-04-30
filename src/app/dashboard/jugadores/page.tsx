@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -33,7 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -756,7 +755,7 @@ export default function JugadoresPage() {
                           <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
                           <TableCell>{teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}</TableCell>
                           <TableCell className="text-right">
-                             <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                             <Switch checked={player.enabled} onCheckedChange={(checked) => togglePlayerStatus(player)} />
                           </TableCell>
                         </TableRow>
                       ))
