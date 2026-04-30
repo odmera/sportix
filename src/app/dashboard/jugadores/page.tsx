@@ -26,7 +26,10 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
-  Save
+  Save,
+  Minus,
+  History,
+  ShieldAlert
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -40,6 +43,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -49,7 +53,7 @@ import { useUserSession } from '@/contexts/user-role-context'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ComingSoonOverlay } from '@/components/coming-soon-overlay'
 import { uploadFile } from '@/lib/supabase/storage'
-import type { Player, PlayerPosition } from '@/lib/types'
+import type { Player, PlayerPosition, MatchPlayerStats } from '@/lib/types'
 
 const positions: PlayerPosition[] = [
   'Portero', 
@@ -67,6 +71,13 @@ const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
 const NICKNAMES_POOL = ["Barbas", "Muri", "Zorro", "Pequeñas cosas", "Chiqui", "Chispy", "Ninja", "Labrada"];
+
+// --- MOCK DATA PARA HISTORIAL DE PARTIDOS ---
+const MOCK_MATCH_HISTORY = [
+  { id: 'm1', rival: 'Milanso FC', date: '2024-05-15', goals: 2, assists: 1, yellow_card: false, red_card: false },
+  { id: 'm2', rival: 'Deportivo Cali', date: '2024-05-22', goals: 1, assists: 0, yellow_card: true, red_card: false },
+  { id: 'm3', rival: 'América', date: '2024-05-29', goals: 0, assists: 0, yellow_card: false, red_card: false },
+];
 
 const calculateAge = (birthDate: string | null | undefined) => {
   if (!birthDate) return 'N/A';
@@ -105,6 +116,9 @@ export default function JugadoresPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dynamicNicknamePlaceholder, setDynamicNicknamePlaceholder] = useState("Ej: El Toro");
+
+  // Estado para el editor de estadísticas por partido
+  const [editingMatchStats, setEditingMatchStats] = useState<any | null>(null);
 
   const [formValues, setFormValues] = useState<Partial<Player>>({
     status: 'Activo'
@@ -340,6 +354,15 @@ export default function JugadoresPage() {
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error al descargar' });
     }
+  };
+
+  const handleSaveMatchStats = () => {
+    // Aquí iría la lógica de Supabase real
+    toast({
+      title: "Estadísticas Actualizadas",
+      description: "Los datos del partido han sido ajustados correctamente."
+    });
+    setEditingMatchStats(null);
   };
 
   return (
@@ -768,6 +791,7 @@ export default function JugadoresPage() {
         </CardContent>
       </Card>
 
+      {/* --- DIÁLOGO DE FICHA TÉCNICA DEL JUGADOR --- */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
         <DialogContent className="max-w-3xl p-0 overflow-hidden">
           <DialogHeader className="sr-only">
@@ -814,16 +838,6 @@ export default function JugadoresPage() {
                       >
                         <Download className="h-3.5 w-3.5" /> Descargar Foto
                       </Button>
-                      <Button 
-                        asChild
-                        variant="secondary" 
-                        size="sm" 
-                        className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
-                      >
-                        <a href={viewingPlayer.photo_url} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink className="h-3.5 w-3.5" /> Ver Grande
-                        </a>
-                      </Button>
                     </>
                   )}
                 </div>
@@ -845,11 +859,12 @@ export default function JugadoresPage() {
                 </div>
 
                 <Tabs defaultValue="general" className="w-full">
-                  <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6">
-                    <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Información</TabsTrigger>
-                    <TabsTrigger value="health" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Salud y Emergencia</TabsTrigger>
-                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Estadísticas</TabsTrigger>
-                    <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4">Disciplina</TabsTrigger>
+                  <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6 overflow-x-auto scrollbar-hide">
+                    <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Información</TabsTrigger>
+                    <TabsTrigger value="health" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Salud</TabsTrigger>
+                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Resumen</TabsTrigger>
+                    <TabsTrigger value="history" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Partidos</TabsTrigger>
+                    <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Disciplina</TabsTrigger>
                   </TabsList>
 
                   <TabsContent value="general" className="space-y-8">
@@ -998,10 +1013,45 @@ export default function JugadoresPage() {
                     </div>
                     <div className="mt-6 p-4 rounded-lg bg-muted/20 border-dashed border-2">
                         <p className="text-xs text-center text-muted-foreground">
-                            El historial detallado de rendimiento por partido se habilitará cuando se registren actas de juego oficiales.
+                            Este es un resumen histórico. Para ver el detalle por cada encuentro, ve a la pestaña "Partidos".
                         </p>
                     </div>
                     <ComingSoonOverlay />
+                  </TabsContent>
+
+                  {/* --- NUEVA SECCIÓN: ESTADÍSTICAS POR PARTIDO --- */}
+                  <TabsContent value="history" className="space-y-4">
+                    <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 uppercase tracking-widest text-primary">
+                      <History className="h-4 w-4" /> Estadísticas por partido
+                    </h3>
+                    
+                    <div className="space-y-3">
+                      {MOCK_MATCH_HISTORY.map((match) => (
+                        <div 
+                          key={match.id} 
+                          className="flex items-center justify-between p-4 bg-white border rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer group"
+                          onClick={() => setEditingMatchStats(match)}
+                        >
+                          <div className="flex flex-col">
+                            <span className="text-xs font-bold text-muted-foreground">{format(new Date(match.date), 'dd MMM, yyyy', { locale: es })}</span>
+                            <span className="font-bold text-sm">vs. {match.rival}</span>
+                          </div>
+                          
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-3 text-sm">
+                              {match.goals > 0 && <span title="Goles">⚽ {match.goals}</span>}
+                              {match.assists > 0 && <span title="Asistencias">🎯 {match.assists}</span>}
+                              {match.yellow_card && <div className="h-4 w-3 bg-amber-400 rounded-sm shadow-sm" title="Amarilla" />}
+                              {match.red_card && <div className="h-4 w-3 bg-red-600 rounded-sm shadow-sm" title="Roja" />}
+                              {!match.goals && !match.assists && !match.yellow_card && !match.red_card && <span className="text-muted-foreground/30 font-black">-</span>}
+                            </div>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </TabsContent>
 
                   <TabsContent value="discipline" className="relative min-h-[300px]">
@@ -1040,6 +1090,114 @@ export default function JugadoresPage() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* --- DIÁLOGO: EDITOR DE ESTADÍSTICAS POR PARTIDO (MATCH STATS EDITOR) --- */}
+      <Dialog open={!!editingMatchStats} onOpenChange={(open) => !open && setEditingMatchStats(null)}>
+        <DialogContent className="max-w-md p-0 overflow-hidden">
+          <DialogHeader className="p-6 bg-muted/30 border-b">
+            <DialogTitle className="text-xl font-headline flex items-center gap-2">
+               <Target className="h-5 w-5 text-primary" /> Editar Estadísticas
+            </DialogTitle>
+            <DialogDescription className="text-xs font-bold uppercase">
+               vs. {editingMatchStats?.rival} • {editingMatchStats?.date}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="p-6 space-y-8">
+            <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-[10px] font-bold text-amber-800 leading-tight">
+                ADVERTENCIA: Estos ajustes afectan directamente el acta oficial del partido y la tabla de goleadores.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-8">
+              <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                   ⚽ GOLES
+                </Label>
+                <div className="flex items-center gap-3">
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className="h-10 w-10 rounded-xl"
+                    onClick={() => setEditingMatchStats({...editingMatchStats, goals: Math.max(0, editingMatchStats.goals - 1)})}
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <span className="text-2xl font-black w-8 text-center">{editingMatchStats?.goals}</span>
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className="h-10 w-10 rounded-xl"
+                    onClick={() => setEditingMatchStats({...editingMatchStats, goals: editingMatchStats.goals + 1})}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                   🎯 ASISTENCIAS
+                </Label>
+                <div className="flex items-center gap-3">
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className="h-10 w-10 rounded-xl"
+                    onClick={() => setEditingMatchStats({...editingMatchStats, assists: Math.max(0, editingMatchStats.assists - 1)})}
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                  <span className="text-2xl font-black w-8 text-center">{editingMatchStats?.assists}</span>
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    className="h-10 w-10 rounded-xl"
+                    onClick={() => setEditingMatchStats({...editingMatchStats, assists: editingMatchStats.assists + 1})}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-4 border-t border-dashed">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sanciones</Label>
+              <div className="grid grid-cols-1 gap-3">
+                <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
+                   <div className="flex items-center gap-3">
+                      <div className="h-6 w-4 bg-amber-400 rounded shadow-sm" />
+                      <span className="text-xs font-bold">Tarjeta Amarilla</span>
+                   </div>
+                   <Switch 
+                     checked={editingMatchStats?.yellow_card} 
+                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, yellow_card: checked})}
+                   />
+                </div>
+                <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
+                   <div className="flex items-center gap-3">
+                      <div className="h-6 w-4 bg-red-600 rounded shadow-sm" />
+                      <span className="text-xs font-bold">Tarjeta Roja</span>
+                   </div>
+                   <Switch 
+                     checked={editingMatchStats?.red_card} 
+                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, red_card: checked})}
+                   />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="p-6 bg-muted/30 border-t">
+            <Button variant="ghost" onClick={() => setEditingMatchStats(null)} className="flex-1">Cancelar</Button>
+            <Button onClick={handleSaveMatchStats} className="flex-1 gap-2 font-headline bg-primary">
+              <Save className="h-4 w-4" /> Guardar Cambios
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
