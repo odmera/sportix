@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -27,7 +26,8 @@ import {
   Edit2,
   MoreVertical,
   Trash2,
-  Settings2
+  Settings2,
+  Layout
 } from 'lucide-react'
 import {
   Card,
@@ -503,6 +503,11 @@ export default function PartidosPage() {
                               <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
                                 <LayoutList className="mr-2 h-4 w-4" /> Control de Asistencia
                               </DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href={`/dashboard/alineacion?matchId=${match.id}`}>
+                                  <Layout className="mr-2 h-4 w-4" /> Armar Alineación
+                                </Link>
+                              </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem asChild>
                                 <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
@@ -613,6 +618,11 @@ export default function PartidosPage() {
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => openEditDialog(match)}>
                                   <Edit2 className="mr-2 h-4 w-4" /> Editar Datos
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/dashboard/alineacion?matchId=${match.id}`}>
+                                    <Layout className="mr-2 h-4 w-4" /> Alineación
+                                  </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
                                   <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>

@@ -1,4 +1,3 @@
-
 export interface UserProfile {
   name: string;
   logoUrl?: string;
@@ -168,6 +167,14 @@ export interface MatchPlayerStats {
   red_card: boolean;
   saves?: number;
   goals_conceded?: number;
+}
+
+export interface MatchLineup {
+  id: string;
+  match_id: string;
+  player_id: string;
+  position_key: string;
+  is_starter: boolean;
 }
 
 // Re-exporting aliases for backward compatibility (Sport Management Only)
