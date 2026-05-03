@@ -715,6 +715,7 @@ export default function JugadoresPage() {
                   <TableHeader className="bg-muted/50">
                     <TableRow>
                       <TableHead>Jugador</TableHead>
+                      <TableHead className="text-center">#</TableHead>
                       <TableHead>Edad</TableHead>
                       <TableHead>Equipo</TableHead>
                       <TableHead>Posición</TableHead>
@@ -725,9 +726,9 @@ export default function JugadoresPage() {
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow><TableCell colSpan={7} className="text-center py-10"><Skeleton className="h-20 w-full" /></TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="text-center py-10"><Skeleton className="h-20 w-full" /></TableCell></TableRow>
                     ) : filteredPlayers.length === 0 ? (
-                      <TableRow><TableCell colSpan={7} className="text-center py-10 text-muted-foreground">No hay jugadores que coincidan.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">No hay jugadores que coincidan.</TableCell></TableRow>
                     ) : (
                       filteredPlayers.map(player => (
                         <TableRow key={player.id} className="hover:bg-muted/30">
@@ -748,6 +749,9 @@ export default function JugadoresPage() {
                               </div>
                             </div>
                           </TableCell>
+                          <TableCell className="text-center font-black text-slate-400">
+                             {player.shirt_number ? <Badge variant="outline" className="font-black text-xs h-6 min-w-[24px] justify-center">{player.shirt_number}</Badge> : '--'}
+                          </TableCell>
                           <TableCell className="font-black text-primary">{calculateAge(player.birth_date)}</TableCell>
                           <TableCell>
                             <Badge variant="secondary" className="font-normal text-[10px]">
@@ -764,7 +768,7 @@ export default function JugadoresPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center">
-                            <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                            <Switch checked={player.enabled} onValueChange={() => togglePlayerStatus(player)} />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
@@ -802,7 +806,7 @@ export default function JugadoresPage() {
                           <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
                           <TableCell>{teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}</TableCell>
                           <TableCell className="text-right">
-                             <Switch checked={player.enabled} onCheckedChange={(checked) => togglePlayerStatus(player)} />
+                             <Switch checked={player.enabled} onValueChange={(checked) => togglePlayerStatus(player)} />
                           </TableCell>
                         </TableRow>
                       ))
@@ -1199,7 +1203,7 @@ export default function JugadoresPage() {
                    </div>
                    <Switch 
                      checked={editingMatchStats?.yellow_card} 
-                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, yellow_card: checked})}
+                     onValueChange={(checked) => setEditingMatchStats({...editingMatchStats, yellow_card: checked})}
                    />
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
@@ -1209,7 +1213,7 @@ export default function JugadoresPage() {
                    </div>
                    <Switch 
                      checked={editingMatchStats?.red_card} 
-                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, red_card: checked})}
+                     onValueChange={(checked) => setEditingMatchStats({...editingMatchStats, red_card: checked})}
                    />
                 </div>
               </div>
