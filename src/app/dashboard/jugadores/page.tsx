@@ -768,7 +768,7 @@ export default function JugadoresPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center">
-                            <Switch checked={player.enabled} onValueChange={() => togglePlayerStatus(player)} />
+                            <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
@@ -806,7 +806,7 @@ export default function JugadoresPage() {
                           <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
                           <TableCell>{teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}</TableCell>
                           <TableCell className="text-right">
-                             <Switch checked={player.enabled} onValueChange={(checked) => togglePlayerStatus(player)} />
+                             <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
                           </TableCell>
                         </TableRow>
                       ))
@@ -1203,7 +1203,7 @@ export default function JugadoresPage() {
                    </div>
                    <Switch 
                      checked={editingMatchStats?.yellow_card} 
-                     onValueChange={(checked) => setEditingMatchStats({...editingMatchStats, yellow_card: checked})}
+                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, yellow_card: checked})}
                    />
                 </div>
                 <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
@@ -1213,7 +1213,7 @@ export default function JugadoresPage() {
                    </div>
                    <Switch 
                      checked={editingMatchStats?.red_card} 
-                     onValueChange={(checked) => setEditingMatchStats({...editingMatchStats, red_card: checked})}
+                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, red_card: checked})}
                    />
                 </div>
               </div>
