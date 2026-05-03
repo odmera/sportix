@@ -30,7 +30,10 @@ import {
   Save,
   Minus,
   History,
-  ShieldAlert
+  ShieldAlert,
+  Video,
+  Trash2,
+  PlusCircle
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -148,6 +151,15 @@ export default function JugadoresPage() {
     status: 'Activo'
   });
 
+  // --- HOJA DE VIDA STATE ---
+  const [isEditingCV, setIsEditingCV] = useState(false);
+  const [cvData, setCvData] = useState({
+    bio: "Real Quibdó, São Paulo Cali, Galatic FC",
+    achievements: "Copa Claro, Liga Valle",
+    videos: ["https://youtube.com/ejemplo1", "https://youtube.com/ejemplo2"]
+  });
+  const [newVideoUrl, setNewVideoUrl] = useState("");
+
   const fetchData = useCallback(async () => {
     if (!clubId) return;
     setIsLoading(true);
@@ -178,6 +190,28 @@ export default function JugadoresPage() {
       setDynamicNicknamePlaceholder(`Ej: ${NICKNAMES_POOL[randomIndex]}`);
     }
   }, [isFormDialogOpen]);
+
+  // Load CV Data when viewing player
+  useEffect(() => {
+    if (viewingPlayer) {
+      const isBarbas = `${viewingPlayer.first_name} ${viewingPlayer.last_name} ${viewingPlayer.nickname || ''}`.toLowerCase().includes('barbas');
+      
+      if (isBarbas) {
+        setCvData({
+          bio: "Real Quibdó, São Paulo Cali, Galatic FC",
+          achievements: "Copa Claro, Liga Valle",
+          videos: ["https://youtube.com/ejemplo1", "https://youtube.com/ejemplo2"]
+        });
+      } else {
+        setCvData({
+          bio: "",
+          achievements: "",
+          videos: []
+        });
+      }
+      setIsEditingCV(false);
+    }
+  }, [viewingPlayer]);
 
   const filteredPlayers = useMemo(() => {
     return players
@@ -387,6 +421,25 @@ export default function JugadoresPage() {
       description: "Los datos del partido han sido ajustados correctamente."
     });
     setEditingMatchStats(null);
+  };
+
+  // --- HOJA DE VIDA HELPERS ---
+  const addVideo = () => {
+    if (newVideoUrl) {
+      setCvData(prev => ({ ...prev, videos: [...prev.videos, newVideoUrl] }));
+      setNewVideoUrl("");
+    }
+  };
+
+  const removeVideo = (index: number) => {
+    setCvData(prev => ({ ...prev, videos: prev.videos.filter((_, i) => i !== index) }));
+  };
+
+  const handleSaveCV = () => {
+    // Aquí conectarías con tu API de Supabase en el futuro
+    // supabase.from('players').update({ cv_bio: cvData.bio, ... }).eq('id', viewingPlayer.id)
+    toast({ title: "Hoja de Vida Guardada", description: "La información se ha actualizado (Simulado)." });
+    setIsEditingCV(false);
   };
 
   return (
@@ -768,7 +821,7 @@ export default function JugadoresPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-center">
-                            <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                            <Switch checked={player.enabled} onCheckedChange={(checked) => togglePlayerStatus(player)} />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
@@ -889,6 +942,7 @@ export default function JugadoresPage() {
                 <Tabs defaultValue="general" className="w-full">
                   <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6 overflow-x-auto scrollbar-hide">
                     <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Información</TabsTrigger>
+                    <TabsTrigger value="cv" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Hoja de Vida</TabsTrigger>
                     <TabsTrigger value="health" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Salud</TabsTrigger>
                     <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Resumen</TabsTrigger>
                     <TabsTrigger value="history" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Partidos</TabsTrigger>
@@ -946,6 +1000,112 @@ export default function JugadoresPage() {
                         </div>
                       </div>
                     </div>
+                  </TabsContent>
+
+                  {/* --- HOJA DE VIDA CONTENT --- */}
+                  <TabsContent value="cv" className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 w-full">
+                        <Users className="h-4 w-4 text-primary" /> Trayectoria y Promoción
+                      </h3>
+                      {!isEditingCV && (
+                        <Button variant="outline" size="sm" className="h-8 gap-2 ml-4" onClick={() => setIsEditingCV(true)}>
+                          <Edit2 className="h-3.5 w-3.5" /> Editar
+                        </Button>
+                      )}
+                    </div>
+
+                    {isEditingCV ? (
+                      <div className="space-y-6 animate-in fade-in duration-300">
+                        <div className="space-y-3">
+                          <Label className="text-xs font-black uppercase text-muted-foreground">Recorrido Deportivo</Label>
+                          <Textarea 
+                            value={cvData.bio} 
+                            onChange={(e) => setCvData({...cvData, bio: e.target.value})}
+                            placeholder="Cuéntanos tu recorrido (Clubes anteriores, formación...)"
+                            className="min-h-[100px] text-sm"
+                          />
+                        </div>
+                        <div className="space-y-3">
+                          <Label className="text-xs font-black uppercase text-muted-foreground">Logros y Campeonatos</Label>
+                          <Textarea 
+                            value={cvData.achievements} 
+                            onChange={(e) => setCvData({...cvData, achievements: e.target.value})}
+                            placeholder="Títulos, distinciones o participaciones destacadas..."
+                            className="min-h-[100px] text-sm"
+                          />
+                        </div>
+                        <div className="space-y-4">
+                          <Label className="text-xs font-black uppercase text-muted-foreground">Videos de Highlights (YouTube/Otros)</Label>
+                          <div className="flex gap-2">
+                            <Input 
+                              placeholder="Pegar link del video..." 
+                              value={newVideoUrl}
+                              onChange={(e) => setNewVideoUrl(e.target.value)}
+                            />
+                            <Button size="icon" onClick={addVideo} type="button">
+                              <PlusCircle className="h-5 w-5" />
+                            </Button>
+                          </div>
+                          <div className="grid grid-cols-1 gap-2">
+                            {cvData.videos.map((url, idx) => (
+                              <div key={idx} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg text-xs truncate">
+                                <span className="truncate flex-1">{url}</span>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeVideo(idx)}>
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="flex gap-3 pt-4 border-t">
+                          <Button onClick={handleSaveCV} className="flex-1 gap-2"><Check className="h-4 w-4" /> Guardar Hoja de Vida</Button>
+                          <Button variant="ghost" onClick={() => setIsEditingCV(false)} className="flex-1">Cancelar</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-8 animate-in fade-in duration-300">
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-black uppercase text-primary tracking-widest">TRAYECTORIA</p>
+                          <div className="p-4 rounded-xl bg-muted/20 border-l-4 border-primary">
+                            <p className="text-sm italic leading-relaxed text-slate-700">
+                              {cvData.bio || "No hay trayectoria registrada."}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-black uppercase text-primary tracking-widest">LOGROS</p>
+                          <div className="p-4 rounded-xl bg-amber-50 border border-amber-100 flex items-start gap-3">
+                            <Trophy className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                            <p className="text-sm font-medium text-slate-700">
+                              {cvData.achievements || "Sin logros registrados."}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <p className="text-[10px] font-black uppercase text-primary tracking-widest">VIDEOS / HIGHLIGHTS</p>
+                          <div className="grid grid-cols-1 gap-2">
+                            {cvData.videos.length > 0 ? cvData.videos.map((url, idx) => (
+                              <a 
+                                key={idx} 
+                                href={url} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-3 p-3 bg-white border rounded-xl hover:bg-primary/5 transition-all group"
+                              >
+                                <Video className="h-4 w-4 text-primary" />
+                                <span className="text-xs font-bold text-slate-600 truncate flex-1">{url}</span>
+                                <ExternalLink className="h-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </a>
+                            )) : (
+                              <p className="text-xs text-muted-foreground italic">No hay videos disponibles.</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </TabsContent>
 
                   <TabsContent value="health" className="space-y-8">
