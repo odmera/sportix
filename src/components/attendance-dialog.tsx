@@ -37,7 +37,7 @@ const MOCK_PLAYERS = [
   { id: 'p4', name: 'Juanito', position: 'Mediocentro' },
   { id: 'p5', name: 'Mateo', position: 'Lateral' },
   { id: 'p6', name: 'Carlos', position: 'Extremo' },
-  { id: 'p7', name: 'Santi', position: 'Volante' },
+  { id: 'p7', name: 'Santi', position: 'Volante Mixto' },
   { id: 'p8', name: 'Pipe', position: 'Defensa' },
   { id: 'p9', name: 'Lucho', position: 'Portero' },
   { id: 'p10', name: 'Nico', position: 'Delantero' },
@@ -45,13 +45,17 @@ const MOCK_PLAYERS = [
   { id: 'p12', name: 'Dani', position: 'Lateral' },
 ];
 
-// Helper para el orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
+// Helper para el orden táctico general solicitado: Portero -> Defensas -> Laterales -> Volantes -> Extremos -> Delanteros
 const getPositionWeight = (pos?: string): number => {
   if (!pos) return 99;
-  if (pos === 'Portero' || pos === 'Arquero') return 1;
-  if (pos === 'Defensa' || pos === 'Lateral') return 2;
-  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
-  if (pos === 'Delantero' || pos === 'Extremo') return 4;
+  if (pos === 'Portero') return 1;
+  if (pos === 'Defensa') return 2;
+  if (pos === 'Lateral') return 3;
+  if (pos === 'Mediocentro') return 4;
+  if (pos === 'Volante Mixto') return 5;
+  if (pos === 'Volante Creación') return 6;
+  if (pos === 'Extremo') return 7;
+  if (pos === 'Delantero') return 8;
   return 99;
 };
 

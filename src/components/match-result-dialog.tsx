@@ -49,13 +49,17 @@ const MOCK_PLAYERS: Partial<Player>[] = [
   { id: 'p12', first_name: 'Dani', last_name: 'Marín', position: 'Lateral' },
 ];
 
-// Helper para el orden táctico solicitado: Delanteros -> Volantes -> Defensas -> Porteros
-const getPositionWeight = (pos?: string): number => {
+// Helper para el orden táctico de RESULTADOS: Delanteros -> Extremos -> Volantes -> Laterales -> Defensas -> Porteros
+const getPositionWeightResults = (pos?: string): number => {
   if (!pos) return 99;
-  if (pos === 'Delantero' || pos === 'Extremo') return 1;
-  if (pos.includes('Volante') || pos === 'Mediocentro') return 2;
-  if (pos === 'Defensa' || pos === 'Lateral') return 3;
-  if (pos === 'Portero' || pos === 'Arquero') return 4;
+  if (pos === 'Delantero') return 1;
+  if (pos === 'Extremo') return 2;
+  if (pos === 'Volante Creación') return 3;
+  if (pos === 'Volante Mixto') return 4;
+  if (pos === 'Mediocentro') return 5;
+  if (pos === 'Lateral') return 6;
+  if (pos === 'Defensa') return 7;
+  if (pos === 'Portero') return 8;
   return 99;
 };
 
@@ -117,7 +121,7 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
         `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
         p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
       )
-      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
+      .sort((a, b) => getPositionWeightResults(a.position) - getPositionWeightResults(b.position));
   }, [searchTerm]);
 
   const hasMismatch = totalPlayerGoals !== goalsFor && !isWalkover;
@@ -321,7 +325,6 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
               </div>
             )}
             
-            {/* Componente de Próximamente solicitado en el apartado de estadísticas por jugador */}
             <div className="relative h-20 mt-4 rounded-xl border border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-muted/10">
                <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-40">Métricas avanzadas (Coming Soon)</p>
                <ComingSoonOverlay message="Analítica Detallada" />

@@ -110,13 +110,17 @@ const FORMATIONS: Record<FormationKey, FieldPosition[]> = {
   ]
 };
 
-// Helper para el orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
+// Helper para el orden táctico general solicitado: Portero -> Defensas -> Laterales -> Volantes -> Extremos -> Delanteros
 const getPositionWeight = (pos?: string): number => {
   if (!pos) return 99;
-  if (pos === 'Portero' || pos === 'Arquero') return 1;
-  if (pos === 'Defensa' || pos === 'Lateral') return 2;
-  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
-  if (pos === 'Delantero' || pos === 'Extremo') return 4;
+  if (pos === 'Portero') return 1;
+  if (pos === 'Defensa') return 2;
+  if (pos === 'Lateral') return 3;
+  if (pos === 'Mediocentro') return 4;
+  if (pos === 'Volante Mixto') return 5;
+  if (pos === 'Volante Creación') return 6;
+  if (pos === 'Extremo') return 7;
+  if (pos === 'Delantero') return 8;
   return 99;
 };
 

@@ -77,21 +77,25 @@ const getPositionLabel = (pos: string) => {
   return labels[pos] || pos;
 };
 
+// Orden táctico general solicitado: Portero -> Defensas -> Laterales -> Volantes -> Extremos -> Delanteros
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Portero') return 1;
+  if (pos === 'Defensa') return 2;
+  if (pos === 'Lateral') return 3;
+  if (pos === 'Mediocentro') return 4;
+  if (pos === 'Volante Mixto') return 5;
+  if (pos === 'Volante Creación') return 6;
+  if (pos === 'Extremo') return 7;
+  if (pos === 'Delantero') return 8;
+  return 99;
+};
+
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
 const NICKNAMES_POOL = ["Barbas", "Muri", "Zorro", "Pequeñas cosas", "Chiqui", "Chispy", "Ninja", "Labrada"];
-
-// Orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
-const getPositionWeight = (pos?: string): number => {
-  if (!pos) return 99;
-  if (pos === 'Portero' || pos === 'Arquero') return 1;
-  if (pos === 'Defensa' || pos === 'Lateral') return 2;
-  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
-  if (pos === 'Delantero' || pos === 'Extremo') return 4;
-  return 99;
-};
 
 // --- MOCK DATA PARA HISTORIAL DE PARTIDOS ---
 const MOCK_MATCH_HISTORY = [
@@ -1036,7 +1040,7 @@ export default function JugadoresPage() {
                             Este es un resumen histórico. Para ver el detalle por cada encuentro, ve a la pestaña "Partidos".
                         </p>
                     </div>
-                    <ComingSoonOverlay />
+                    <ComingSoonOverlay message="Analítica Detallada" />
                   </TabsContent>
 
                   {/* --- SECCIÓN: ESTADÍSTICAS POR PARTIDO --- */}
