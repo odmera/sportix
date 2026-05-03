@@ -387,31 +387,6 @@ export default function JugadoresPage() {
   }
   const prevStep = () => setCurrentStep(prev => Math.max(prev - 1, 1));
 
-  const handleDownloadPhoto = async (url: string, name: string) => {
-    try {
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = `foto-${name.toLowerCase()}-${Date.now()}.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error al descargar' });
-    }
-  };
-
-  const handleSaveMatchStats = () => {
-    toast({
-      title: "Estadísticas Actualizadas",
-      description: "Los datos del partido han sido ajustados correctamente."
-    });
-    setEditingMatchStats(null);
-  };
-
   // --- HOJA DE VIDA HELPERS ---
   const addVideo = () => {
     if (newVideoUrl) {
@@ -880,13 +855,13 @@ export default function JugadoresPage() {
 
       {/* --- DIÁLOGO DE FICHA TÉCNICA DEL JUGADOR --- */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden rounded-[2rem] border-none shadow-2xl">
+        <DialogContent className="max-w-3xl p-0 overflow-y-auto max-h-[90vh] rounded-[2rem] border-none shadow-2xl scrollbar-hide">
           <DialogTitle className="sr-only">Ficha Técnica de {viewingPlayer?.first_name}</DialogTitle>
           <DialogDescription className="sr-only">Detalles profesionales y deportivos del jugador</DialogDescription>
           
           {viewingPlayer && (
             <div className="flex flex-col">
-              <div className="h-44 bg-primary relative flex items-end p-8">
+              <div className="h-44 bg-primary relative flex items-end p-8 shrink-0">
                 <div className="flex items-center gap-6 z-10 w-full">
                   <div className="border-4 border-white rounded-full overflow-hidden shadow-2xl bg-white h-28 w-24 shrink-0">
                     <Avatar className="h-full w-full rounded-none">
@@ -908,11 +883,11 @@ export default function JugadoresPage() {
                     {viewingPlayer.nickname && (
                       <p className="text-primary-foreground/80 font-bold italic text-lg leading-tight mt-1 opacity-90">"{viewingPlayer.nickname}"</p>
                     )}
-                    <p className="text-primary-foreground/60 font-bold uppercase tracking-widest text-[10px] mt-2 flex items-center gap-2">
+                    <div className="text-primary-foreground/60 font-bold uppercase tracking-widest text-[10px] mt-2 flex items-center gap-2">
                       <Badge variant="outline" className="text-white border-white/20 bg-white/5 font-black h-5 text-[9px]">{getPositionLabel(viewingPlayer.position)}</Badge>
                       <span className="opacity-40">|</span>
                       {teams.find(t => t.id === viewingPlayer.team_id)?.name}
-                    </p>
+                    </div>
                   </div>
                 </div>
 
@@ -1052,12 +1027,23 @@ export default function JugadoresPage() {
                           </div>
                         </div>
                         
-                        <div className="flex gap-3 pt-6 border-t border-dashed sticky bottom-0 bg-white pb-4 mt-auto">
-                          <Button onClick={handleSaveCV} disabled={isSavingCV} className="flex-1 h-12 gap-2 font-headline bg-green-600 hover:bg-green-700 text-white rounded-2xl shadow-xl shadow-green-100">
-                            {isSavingCV ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                        <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t border-dashed bg-white/80 backdrop-blur-sm mt-4 rounded-xl p-4 shadow-sm border border-slate-100">
+                          <Button 
+                            onClick={handleSaveCV} 
+                            disabled={isSavingCV} 
+                            className="flex-1 h-12 gap-2 font-headline bg-green-600 hover:bg-green-700 text-white rounded-2xl shadow-lg"
+                          >
+                            {isSavingCV ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             {isSavingCV ? 'Guardando...' : 'GUARDAR HOJA DE VIDA'}
                           </Button>
-                          <Button variant="ghost" onClick={() => setIsEditingCV(false)} disabled={isSavingCV} className="h-12 px-6 font-bold text-slate-400">Cancelar</Button>
+                          <Button 
+                            variant="ghost" 
+                            onClick={() => setIsEditingCV(false)} 
+                            disabled={isSavingCV} 
+                            className="h-12 px-6 font-bold text-slate-400"
+                          >
+                            Cancelar
+                          </Button>
                         </div>
                       </div>
                     ) : (
@@ -1210,34 +1196,6 @@ export default function JugadoresPage() {
               </div>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-
-      {/* --- DIÁLOGO: EDITOR DE ESTADÍSTICAS POR PARTIDO --- */}
-      <Dialog open={!!editingMatchStats} onOpenChange={(open) => !open && setEditingMatchStats(null)}>
-        <DialogContent className="max-w-md p-0 overflow-hidden rounded-3xl">
-          <DialogHeader className="p-6 bg-muted/30 border-b">
-            <DialogTitle className="text-xl font-headline flex items-center gap-2">
-               <Target className="h-5 w-5 text-primary" /> Editar Estadísticas
-            </DialogTitle>
-            <DialogDescription className="sr-only">Formulario para ajustar métricas de partido</DialogDescription>
-          </DialogHeader>
-
-          <div className="p-6 space-y-8">
-            <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-[10px] font-bold text-amber-800 leading-tight uppercase tracking-tight">
-                ADVERTENCIA: Estos ajustes afectan directamente el acta oficial del partido y el histórico del club.
-              </p>
-            </div>
-          </div>
-
-          <DialogFooter className="p-6 bg-muted/30 border-t">
-            <Button variant="ghost" onClick={() => setEditingMatchStats(null)} className="flex-1 font-bold text-slate-400">CANCELAR</Button>
-            <Button onClick={handleSaveMatchStats} className="flex-1 gap-2 font-headline bg-primary rounded-xl shadow-lg">
-              <Save className="h-4 w-4" /> GUARDAR CAMBIOS
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
