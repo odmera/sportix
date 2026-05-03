@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -355,20 +356,20 @@ export default function AlineacionPage() {
     if (!exportRef.current) return;
     setIsGeneratingImage(true);
     try {
-      // Delay extra para asegurar que las imágenes remotas con crossOrigin se carguen en el canvas
-      await new Promise(resolve => setTimeout(resolve, 800));
+      // Tiempo prudente para asegurar que todas las imágenes con CORS se hayan cargado en el DOM
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       const dataUrl = await toPng(exportRef.current, { 
         cacheBust: true, 
         pixelRatio: 2,
-        fontEmbedCSS: '', // Evita el SecurityError al no intentar procesar fuentes externas
+        fontEmbedCSS: '', // Elimina el SecurityError de las reglas CSS externas
       });
       
       const link = document.createElement('a');
       link.download = `alineacion-${matchData?.team?.name || 'equipo'}.png`;
       link.href = dataUrl;
       link.click();
-      toast({ title: "Imagen Generada", description: "La alineación se ha guardado en tu galería." });
+      toast({ title: "Imagen Generada", description: "La alineación se ha guardado exitosamente." });
       setIsShareModalOpen(false);
     } catch (err: any) {
       console.error("Error generating image:", err);
@@ -612,37 +613,37 @@ export default function AlineacionPage() {
 
              <div className="p-6 flex flex-col items-center gap-4 overflow-y-auto max-h-[75vh]">
                 {/* ESTO ES LO QUE SE CONVERTIRÁ EN IMAGEN */}
+                {/* Se eliminan filtros como backdrop-blur que suelen romper la captura */}
                 <div 
                   ref={exportRef}
-                  className="w-[600px] h-[550px] bg-emerald-950 relative overflow-hidden shadow-2xl flex flex-col items-center"
-                  style={{ backgroundImage: 'radial-gradient(circle at center, #064e3b, #022c22)' }}
+                  className="w-[600px] h-[550px] bg-[#064e3b] relative overflow-hidden shadow-2xl flex flex-col items-center"
                 >
                    {/* Header Imagen: Escudos y Nombres */}
-                   <div className="z-10 w-full px-8 py-4 bg-black/40 backdrop-blur-md flex items-center justify-between border-b border-white/10">
+                   <div className="z-10 w-full px-8 py-4 bg-black/60 flex items-center justify-between border-b border-white/10">
                       <div className="flex items-center gap-3 flex-1">
-                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center">
+                        <div className="h-8 w-8 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
                           <img 
                             src={matchData?.team?.logo_url || "https://placehold.co/100x100?text=Logo"} 
                             className="max-h-full max-w-full object-contain" 
                             crossOrigin="anonymous"
                           />
                         </div>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col min-w-0">
                            <span className="text-[6px] font-black text-primary uppercase tracking-[0.2em]">LOCAL</span>
-                           <span className="text-[10px] font-black text-white uppercase truncate max-w-[100px]">{matchData?.team?.name || "EQUIPO"}</span>
+                           <span className="text-[10px] font-black text-white uppercase truncate">{matchData?.team?.name || "EQUIPO"}</span>
                         </div>
                       </div>
 
                       <div className="flex flex-col items-center px-4">
-                         <div className="text-[9px] font-black italic text-white/30 tracking-widest">VS</div>
+                         <div className="text-[9px] font-black italic text-white/40 tracking-widest">VS</div>
                       </div>
 
                       <div className="flex items-center gap-3 flex-1 justify-end">
-                        <div className="flex flex-col text-right">
-                           <span className="text-[6px] font-black text-white/30 uppercase tracking-[0.2em]">RIVAL</span>
-                           <span className="text-[10px] font-black text-white uppercase truncate max-w-[100px]">{matchData?.rival_name || "RIVAL"}</span>
+                        <div className="flex flex-col text-right min-w-0">
+                           <span className="text-[6px] font-black text-white/40 uppercase tracking-[0.2em]">RIVAL</span>
+                           <span className="text-[10px] font-black text-white uppercase truncate">{matchData?.rival_name || "RIVAL"}</span>
                         </div>
-                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center">
+                        <div className="h-8 w-8 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
                           <img 
                             src={matchData?.rival?.logo_url || "https://placehold.co/100x100?text=Rival"} 
                             className="max-h-full max-w-full object-contain" 
@@ -652,7 +653,7 @@ export default function AlineacionPage() {
                       </div>
                    </div>
 
-                   <div className="z-10 flex w-full flex-1 overflow-hidden">
+                   <div className="z-10 flex w-full h-[460px]">
                       {/* LADO IZQUIERDO: CAMPO (PROTAGONISTA 75%) */}
                       <div className="relative w-[75%] h-full">
                          {/* Marcas de Cancha */}
@@ -664,8 +665,8 @@ export default function AlineacionPage() {
                          </div>
 
                          {/* Título XI Inicial superpuesto pequeño */}
-                         <div className="absolute top-8 left-8 z-10">
-                            <div className="bg-primary/90 px-4 py-1.5 rounded-sm shadow-2xl">
+                         <div className="absolute top-8 left-8 z-20">
+                            <div className="bg-primary/95 px-4 py-1.5 rounded-sm shadow-2xl">
                                <p className="text-[10px] font-black text-white uppercase tracking-[0.3em] italic">11 IDEAL</p>
                             </div>
                          </div>
@@ -679,10 +680,10 @@ export default function AlineacionPage() {
                            return (
                              <div 
                                key={pos.id} 
-                               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2"
+                               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 z-10"
                                style={{ left: `${pos.x}%`, top: `${pos.y + 5}%` }}
                              >
-                                <div className="h-12 w-12 rounded-full border-2 border-white bg-primary shadow-2xl flex items-center justify-center overflow-hidden">
+                                <div className="h-12 w-12 rounded-full border-2 border-white bg-primary shadow-2xl flex items-center justify-center overflow-hidden shrink-0">
                                    {player.photo_url ? (
                                      <img 
                                        src={player.photo_url} 
@@ -693,7 +694,7 @@ export default function AlineacionPage() {
                                      <span className="text-white font-black text-[14px]">{player.first_name[0]}{player.last_name[0]}</span>
                                    )}
                                 </div>
-                                <div className="bg-white/95 backdrop-blur-sm px-2.5 py-0.5 rounded-sm shadow-xl text-center min-w-[55px] border-b-2 border-primary/40">
+                                <div className="bg-white px-2.5 py-0.5 rounded-sm shadow-xl text-center min-w-[55px] border-b-2 border-primary/40">
                                    <p className="text-[9px] font-black text-black uppercase leading-none truncate max-w-[65px]">
                                      {player.nickname || player.first_name}
                                    </p>
@@ -704,7 +705,8 @@ export default function AlineacionPage() {
                       </div>
 
                       {/* LADO DERECHO: SUPLENTES (COMPACTO 25%) */}
-                      <div className="w-[25%] bg-black/30 backdrop-blur-sm border-l border-white/10 p-4 flex flex-col">
+                      {/* Se usa color de fondo sólido en lugar de filtros de desenfoque */}
+                      <div className="w-[25%] bg-[#022c22] border-l border-white/10 p-4 flex flex-col">
                          <div className="mb-4">
                             <h3 className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-1">BANQUILLO</h3>
                             <div className="h-0.5 w-6 bg-primary" />
