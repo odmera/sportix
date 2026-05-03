@@ -260,7 +260,7 @@ export default function AlineacionPage() {
       try {
         const { data: match } = await supabase
           .from('matches')
-          .select('*, rival:opponents(name, logo_url), team:teams(name, identity_color)')
+          .select('*, rival:opponents(name, logo_url), team:teams(name, identity_color, logo_url)')
           .eq('id', matchId)
           .single();
         
@@ -349,7 +349,6 @@ export default function AlineacionPage() {
     if (!exportRef.current) return;
     setIsGeneratingImage(true);
     try {
-      // Pequeña espera para asegurar que todo esté renderizado
       await new Promise(resolve => setTimeout(resolve, 500));
       
       let dataUrl;
@@ -359,12 +358,11 @@ export default function AlineacionPage() {
           pixelRatio: 2,
         });
       } catch (e) {
-        // Reintentar sin procesamiento de fuentes si falla por SecurityError
         console.warn("Retrying image generation without font embedding due to security constraints.");
         dataUrl = await toPng(exportRef.current, { 
           cacheBust: true, 
           pixelRatio: 2,
-          fontEmbedCSS: '' // Workaround para SecurityError: Failed to read the 'cssRules'
+          fontEmbedCSS: '' 
         });
       }
       
@@ -606,111 +604,171 @@ export default function AlineacionPage() {
 
         {/* MODAL DE PREVIEW E IMAGEN */}
         <Dialog open={isShareModalOpen} onOpenChange={setIsShareModalOpen}>
-          <DialogContent className="max-w-[450px] p-0 overflow-hidden bg-zinc-900 border-zinc-800">
+          <DialogContent className="max-w-[700px] p-0 overflow-hidden bg-zinc-900 border-zinc-800">
              <DialogHeader className="p-4 border-b border-zinc-800">
                <DialogTitle className="text-white font-headline flex items-center gap-2">
-                  <Share2 className="h-5 w-5 text-primary" /> Generar Placa Social
+                  <Share2 className="h-5 w-5 text-primary" /> Generar Placa de Alineación
                </DialogTitle>
              </DialogHeader>
 
-             <div className="p-6 flex flex-col items-center gap-4 overflow-y-auto max-h-[70vh]">
+             <div className="p-6 flex flex-col items-center gap-4 overflow-y-auto max-h-[75vh]">
                 {/* ESTO ES LO QUE SE CONVERTIRÁ EN IMAGEN */}
                 <div 
                   ref={exportRef}
-                  className="w-[360px] aspect-[4/5] bg-emerald-950 relative overflow-hidden shadow-2xl flex flex-col items-center py-8"
+                  className="w-[600px] h-[550px] bg-emerald-950 relative overflow-hidden shadow-2xl flex flex-col items-center"
                   style={{ backgroundImage: 'radial-gradient(circle at center, #064e3b, #022c22)' }}
                 >
-                   {/* Marcas de Cancha de Fondo */}
-                   <div className="absolute inset-0 opacity-10 pointer-events-none">
-                      <div className="absolute top-[10%] left-1/2 -translate-x-1/2 w-[80%] h-[20%] border-2 border-white" />
-                      <div className="absolute bottom-[10%] left-1/2 -translate-x-1/2 w-[80%] h-[20%] border-2 border-white" />
-                      <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white" />
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white rounded-full" />
-                   </div>
-
-                   {/* Header Imagen */}
-                   <div className="z-10 text-center space-y-1 mb-8">
-                      <div className="flex items-center justify-center gap-2 mb-2">
-                        <Shield className="h-6 w-6 text-primary fill-primary" />
-                        <span className="text-xs font-black uppercase text-white tracking-[0.3em]">{matchData?.team?.name || "REAL AMIGOS"}</span>
+                   {/* Header Imagen: Escudos y Nombres */}
+                   <div className="z-10 w-full px-8 py-6 bg-black/30 backdrop-blur-md flex items-center justify-between border-b border-white/10">
+                      <div className="flex items-center gap-4 flex-1">
+                        <div className="h-14 w-14 rounded-xl bg-white p-1.5 shadow-xl border-2 border-white/20">
+                          <img 
+                            src={matchData?.team?.logo_url || "https://placehold.co/100x100?text=Logo"} 
+                            className="h-full w-full object-contain" 
+                            crossOrigin="anonymous"
+                          />
+                        </div>
+                        <div className="flex flex-col">
+                           <span className="text-[7px] font-black text-primary uppercase tracking-[0.2em]">LOCAL</span>
+                           <span className="text-xs font-black text-white uppercase truncate max-w-[120px]">{matchData?.team?.name || "EQUIPO"}</span>
+                        </div>
                       </div>
-                      <h2 className="text-3xl font-black italic uppercase text-white tracking-tighter leading-none">XI INICIAL</h2>
-                      <div className="inline-block px-3 py-0.5 bg-primary rounded-full text-[8px] font-black text-white uppercase tracking-widest">
-                         {formation}
+
+                      <div className="flex flex-col items-center px-4">
+                         <div className="text-[10px] font-black italic text-white/40 tracking-widest mb-1">VS</div>
+                         <div className="h-px w-8 bg-white/20" />
+                      </div>
+
+                      <div className="flex items-center gap-4 flex-1 justify-end">
+                        <div className="flex flex-col text-right">
+                           <span className="text-[7px] font-black text-white/40 uppercase tracking-[0.2em]">RIVAL</span>
+                           <span className="text-xs font-black text-white uppercase truncate max-w-[120px]">{matchData?.rival_name || "RIVAL"}</span>
+                        </div>
+                        <div className="h-14 w-14 rounded-xl bg-white p-1.5 shadow-xl border-2 border-white/20">
+                          <img 
+                            src={matchData?.rival?.logo_url || "https://placehold.co/100x100?text=Rival"} 
+                            className="h-full w-full object-contain" 
+                            crossOrigin="anonymous"
+                          />
+                        </div>
                       </div>
                    </div>
 
-                   {/* Jugadores en Campo */}
-                   <div className="flex-1 w-full relative">
-                      {FORMATIONS[formation].map(pos => {
-                        const pid = starters[pos.id];
-                        const player = allPlayers.find(p => p.id === pid);
-                        if (!player) return null;
-                        
-                        return (
-                          <div 
-                            key={pos.id} 
-                            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1"
-                            style={{ left: `${pos.x}%`, top: `${pos.y + 5}%` }} // Pequeño ajuste para centrar
-                          >
-                             <div className="h-10 w-10 rounded-full border-2 border-white bg-primary shadow-lg flex items-center justify-center overflow-hidden">
-                                {player.photo_url ? (
-                                  <img 
-                                    src={player.photo_url} 
-                                    className="h-full w-full object-cover" 
-                                    crossOrigin="anonymous"
-                                  />
-                                ) : (
-                                  <span className="text-white font-black text-[10px]">{player.first_name[0]}{player.last_name[0]}</span>
-                                )}
-                             </div>
-                             <div className="bg-white px-1.5 py-0.5 rounded shadow-md text-center">
-                                <p className="text-[7px] font-black text-black uppercase leading-none">{player.nickname || player.first_name}</p>
-                             </div>
-                          </div>
-                        );
-                      })}
-                   </div>
+                   <div className="z-10 flex w-full flex-1 overflow-hidden">
+                      {/* LADO IZQUIERDO: CAMPO */}
+                      <div className="relative w-[65%] h-full">
+                         {/* Marcas de Cancha */}
+                         <div className="absolute inset-4 border-2 border-white/10 rounded-xl pointer-events-none">
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
+                            <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white/10 rounded-full" /> 
+                            <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/10" /> 
+                         </div>
 
-                   {/* Suplentes */}
-                   <div className="z-10 w-full px-6 mt-4">
-                      <div className="h-px bg-white/20 w-full mb-3" />
-                      <p className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] mb-2">CONVOCADOS / BANCO</p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1">
-                        {benchPlayers.slice(0, 7).map(p => (
-                          <span key={p.id} className="text-[8px] font-bold text-white/80 uppercase">• {p.first_name}</span>
-                        ))}
-                        {benchPlayers.length > 7 && <span className="text-[8px] font-bold text-white/80 uppercase">...</span>}
+                         {/* Título XI Inicial superpuesto pequeño */}
+                         <div className="absolute top-8 left-8 z-10">
+                            <div className="bg-primary/90 px-3 py-1 rounded-sm shadow-xl">
+                               <p className="text-[8px] font-black text-white uppercase tracking-[0.3em] italic">11 INICIAL</p>
+                            </div>
+                         </div>
+
+                         {/* Jugadores en Campo */}
+                         {FORMATIONS[formation].map(pos => {
+                           const pid = starters[pos.id];
+                           const player = allPlayers.find(p => p.id === pid);
+                           if (!player) return null;
+                           
+                           return (
+                             <div 
+                               key={pos.id} 
+                               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
+                               style={{ left: `${pos.x}%`, top: `${pos.y + 5}%` }}
+                             >
+                                <div className="h-11 w-11 rounded-full border-2 border-white bg-primary shadow-2xl flex items-center justify-center overflow-hidden">
+                                   {player.photo_url ? (
+                                     <img 
+                                       src={player.photo_url} 
+                                       className="h-full w-full object-cover" 
+                                       crossOrigin="anonymous"
+                                     />
+                                   ) : (
+                                     <span className="text-white font-black text-[12px]">{player.first_name[0]}{player.last_name[0]}</span>
+                                   )}
+                                </div>
+                                <div className="bg-white px-2 py-0.5 rounded shadow-xl text-center min-w-[50px]">
+                                   <p className="text-[8px] font-black text-black uppercase leading-none truncate max-w-[60px]">
+                                     {player.nickname || player.first_name}
+                                   </p>
+                                </div>
+                             </div>
+                           );
+                         })}
+                      </div>
+
+                      {/* LADO DERECHO: SUPLENTES */}
+                      <div className="w-[35%] bg-black/20 backdrop-blur-sm border-l border-white/10 p-6 flex flex-col">
+                         <div className="mb-4">
+                            <h3 className="text-[9px] font-black text-primary uppercase tracking-[0.3em] mb-1">SUPLENTES</h3>
+                            <div className="h-0.5 w-8 bg-primary" />
+                         </div>
+                         <div className="flex-1 space-y-3">
+                            {benchPlayers.slice(0, 10).map(p => (
+                              <div key={p.id} className="flex items-center gap-3 group">
+                                 <Avatar className="h-8 w-8 border border-white/20">
+                                    <AvatarImage src={p.photo_url} className="object-cover" crossOrigin="anonymous" />
+                                    <AvatarFallback className="bg-white/5 text-white/60 text-[8px] font-bold">
+                                      {p.first_name[0]}
+                                    </AvatarFallback>
+                                 </Avatar>
+                                 <div className="flex flex-col">
+                                    <span className="text-[9px] font-black text-white/90 uppercase tracking-tighter truncate max-w-[100px]">
+                                      {p.first_name} {p.last_name}
+                                    </span>
+                                    <span className="text-[6px] font-bold text-white/30 uppercase">{p.position}</span>
+                                 </div>
+                                 {p.shirt_number && <span className="ml-auto text-[8px] font-black text-primary/60">#{p.shirt_number}</span>}
+                              </div>
+                            ))}
+                            {benchPlayers.length === 0 && (
+                              <p className="text-[8px] text-white/20 italic">Sin suplentes convocados</p>
+                            )}
+                         </div>
+                         
+                         <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
+                            <div className="flex items-center gap-2">
+                               <Calendar className="h-3 w-3 text-primary" />
+                               <span className="text-[8px] font-bold text-white/60 uppercase">
+                                  {matchData?.date ? format(new Date(matchData.date), "dd MMM, HH:mm", { locale: es }) : "FECHA TBD"}
+                               </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                               <MapPin className="h-3 w-3 text-primary" />
+                               <span className="text-[8px] font-bold text-white/60 uppercase truncate">
+                                  {matchData?.field_name || "SEDE POR DEFINIR"}
+                               </span>
+                            </div>
+                         </div>
                       </div>
                    </div>
 
                    {/* Footer Imagen */}
-                   <div className="z-10 mt-6 text-center space-y-1">
-                      <div className="flex items-center justify-center gap-3">
-                         <div className="flex flex-col items-end">
-                            <span className="text-[6px] font-black text-white/40 uppercase">RIVAL</span>
-                            <span className="text-[9px] font-black text-white uppercase">{matchData?.rival_name || "POR DEFINIR"}</span>
-                         </div>
-                         <div className="h-6 w-px bg-white/20" />
-                         <div className="flex flex-col items-start">
-                            <span className="text-[6px] font-black text-white/40 uppercase">FECHA</span>
-                            <span className="text-[9px] font-black text-white uppercase">
-                              {matchData?.date ? format(new Date(matchData.date), "dd MMM, HH:mm", { locale: es }) : "TBD"}
-                            </span>
-                         </div>
-                      </div>
-                      <p className="text-[6px] font-black uppercase text-white/20 tracking-[0.5em] pt-4">SPORTIX APP</p>
+                   <div className="z-10 w-full px-8 py-3 bg-primary flex items-center justify-between">
+                      <p className="text-[7px] font-black text-white/80 uppercase tracking-[0.5em]">SPORTIX APP</p>
+                      <p className="text-[7px] font-black text-white uppercase italic tracking-widest">{formation}</p>
                    </div>
                 </div>
 
-                <p className="text-zinc-400 text-xs text-center italic">
-                   Diseño optimizado para Instagram Stories y Estados de WhatsApp.
-                </p>
+                <div className="p-4 bg-muted/20 border border-white/10 rounded-xl w-full flex items-start gap-3">
+                   <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                   <p className="text-xs text-zinc-400">
+                      Diseño en alta resolución (16:9) optimizado para historias y estados. Los suplentes se listan en el lateral con su foto oficial.
+                   </p>
+                </div>
              </div>
 
              <DialogFooter className="p-4 bg-zinc-800 gap-2">
                 <Button variant="ghost" onClick={() => setIsShareModalOpen(false)} className="text-zinc-400 hover:text-white">Cerrar</Button>
-                <Button className="flex-1 gap-2 font-headline" onClick={handleDownloadImage} disabled={isGeneratingImage || starterCount === 0}>
+                <Button className="flex-1 gap-2 font-headline h-12 shadow-2xl" onClick={handleDownloadImage} disabled={isGeneratingImage || starterCount === 0}>
                    {isGeneratingImage ? <Users className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                    {isGeneratingImage ? "Procesando..." : "Descargar Imagen"}
                 </Button>
