@@ -509,11 +509,6 @@ export default function PartidosPage() {
                                 </Link>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem asChild>
-                                <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
-                                  <Users className="mr-2 h-4 w-4" /> Convocatoria (Staff)
-                                </Link>
-                              </DropdownMenuItem>
                               <DropdownMenuItem className="text-green-600" onClick={() => handleOpenGroupPreview(match)}>
                                 <Share2 className="mr-2 h-4 w-4" /> WhatsApp Grupo
                               </DropdownMenuItem>
@@ -563,10 +558,13 @@ export default function PartidosPage() {
                           <div className="flex gap-2 pt-2">
                             <Button 
                               size="sm" 
-                              className="flex-1 gap-2 font-headline h-10 shadow-sm"
-                              onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}
+                              variant="outline" 
+                              className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
+                              asChild
                             >
-                              <Trophy className="h-4 w-4" /> Registrar Resultado
+                              <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
+                                <Users className="h-4 w-4" /> Convocatoria
+                              </Link>
                             </Button>
                             <Button 
                               size="sm" 
@@ -577,6 +575,13 @@ export default function PartidosPage() {
                               <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
                                 <UserCheck className="h-4 w-4" /> Confirmaciones
                               </Link>
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              className="flex-1 gap-2 font-headline h-10 shadow-sm"
+                              onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}
+                            >
+                              <Trophy className="h-4 w-4" /> Resultado
                             </Button>
                           </div>
                         </CardContent>
@@ -620,13 +625,18 @@ export default function PartidosPage() {
                                   <Edit2 className="mr-2 h-4 w-4" /> Editar Datos
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
-                                  <Link href={`/dashboard/alineacion?matchId=${match.id}`}>
-                                    <Layout className="mr-2 h-4 w-4" /> Alineación
+                                  <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
+                                    <Users className="mr-2 h-4 w-4" /> Convocatoria
                                   </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem asChild>
-                                  <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
-                                    <Users className="mr-2 h-4 w-4" /> Convocatoria
+                                  <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
+                                    <UserCheck className="mr-2 h-4 w-4" /> Confirmaciones
+                                  </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                  <Link href={`/dashboard/alineacion?matchId=${match.id}`}>
+                                    <Layout className="mr-2 h-4 w-4" /> Alineación
                                   </Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
@@ -691,6 +701,16 @@ export default function PartidosPage() {
                          </DropdownMenuTrigger>
                          <DropdownMenuContent align="end" className="w-48">
                            <DropdownMenuLabel>Opciones</DropdownMenuLabel>
+                           <DropdownMenuItem asChild>
+                             <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
+                               <Users className="mr-2 h-4 w-4" /> Ver Convocatoria
+                             </Link>
+                           </DropdownMenuItem>
+                           <DropdownMenuItem asChild>
+                             <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
+                               <UserCheck className="mr-2 h-4 w-4" /> Ver Confirmaciones
+                             </Link>
+                           </DropdownMenuItem>
                            <DropdownMenuItem className="sm:hidden" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
                              <Trophy className="mr-2 h-4 w-4" /> Ver Ficha Técnica
                            </DropdownMenuItem>
@@ -698,11 +718,6 @@ export default function PartidosPage() {
                              <Edit2 className="mr-2 h-4 w-4" /> Editar Detalles
                            </DropdownMenuItem>
                            <DropdownMenuSeparator />
-                           <DropdownMenuItem asChild>
-                             <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
-                               <UserCheck className="mr-2 h-4 w-4" /> Ver Confirmaciones
-                             </Link>
-                           </DropdownMenuItem>
                            <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
                              <LayoutList className="mr-2 h-4 w-4" /> Ver Asistencia
                            </DropdownMenuItem>
