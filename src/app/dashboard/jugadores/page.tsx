@@ -67,14 +67,12 @@ const positions: PlayerPosition[] = [
   'Delantero'
 ];
 
-// Helper para etiquetas con números tradicionales
+// Helper para etiquetas con números tradicionales solo para volantes
 const getPositionLabel = (pos: string) => {
   const labels: Record<string, string> = {
-    'Portero': 'Portero (1)',
     'Mediocentro': 'Mediocentro (5)',
     'Volante Mixto': 'Volante Mixto (8)',
     'Volante Creación': 'Volante Creación (10)',
-    'Delantero': 'Delantero (9)',
   };
   return labels[pos] || pos;
 };
