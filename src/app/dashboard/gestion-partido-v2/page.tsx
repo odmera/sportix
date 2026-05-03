@@ -142,20 +142,20 @@ function DraggablePlayerCard({ player }: { player: UnifiedPlayer }) {
       {...attributes} 
       {...listeners}
       className={cn(
-        "flex items-center gap-2 p-1.5 bg-white rounded-lg border shadow-sm transition-all",
+        "flex items-center gap-1.5 p-1.5 bg-white rounded-lg border shadow-sm transition-all",
         player.status === 'UNAVAILABLE' ? "opacity-50 grayscale cursor-not-allowed" : "cursor-grab active:cursor-grabbing hover:border-primary/40",
         player.isOnField && "border-primary/40 bg-primary/5"
       )}
     >
       <div className="relative shrink-0">
-        <Avatar className="h-7 w-7 border">
-          <AvatarFallback className="bg-muted text-[9px] font-bold">{player.name[0]}</AvatarFallback>
+        <Avatar className="h-6 w-6 border">
+          <AvatarFallback className="bg-muted text-[8px] font-bold">{player.name[0]}</AvatarFallback>
         </Avatar>
-        <div className={cn("absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-white", statusColors[player.status])} />
+        <div className={cn("absolute -bottom-0.5 -right-0.5 h-1.5 w-1.5 rounded-full border border-white", statusColors[player.status])} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-[10px] truncate leading-tight">{player.name}</p>
-        <p className="text-[8px] font-bold text-muted-foreground uppercase">{player.position}</p>
+        <p className="font-bold text-[9px] truncate leading-none">{player.name}</p>
+        <p className="text-[7px] font-bold text-muted-foreground uppercase mt-0.5">{player.position}</p>
       </div>
     </div>
   );
@@ -174,7 +174,7 @@ function FieldSlot({ position, player, onRemove, onSelect }: {
       ref={setNodeRef}
       onClick={() => !player && onSelect(position.id)}
       className={cn(
-        "absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-12 h-12 transition-all cursor-pointer",
+        "absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-14 h-14 transition-all cursor-pointer",
         isOver && !player && "scale-125"
       )}
       style={{ left: `${position.x}%`, top: `${100 - position.y}%` }}
@@ -182,35 +182,35 @@ function FieldSlot({ position, player, onRemove, onSelect }: {
       {player ? (
         <div className="flex flex-col items-center gap-0 group relative">
           <div className={cn(
-            "h-8 w-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center relative",
+            "h-10 w-10 rounded-full border-2 border-white shadow-lg flex items-center justify-center relative",
             player.status === 'PENDING' ? "bg-amber-500" : "bg-primary"
           )}>
             <Avatar className="h-full w-full">
-               <AvatarFallback className="text-white font-black text-[9px]">{player.name[0]}</AvatarFallback>
+               <AvatarFallback className="text-white font-black text-[10px]">{player.name[0]}</AvatarFallback>
             </Avatar>
             {player.status === 'PENDING' && (
-              <div className="absolute -top-1 -right-1 bg-amber-600 text-white h-3.5 w-3.5 rounded-full flex items-center justify-center shadow-md animate-pulse">
-                <AlertCircle className="h-2 w-2" />
+              <div className="absolute -top-1 -right-1 bg-amber-600 text-white h-4 w-4 rounded-full flex items-center justify-center shadow-md animate-pulse">
+                <AlertCircle className="h-2.5 w-2.5" />
               </div>
             )}
           </div>
-          <span className="text-[6px] font-black text-white bg-black/70 px-1 py-0.5 rounded-full uppercase tracking-tighter truncate max-w-[40px] mt-0.5">
+          <span className="text-[7px] font-black text-white bg-black/70 px-1.5 py-0.5 rounded-full uppercase tracking-tighter truncate max-w-[55px] mt-1 shadow-sm">
             {player.name.split(' ')[0]}
           </span>
           <button 
             onPointerDown={(e) => { e.stopPropagation(); onRemove(player.id); }}
-            className="absolute -top-2 -right-2 bg-destructive text-white h-4 w-4 rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute -top-2 -right-2 bg-destructive text-white h-5 w-5 rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
           >
-            <X className="h-2.5 w-2.5" />
+            <X className="h-3 w-3" />
           </button>
         </div>
       ) : (
         <div className={cn(
-          "h-7 w-7 rounded-full border border-dashed border-white/30 flex items-center justify-center group transition-all",
+          "h-8 w-8 rounded-full border-2 border-dashed border-white/30 flex items-center justify-center group transition-all",
           isOver ? "bg-white/20 border-white" : "bg-black/5 hover:bg-black/10"
         )}>
-           <Plus className="h-3 w-3 text-white/50 group-hover:text-white" />
-           <span className="absolute -bottom-3 text-[5px] font-black text-white/40 uppercase tracking-widest">{position.label}</span>
+           <Plus className="h-4 w-4 text-white/50 group-hover:text-white" />
+           <span className="absolute -bottom-3.5 text-[6px] font-black text-white/40 uppercase tracking-widest">{position.label}</span>
         </div>
       )}
     </div>
@@ -377,17 +377,17 @@ export default function UnifiedMatchManagementPage() {
           </div>
         </div>
 
-        {/* CONTENIDO PRINCIPAL: CANCHA Y LISTA EN PARALELO */}
+        {/* CONTENIDO PRINCIPAL: CANCHA GRANDE Y LISTA EN PARALELO */}
         <div className="flex-1 flex overflow-hidden">
           
-          {/* COLUMNA IZQUIERDA: CANCHA (45%) */}
-          <div className="w-[45%] flex flex-col items-center justify-center p-2 bg-slate-100 border-r relative">
-            <div className="relative w-full max-w-[240px] aspect-[3/4.2] bg-emerald-700 rounded-xl overflow-hidden shadow-xl border-[2px] border-emerald-800 select-none">
+          {/* COLUMNA IZQUIERDA: CANCHA (60%) - AUMENTADA */}
+          <div className="w-[60%] flex flex-col items-center justify-center p-2 bg-slate-100 border-r relative">
+            <div className="relative w-full max-w-[320px] aspect-[3/4.5] bg-emerald-700 rounded-xl overflow-hidden shadow-2xl border-[3px] border-emerald-800 select-none">
                <div className="absolute inset-0 bg-gradient-to-b from-emerald-600 to-emerald-800" />
-               <div className="absolute inset-[3%] border-2 border-white/10 rounded-lg" />
-               <div className="absolute top-[3%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
-               <div className="absolute bottom-[3%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
-               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white/10 rounded-full" /> 
+               <div className="absolute inset-[2%] border-2 border-white/10 rounded-lg" />
+               <div className="absolute top-[2%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
+               <div className="absolute bottom-[2%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
+               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[35%] aspect-square border-2 border-white/10 rounded-full" /> 
                <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/10" /> 
 
                {FORMATION_433.map(pos => (
@@ -402,14 +402,14 @@ export default function UnifiedMatchManagementPage() {
             </div>
           </div>
 
-          {/* COLUMNA DERECHA: LISTA DE JUGADORES (55%) */}
-          <div className="w-[55%] flex flex-col bg-white">
-            <div className="p-2 border-b bg-slate-50 shrink-0">
+          {/* COLUMNA DERECHA: LISTA DE JUGADORES (40%) - COMPACTA */}
+          <div className="w-[40%] flex flex-col bg-white">
+            <div className="p-1.5 border-b bg-slate-50 shrink-0">
                <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                  <Search className="absolute left-2 top-2 h-3 w-3 text-muted-foreground" />
                   <Input 
-                    placeholder="Buscar jugador..." 
-                    className="h-8 pl-6 text-[10px] bg-white rounded-md border-slate-200"
+                    placeholder="Buscar..." 
+                    className="h-7 pl-6 text-[9px] bg-white rounded-md border-slate-200"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
@@ -418,38 +418,41 @@ export default function UnifiedMatchManagementPage() {
 
             <ScrollArea className="flex-1">
                <SortableContext items={filteredListPlayers.map(p => p.id)} strategy={verticalListSortingStrategy}>
-                  <div className="p-2 space-y-3 pb-20">
+                  <div className="p-1.5 space-y-2 pb-20">
                      {filteredListPlayers.map(player => (
                        <div key={player.id} className="space-y-1">
                           <DraggablePlayerCard player={player} />
-                          <div className="flex items-center gap-1">
+                          <div className="grid grid-cols-3 gap-0.5">
                              <Button 
                                size="sm" 
                                variant={player.status === 'CONFIRMED' ? 'default' : 'outline'} 
-                               className={cn("flex-1 h-6 rounded-md text-[8px] font-black uppercase px-0", player.status === 'CONFIRMED' && "bg-green-600 hover:bg-green-700")}
+                               className={cn("h-5 rounded-sm text-[7px] font-black uppercase px-0", player.status === 'CONFIRMED' && "bg-green-600 hover:bg-green-700")}
                                onClick={() => updatePlayerStatus(player.id, 'CONFIRMED')}
+                               title="Confirmar"
                              >
                                 OK
                              </Button>
                              <Button 
                                size="sm" 
                                variant={player.status === 'PENDING' ? 'secondary' : 'outline'} 
-                               className={cn("flex-1 h-6 rounded-md text-[8px] font-black uppercase px-0", player.status === 'PENDING' && "bg-amber-100 text-amber-700 border-amber-200")}
+                               className={cn("h-5 rounded-sm text-[7px] font-black uppercase px-0", player.status === 'PENDING' && "bg-amber-100 text-amber-700 border-amber-200")}
                                onClick={() => updatePlayerStatus(player.id, 'PENDING')}
+                               title="Duda"
                              >
-                                DUDA
+                                ?
                              </Button>
                              <Button 
                                size="sm" 
                                variant={player.status === 'UNAVAILABLE' ? 'destructive' : 'outline'} 
-                               className="flex-1 h-6 rounded-md text-[8px] font-black uppercase px-0"
+                               className="h-5 rounded-sm text-[7px] font-black uppercase px-0"
                                onClick={() => updatePlayerStatus(player.id, 'UNAVAILABLE')}
+                               title="Baja"
                              >
-                                BAJA
+                                X
                              </Button>
                           </div>
                           {player.confirmedBy === 'STAFF' && (
-                            <p className="text-[7px] text-muted-foreground italic pl-1">Confirmado por DT</p>
+                            <p className="text-[6px] text-muted-foreground italic pl-0.5">Por DT</p>
                           )}
                        </div>
                      ))}
