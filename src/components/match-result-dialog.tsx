@@ -22,7 +22,6 @@ import {
   Target, 
   Zap, 
   ShieldAlert, 
-  ShieldCheck, 
   AlertCircle,
   Save,
   Search,
@@ -74,7 +73,6 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
       setIsLoading(true);
       
       try {
-        // 1. Cargar jugadores del equipo
         const { data: playersData } = await supabase
           .from('players')
           .select('*')
@@ -85,7 +83,6 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
           setTeamPlayers(playersData as Player[]);
         }
 
-        // 2. Cargar estadísticas existentes si las hay
         const { data: statsData } = await supabase
           .from('match_player_stats')
           .select('*')
@@ -97,7 +94,6 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
 
         const initialStats: Record<string, MatchPlayerStats> = {};
         
-        // Inicializar con ceros para todos los jugadores de la plantilla
         playersData?.forEach((p: any) => {
           const existing = statsData?.find(s => s.player_id === p.id);
           initialStats[p.id] = existing ? {
@@ -134,9 +130,36 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
     }
   };
 
-  const totalPlayerGoals = useMemo(() => {
-    return Object.values(playerStats).reduce((acc, curr) => acc + (curr.goals || 0), 0);
+  const totals = useMemo(() => {
+    const values = Object.values(playerStats);
+    return {
+      goals: values.reduce((acc, curr) => acc + (curr.goals || 0), 0),
+      assists: values.reduce((acc, curr) => acc + (curr.assists || 0), 0)
+    };
   }, [playerStats]);
+
+  const validation = useMemo(() => {
+    if (isWalkover) return { isValid: true, message: null };
+    
+    if (totals.goals !== goalsFor) {
+      const diff = Math.abs(goalsFor - totals.goals);
+      return { 
+        isValid: false, 
+        message: totals.goals < goalsFor 
+          ? `Faltan registrar ${diff} gol${diff > 1 ? 'es' : ''} individual${diff > 1 ? 'es' : ''}.` 
+          : `Has registrado ${diff} gol${diff > 1 ? 'es' : ''} de más.` 
+      };
+    }
+
+    if (totals.assists > goalsFor) {
+      return { 
+        isValid: false, 
+        message: `No puede haber más asistencias (${totals.assists}) que goles (${goalsFor}).` 
+      };
+    }
+
+    return { isValid: true, message: null };
+  }, [totals, goalsFor, isWalkover]);
 
   const filteredPlayers = useMemo(() => {
     return teamPlayers
@@ -147,8 +170,6 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
       .sort((a, b) => getPositionWeightResults(a.position) - getPositionWeightResults(b.position));
   }, [searchTerm, teamPlayers]);
 
-  const hasMismatch = totalPlayerGoals !== goalsFor && !isWalkover;
-
   const updateStat = (playerId: string, field: keyof MatchPlayerStats, value: any) => {
     setPlayerStats(prev => ({
       ...prev,
@@ -157,13 +178,12 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
   };
 
   const handleSave = async () => {
-    if (!match) return;
+    if (!match || !validation.isValid) return;
     setIsSaving(true);
     try {
-      // Filtrar solo los jugadores que tienen alguna estadística registrada o son relevantes
       const statsToSave = Object.values(playerStats).map(s => ({
         ...s,
-        match_id: match.id // Asegurar match_id
+        match_id: match.id
       }));
       
       await onSave(match.id, { goals_for: goalsFor, goals_against: goalsAgainst, is_walkover: isWalkover }, statsToSave);
@@ -230,22 +250,24 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
               </div>
             </div>
 
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Buscar por nombre o apodo..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 h-10 text-sm rounded-xl"
-              />
-            </div>
-
-            {hasMismatch && goalsFor > 0 && (
-              <div className="flex items-center gap-2 p-2 bg-amber-50 border border-amber-100 rounded-lg text-[10px] font-bold text-amber-700 animate-in fade-in">
-                <AlertCircle className="h-3.5 w-3.5" />
-                Los goles individuales ({totalPlayerGoals}) no coinciden con el total marcado ({goalsFor}).
+            <div className="space-y-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Buscar por nombre o apodo..." 
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 h-10 text-sm rounded-xl"
+                />
               </div>
-            )}
+
+              {!validation.isValid && (
+                <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-bold text-amber-700 animate-in fade-in slide-in-from-top-1">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <p>{validation.message}</p>
+                </div>
+              )}
+            </div>
           </div>
         </DialogHeader>
 
@@ -363,7 +385,7 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
 
         <DialogFooter className="p-4 border-t bg-card shrink-0 gap-3 sm:gap-0">
           <Button variant="ghost" onClick={onClose} disabled={isSaving} className="w-full sm:w-auto h-12 text-muted-foreground font-bold">Cancelar</Button>
-          <Button onClick={handleSave} disabled={isSaving || isLoading} className="w-full sm:w-auto h-12 gap-2 bg-primary font-headline shadow-lg text-lg">
+          <Button onClick={handleSave} disabled={isSaving || isLoading || !validation.isValid} className="w-full sm:w-auto h-12 gap-2 bg-primary font-headline shadow-lg text-lg">
             {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
             {isSaving ? "Guardando..." : "Guardar Ficha"}
           </Button>
