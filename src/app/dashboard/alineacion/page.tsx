@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -18,7 +17,8 @@ import {
   Download,
   Shield,
   Trophy,
-  Calendar
+  Calendar,
+  MapPin
 } from 'lucide-react'
 import {
   DndContext,
@@ -66,7 +66,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import type { Player, Match } from '@/lib/types'
+import type { Player } from '@/lib/types'
 
 // --- DEFINICIÓN DE POSICIONES Y FORMACIONES ---
 
@@ -260,11 +260,17 @@ export default function AlineacionPage() {
       try {
         const { data: match } = await supabase
           .from('matches')
-          .select('*, rival:opponents(name, logo_url), team:teams(name, identity_color, logo_url)')
+          .select('*, rival:opponents(name, logo_url), team:teams(name, identity_color, logo_url), field:fields(name)')
           .eq('id', matchId)
           .single();
         
-        if (match) setMatchData(match);
+        if (match) {
+          setMatchData({
+            ...match,
+            rival_name: match.rival?.name,
+            field_name: match.field?.name
+          });
+        }
 
         const { data: playersData } = await supabase
           .from('players')
