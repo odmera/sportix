@@ -355,14 +355,13 @@ export default function AlineacionPage() {
     if (!exportRef.current) return;
     setIsGeneratingImage(true);
     try {
-      // Pequeño delay para asegurar renderizado
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Delay extra para asegurar que las imágenes remotas con crossOrigin se carguen en el canvas
+      await new Promise(resolve => setTimeout(resolve, 800));
       
       const dataUrl = await toPng(exportRef.current, { 
         cacheBust: true, 
         pixelRatio: 2,
-        // Crucial para evitar SecurityError: No intentamos parsear fuentes externas
-        fontEmbedCSS: '',
+        fontEmbedCSS: '', // Evita el SecurityError al no intentar procesar fuentes externas
       });
       
       const link = document.createElement('a');
@@ -373,7 +372,7 @@ export default function AlineacionPage() {
       setIsShareModalOpen(false);
     } catch (err: any) {
       console.error("Error generating image:", err);
-      toast({ variant: 'destructive', title: "Error", description: "No se pudo generar la imagen por restricciones de seguridad del navegador." });
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo generar la imagen. Intenta de nuevo." });
     } finally {
       setIsGeneratingImage(false);
     }
@@ -618,13 +617,13 @@ export default function AlineacionPage() {
                   className="w-[600px] h-[550px] bg-emerald-950 relative overflow-hidden shadow-2xl flex flex-col items-center"
                   style={{ backgroundImage: 'radial-gradient(circle at center, #064e3b, #022c22)' }}
                 >
-                   {/* Header Imagen: Escudos y Nombres (Ajustado a Minimal) */}
+                   {/* Header Imagen: Escudos y Nombres */}
                    <div className="z-10 w-full px-8 py-4 bg-black/40 backdrop-blur-md flex items-center justify-between border-b border-white/10">
                       <div className="flex items-center gap-3 flex-1">
-                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20">
+                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center">
                           <img 
                             src={matchData?.team?.logo_url || "https://placehold.co/100x100?text=Logo"} 
-                            className="h-full w-full object-contain" 
+                            className="max-h-full max-w-full object-contain" 
                             crossOrigin="anonymous"
                           />
                         </div>
@@ -643,10 +642,10 @@ export default function AlineacionPage() {
                            <span className="text-[6px] font-black text-white/30 uppercase tracking-[0.2em]">RIVAL</span>
                            <span className="text-[10px] font-black text-white uppercase truncate max-w-[100px]">{matchData?.rival_name || "RIVAL"}</span>
                         </div>
-                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20">
+                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center">
                           <img 
                             src={matchData?.rival?.logo_url || "https://placehold.co/100x100?text=Rival"} 
-                            className="h-full w-full object-contain" 
+                            className="max-h-full max-w-full object-contain" 
                             crossOrigin="anonymous"
                           />
                         </div>
@@ -671,7 +670,7 @@ export default function AlineacionPage() {
                             </div>
                          </div>
 
-                         {/* Jugadores en Campo (Más grandes) */}
+                         {/* Jugadores en Campo (Usando img nativas para máxima compatibilidad de captura) */}
                          {FORMATIONS[formation].map(pos => {
                            const pid = starters[pos.id];
                            const player = allPlayers.find(p => p.id === pid);
@@ -713,12 +712,13 @@ export default function AlineacionPage() {
                          <div className="flex-1 space-y-2.5 overflow-hidden">
                             {benchPlayers.slice(0, 12).map(p => (
                               <div key={p.id} className="flex items-center gap-2.5">
-                                 <Avatar className="h-7 w-7 border border-white/20 shrink-0">
-                                    <AvatarImage src={p.photo_url} className="object-cover" crossOrigin="anonymous" />
-                                    <AvatarFallback className="bg-white/5 text-white/60 text-[7px] font-bold">
-                                      {p.first_name[0]}
-                                    </AvatarFallback>
-                                 </Avatar>
+                                 <div className="h-7 w-7 rounded-full border border-white/20 shrink-0 overflow-hidden bg-white/5 flex items-center justify-center">
+                                    {p.photo_url ? (
+                                      <img src={p.photo_url} className="h-full w-full object-cover" crossOrigin="anonymous" />
+                                    ) : (
+                                      <span className="text-white/60 text-[7px] font-bold">{p.first_name[0]}</span>
+                                    )}
+                                 </div>
                                  <div className="flex flex-col min-w-0">
                                     <span className="text-[8px] font-black text-white/90 uppercase tracking-tighter truncate leading-tight">
                                       {p.first_name}
@@ -754,13 +754,6 @@ export default function AlineacionPage() {
                       <p className="text-[6px] font-black text-white/80 uppercase tracking-[0.5em]">SPORTIX APP</p>
                       <p className="text-[6px] font-black text-white uppercase italic tracking-widest opacity-80">{formation} ESTRATEGIA</p>
                    </div>
-                </div>
-
-                <div className="p-4 bg-muted/20 border border-white/10 rounded-xl w-full flex items-start gap-3">
-                   <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                   <p className="text-xs text-zinc-400">
-                      Diseño en alta resolución optimizado para redes sociales. Se ha desactivado el procesamiento de fuentes externas para garantizar la descarga segura en todos los navegadores.
-                   </p>
                 </div>
              </div>
 
