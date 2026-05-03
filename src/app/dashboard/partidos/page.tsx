@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -27,7 +28,8 @@ import {
   MoreVertical,
   Trash2,
   Settings2,
-  Layout
+  Layout,
+  Zap
 } from 'lucide-react'
 import {
   Card,
@@ -555,33 +557,43 @@ export default function PartidosPage() {
                              </div>
                           </div>
                           
-                          <div className="flex gap-2 pt-2">
+                          <div className="flex flex-col gap-2 pt-2">
+                            <div className="flex gap-2">
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
+                                asChild
+                              >
+                                <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
+                                  <Users className="h-4 w-4" /> Convocatoria
+                                </Link>
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
+                                asChild
+                              >
+                                <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
+                                  <UserCheck className="h-4 w-4" /> Confirmaciones
+                                </Link>
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                className="flex-1 gap-2 font-headline h-10 shadow-sm"
+                                onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}
+                              >
+                                <Trophy className="h-4 w-4" /> Resultado
+                              </Button>
+                            </div>
                             <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
                               asChild
+                              className="w-full gap-2 bg-amber-600 hover:bg-amber-700 text-white font-headline h-10"
                             >
-                              <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
-                                <Users className="h-4 w-4" /> Convocatoria
+                              <Link href={`/dashboard/gestion-partido-v2?matchId=${match.id}`}>
+                                <Zap className="h-4 w-4" /> Nueva gestión de partido (V2)
                               </Link>
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
-                              asChild
-                            >
-                              <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
-                                <UserCheck className="h-4 w-4" /> Confirmaciones
-                              </Link>
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              className="flex-1 gap-2 font-headline h-10 shadow-sm"
-                              onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}
-                            >
-                              <Trophy className="h-4 w-4" /> Resultado
                             </Button>
                           </div>
                         </CardContent>
@@ -621,6 +633,11 @@ export default function PartidosPage() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
+                                <DropdownMenuItem asChild>
+                                   <Link href={`/dashboard/gestion-partido-v2?matchId=${match.id}`} className="text-amber-600 font-bold">
+                                      <Zap className="mr-2 h-4 w-4" /> Gestión V2
+                                   </Link>
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => openEditDialog(match)}>
                                   <Edit2 className="mr-2 h-4 w-4" /> Editar Datos
                                 </DropdownMenuItem>
