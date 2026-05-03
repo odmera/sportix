@@ -40,6 +40,16 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { Player, Match, MatchCallup } from '@/lib/types'
 
+// Helper para el orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Portero' || pos === 'Arquero') return 1;
+  if (pos === 'Defensa' || pos === 'Lateral') return 2;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
+  if (pos === 'Delantero' || pos === 'Extremo') return 4;
+  return 99;
+};
+
 export default function ConvocatoriasPage() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -119,8 +129,9 @@ export default function ConvocatoriasPage() {
 
   const filteredPlayers = useMemo(() => {
     const sorted = [...allTeamPlayers].sort((a, b) => {
-      const order: Record<string, number> = { 'Portero': 1, 'Defensa': 2, 'Lateral': 3, 'Mediocentro': 4, 'Volante Mixto': 5, 'Volante Creación': 6, 'Extremo': 7, 'Delantero': 8 };
-      return (order[a.position] || 99) - (order[b.position] || 99);
+      const weightA = getPositionWeight(a.position);
+      const weightB = getPositionWeight(b.position);
+      return weightA - weightB;
     });
     return sorted.filter(p => `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()));
   }, [searchTerm, allTeamPlayers]);
@@ -128,6 +139,7 @@ export default function ConvocatoriasPage() {
   const selectedPlayersNames = useMemo(() => {
     return allTeamPlayers
       .filter(p => selectedIds.includes(p.id))
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position))
       .map(p => `${p.first_name} ${p.last_name}`);
   }, [selectedIds, allTeamPlayers]);
 

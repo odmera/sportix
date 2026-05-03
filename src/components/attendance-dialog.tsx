@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
@@ -30,7 +31,7 @@ import type { Match } from "@/lib/types"
 
 // --- MOCK PLAYERS ---
 const MOCK_PLAYERS = [
-  { id: 'p1', name: 'Óscar', position: 'Arquero', nickname: 'Oskitar' },
+  { id: 'p1', name: 'Óscar', position: 'Portero', nickname: 'Oskitar' },
   { id: 'p2', name: 'Barbas', position: 'Delantero', nickname: 'El Capi' },
   { id: 'p3', name: 'Andrés', position: 'Defensa', nickname: 'Muro' },
   { id: 'p4', name: 'Juanito', position: 'Mediocentro' },
@@ -38,11 +39,21 @@ const MOCK_PLAYERS = [
   { id: 'p6', name: 'Carlos', position: 'Extremo' },
   { id: 'p7', name: 'Santi', position: 'Volante' },
   { id: 'p8', name: 'Pipe', position: 'Defensa' },
-  { id: 'p9', name: 'Lucho', position: 'Arquero' },
+  { id: 'p9', name: 'Lucho', position: 'Portero' },
   { id: 'p10', name: 'Nico', position: 'Delantero' },
   { id: 'p11', name: 'Sebas', position: 'Mediocentro' },
   { id: 'p12', name: 'Dani', position: 'Lateral' },
 ];
+
+// Helper para el orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Portero' || pos === 'Arquero') return 1;
+  if (pos === 'Defensa' || pos === 'Lateral') return 2;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
+  if (pos === 'Delantero' || pos === 'Extremo') return 4;
+  return 99;
+};
 
 type AttendanceStatus = 'present' | 'absent' | 'excused';
 
@@ -84,10 +95,12 @@ export function AttendanceDialog({ isOpen, onClose, match }: AttendanceDialogPro
   }, [attendance]);
 
   const filteredPlayers = useMemo(() => {
-    return MOCK_PLAYERS.filter(p => 
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    return MOCK_PLAYERS
+      .filter(p => 
+        p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
   }, [searchTerm]);
 
   const handleStatusChange = (playerId: string, status: AttendanceStatus) => {

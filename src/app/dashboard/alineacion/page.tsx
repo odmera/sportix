@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -107,6 +108,16 @@ const FORMATIONS: Record<FormationKey, FieldPosition[]> = {
     { id: 'st', label: 'DC', x: 50, y: 85, category: 'ATT' },
     { id: 'rw', label: 'ED', x: 80, y: 75, category: 'ATT' },
   ]
+};
+
+// Helper para el orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Portero' || pos === 'Arquero') return 1;
+  if (pos === 'Defensa' || pos === 'Lateral') return 2;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
+  if (pos === 'Delantero' || pos === 'Extremo') return 4;
+  return 99;
 };
 
 // --- COMPONENTES AUXILIARES ---
@@ -291,7 +302,9 @@ export default function AlineacionPage() {
 
   const benchPlayers = useMemo(() => {
     const starterIds = Object.values(starters);
-    return allPlayers.filter(p => !starterIds.includes(p.id));
+    return allPlayers
+      .filter(p => !starterIds.includes(p.id))
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
   }, [allPlayers, starters]);
 
   const starterCount = Object.keys(starters).length;
@@ -378,9 +391,11 @@ export default function AlineacionPage() {
   };
 
   const filteredModalPlayers = useMemo(() => {
-    return allPlayers.filter(p => 
-      `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase().includes(playerSearchTerm.toLowerCase())
-    );
+    return allPlayers
+      .filter(p => 
+        `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase().includes(playerSearchTerm.toLowerCase())
+      )
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
   }, [allPlayers, playerSearchTerm]);
 
   const handleReset = () => {

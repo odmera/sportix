@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
@@ -48,6 +49,16 @@ interface PlayerWithCallup {
   status: 'confirmed' | 'declined' | 'pending';
   note?: string;
 }
+
+// Helper para el orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Portero' || pos === 'Arquero') return 1;
+  if (pos === 'Defensa' || pos === 'Lateral') return 2;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
+  if (pos === 'Delantero' || pos === 'Extremo') return 4;
+  return 99;
+};
 
 export default function ConfirmacionesPage() {
   const { toast } = useToast();
@@ -114,9 +125,11 @@ export default function ConfirmacionesPage() {
   }, [players]);
 
   const filteredPlayers = useMemo(() => {
-    return players.filter(p => 
-      `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    return players
+      .filter(p => 
+        `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
   }, [players, searchTerm]);
 
   const updateStatus = async (playerId: string, status: 'confirmed' | 'declined' | 'pending') => {

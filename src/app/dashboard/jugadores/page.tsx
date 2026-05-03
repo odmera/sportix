@@ -57,14 +57,14 @@ import { uploadFile } from '@/lib/supabase/storage'
 import type { Player, PlayerPosition, MatchPlayerStats } from '@/lib/types'
 
 const positions: PlayerPosition[] = [
-  'Delantero',
-  'Extremo',
-  'Volante Creación',
-  'Volante Mixto',
-  'Mediocentro',
+  'Portero',
   'Defensa', 
   'Lateral', 
-  'Portero'
+  'Mediocentro', 
+  'Volante Mixto', 
+  'Volante Creación', 
+  'Extremo', 
+  'Delantero'
 ];
 
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
@@ -73,13 +73,13 @@ const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
 const NICKNAMES_POOL = ["Barbas", "Muri", "Zorro", "Pequeñas cosas", "Chiqui", "Chispy", "Ninja", "Labrada"];
 
-// Helper para el orden táctico solicitado
+// Orden táctico solicitado: Porteros -> Defensas -> Volantes -> Delanteros
 const getPositionWeight = (pos?: string): number => {
   if (!pos) return 99;
-  if (pos === 'Delantero' || pos === 'Extremo') return 1;
-  if (pos.includes('Volante') || pos === 'Mediocentro') return 2;
-  if (pos === 'Defensa' || pos === 'Lateral') return 3;
-  if (pos === 'Portero' || pos === 'Arquero') return 4;
+  if (pos === 'Portero' || pos === 'Arquero') return 1;
+  if (pos === 'Defensa' || pos === 'Lateral') return 2;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 3;
+  if (pos === 'Delantero' || pos === 'Extremo') return 4;
   return 99;
 };
 
