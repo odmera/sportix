@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect } from 'react'
@@ -7,12 +8,13 @@ import {
   Save, 
   RotateCcw, 
   Users, 
-  Shield, 
   Layout, 
-  Info,
-  User,
-  Star,
-  Check
+  Plus,
+  Search,
+  X,
+  UserPlus,
+  Check,
+  Info
 } from 'lucide-react'
 import {
   DndContext,
@@ -22,12 +24,9 @@ import {
   useSensor,
   useSensors,
   DragStartEvent,
-  DragOverEvent,
   DragEndEvent,
-  defaultDropAnimationSideEffects
 } from '@dnd-kit/core'
 import {
-  arrayMove,
   SortableContext,
   verticalListSortingStrategy,
   useSortable
@@ -47,11 +46,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog"
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import type { Player, Match } from '@/lib/types'
+import type { Player } from '@/lib/types'
 
 // --- DEFINICIÓN DE POSICIONES Y FORMACIONES ---
 
@@ -60,8 +67,8 @@ type FormationKey = '4-4-2' | '4-3-3';
 interface FieldPosition {
   id: string;
   label: string;
-  x: number; // Porcentaje de izquierda a derecha
-  y: number; // Porcentaje de abajo hacia arriba (GK es abajo)
+  x: number; 
+  y: number; 
   category: 'GK' | 'DEF' | 'MID' | 'ATT';
 }
 
@@ -96,7 +103,7 @@ const FORMATIONS: Record<FormationKey, FieldPosition[]> = {
 
 // --- COMPONENTES AUXILIARES ---
 
-function DraggablePlayerCard({ player, isStarter = false }: { player: Player, isStarter?: boolean }) {
+function DraggablePlayerCard({ player, isStarter = false, onRemove }: { player: Player, isStarter?: boolean, onRemove?: () => void }) {
   const {
     attributes,
     listeners,
@@ -119,7 +126,7 @@ function DraggablePlayerCard({ player, isStarter = false }: { player: Player, is
         style={style} 
         {...attributes} 
         {...listeners}
-        className="flex flex-col items-center gap-1 cursor-grab active:cursor-grabbing group"
+        className="flex flex-col items-center gap-1 cursor-grab active:cursor-grabbing group relative"
       >
         <div className={cn(
           "h-12 w-12 rounded-full border-2 border-white shadow-lg flex items-center justify-center relative transition-transform group-hover:scale-110",
@@ -137,9 +144,17 @@ function DraggablePlayerCard({ player, isStarter = false }: { player: Player, is
              </div>
           )}
         </div>
-        <span className="text-[9px] font-black text-white bg-black/40 backdrop-blur-sm px-1.5 py-0.5 rounded-full uppercase tracking-tighter truncate max-w-[60px]">
+        <span className="text-[9px] font-black text-white bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-full uppercase tracking-tighter truncate max-w-[60px]">
           {player.nickname || player.first_name}
         </span>
+        {onRemove && (
+          <button 
+            onPointerDown={(e) => { e.stopPropagation(); onRemove(); }}
+            className="absolute -top-1 -right-1 bg-destructive text-white h-4 w-4 rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+          >
+            <X className="h-2.5 w-2.5" />
+          </button>
+        )}
       </div>
     );
   }
@@ -167,7 +182,7 @@ function DraggablePlayerCard({ player, isStarter = false }: { player: Player, is
   );
 }
 
-function DroppableSlot({ position, player }: { position: FieldPosition, player?: Player }) {
+function DroppableSlot({ position, player, onSlotClick, onRemovePlayer }: { position: FieldPosition, player?: Player, onSlotClick: () => void, onRemovePlayer: () => void }) {
   const { setNodeRef, isOver } = useDroppable({
     id: position.id,
   });
@@ -175,20 +190,25 @@ function DroppableSlot({ position, player }: { position: FieldPosition, player?:
   return (
     <div 
       ref={setNodeRef}
+      onClick={(e) => {
+        // Solo abrimos el modal si no estamos arrastrando
+        onSlotClick();
+      }}
       className={cn(
-        "absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-16 h-20 transition-all",
+        "absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-16 h-20 transition-all cursor-pointer",
         isOver && !player && "scale-125"
       )}
       style={{ left: `${position.x}%`, top: `${100 - position.y}%` }}
     >
       {player ? (
-        <DraggablePlayerCard player={player} isStarter />
+        <DraggablePlayerCard player={player} isStarter onRemove={onRemovePlayer} />
       ) : (
         <div className={cn(
-          "h-10 w-10 rounded-full border-2 border-dashed border-white/40 flex items-center justify-center animate-pulse",
-          isOver ? "bg-white/20 border-white" : "bg-black/5"
+          "h-10 w-10 rounded-full border-2 border-dashed border-white/40 flex items-center justify-center group transition-all",
+          isOver ? "bg-white/20 border-white" : "bg-black/5 hover:bg-black/10 hover:border-white/60"
         )}>
-           <span className="text-[8px] font-black text-white/50">{position.label}</span>
+           <Plus className="h-4 w-4 text-white/50 group-hover:text-white group-hover:scale-125 transition-all" />
+           <span className="absolute -bottom-4 text-[7px] font-black text-white/40 uppercase tracking-widest">{position.label}</span>
         </div>
       )}
     </div>
@@ -209,10 +229,15 @@ export default function AlineacionPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
 
+  // Modal State
+  const [isSelectionModalOpen, setIsSelectionModalOpen] = useState(false);
+  const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
+  const [playerSearchTerm, setPlayerSearchTerm] = useState("");
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        distance: 8, // Sensibilidad para móviles para no disparar drag al hacer scroll
+        distance: 8, 
       },
     })
   );
@@ -222,11 +247,9 @@ export default function AlineacionPage() {
       if (!matchId) return;
       setIsLoading(true);
       try {
-        // Cargar partido para saber el team_id
         const { data: matchData } = await supabase.from('matches').select('team_id').eq('id', matchId).single();
         if (!matchData) throw new Error("Partido no encontrado");
 
-        // Cargar jugadores del equipo
         const { data: playersData } = await supabase
           .from('players')
           .select('*')
@@ -235,8 +258,6 @@ export default function AlineacionPage() {
           .order('first_name', { ascending: true });
 
         if (playersData) setAllPlayers(playersData as Player[]);
-        
-        // Aquí podrías cargar la alineación guardada previamente si existiera tabla match_lineups
       } catch (err) {
         console.error(err);
       } finally {
@@ -262,7 +283,6 @@ export default function AlineacionPage() {
     setActiveId(null);
 
     if (!over) {
-      // Si soltamos fuera de un slot, y el jugador venía de un slot, lo quitamos de la alineación
       const currentSlot = Object.keys(starters).find(key => starters[key] === active.id);
       if (currentSlot) {
         const newStarters = { ...starters };
@@ -275,25 +295,47 @@ export default function AlineacionPage() {
     const overId = over.id as string;
     const activePlayerId = active.id as string;
 
-    // Si el 'overId' es un slot de la formación
     if (FORMATIONS[formation].some(pos => pos.id === overId)) {
-      // Evitar tener más de 11 (aunque el diseño de slots ya lo limita visualmente)
       if (!starters[overId] && starterCount >= 11 && !Object.values(starters).includes(activePlayerId)) {
         toast({ title: "Máximo 11", description: "Ya tienes el equipo titular completo." });
         return;
       }
 
       const newStarters = { ...starters };
-      
-      // Si el jugador ya estaba en otro slot, lo removemos de ahí primero
       const prevSlot = Object.keys(starters).find(key => starters[key] === activePlayerId);
       if (prevSlot) delete newStarters[prevSlot];
-
-      // Si el slot destino ya tenía alguien, ese alguien vuelve al banco automáticamente al ser pisado
       newStarters[overId] = activePlayerId;
       setStarters(newStarters);
     }
   };
+
+  const handlePlayerSelectFromModal = (playerId: string) => {
+    if (!activeSlotId) return;
+
+    const newStarters = { ...starters };
+    
+    // Si el jugador ya estaba en otro slot, lo quitamos de allá (movimiento)
+    const prevSlot = Object.keys(starters).find(key => starters[key] === playerId);
+    if (prevSlot) delete newStarters[prevSlot];
+
+    newStarters[activeSlotId] = playerId;
+    setStarters(newStarters);
+    setIsSelectionModalOpen(false);
+    setActiveSlotId(null);
+    setPlayerSearchTerm("");
+  };
+
+  const removePlayerFromSlot = (slotId: string) => {
+    const newStarters = { ...starters };
+    delete newStarters[slotId];
+    setStarters(newStarters);
+  };
+
+  const filteredModalPlayers = useMemo(() => {
+    return allPlayers.filter(p => 
+      `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase().includes(playerSearchTerm.toLowerCase())
+    );
+  }, [allPlayers, playerSearchTerm]);
 
   const handleReset = () => {
     setStarters({});
@@ -305,7 +347,7 @@ export default function AlineacionPage() {
       title: "Alineación Guardada", 
       description: `Se han registrado ${starterCount} titulares para este encuentro.` 
     });
-    // Lógica para guardar en match_lineups de Supabase
+    // Lógica para guardar: iterar starters y guardar en match_lineups
   };
 
   if (isLoading) return <div className="flex h-screen items-center justify-center"><Users className="h-10 w-10 animate-spin text-primary" /></div>;
@@ -317,7 +359,7 @@ export default function AlineacionPage() {
       onDragStart={handleDragStart} 
       onDragEnd={handleDragEnd}
     >
-      <div className="max-w-4xl mx-auto space-y-6 pb-24">
+      <div className="max-w-4xl mx-auto space-y-6 pb-24 px-4">
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -326,7 +368,7 @@ export default function AlineacionPage() {
              </Button>
              <div>
                 <h1 className="text-xl font-bold font-headline leading-tight">Armar Estrategia</h1>
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Partido ID: {matchId?.substring(0, 8)}</p>
+                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Alineación Titular</p>
              </div>
           </div>
           
@@ -341,7 +383,7 @@ export default function AlineacionPage() {
                   <SelectItem value="4-3-3">4-3-3</SelectItem>
                 </SelectContent>
              </Select>
-             <Button variant="outline" size="icon" className="rounded-full h-10 w-10" onClick={handleReset}>
+             <Button variant="outline" size="icon" className="rounded-full h-10 w-10" onClick={handleReset} title="Resetear">
                 <RotateCcw className="h-4 w-4" />
              </Button>
              <Button className="flex-1 sm:flex-none gap-2 font-headline h-10 shadow-lg" onClick={handleSave}>
@@ -352,16 +394,16 @@ export default function AlineacionPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          {/* CAMPO DE FÚTBOL (ZONA DROP) */}
+          {/* CAMPO DE FÚTBOL */}
           <div className="lg:col-span-8 flex flex-col items-center">
-            <div className="relative w-full aspect-[3/4] bg-emerald-700 rounded-3xl overflow-hidden shadow-2xl border-[6px] border-emerald-800">
+            <div className="relative w-full aspect-[3/4] bg-emerald-700 rounded-3xl overflow-hidden shadow-2xl border-[6px] border-emerald-800 select-none">
                {/* Marcado del campo */}
                <div className="absolute inset-0 bg-gradient-to-b from-emerald-600 to-emerald-800" />
                <div className="absolute inset-[5%] border-2 border-white/20 rounded-xl" />
-               <div className="absolute top-[5%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> {/* Área rival */}
-               <div className="absolute bottom-[5%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> {/* Área propia */}
-               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white/20 rounded-full" /> {/* Círculo central */}
-               <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/20" /> {/* Línea media */}
+               <div className="absolute top-[5%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> 
+               <div className="absolute bottom-[5%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> 
+               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white/20 rounded-full" /> 
+               <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/20" /> 
 
                {/* Slots de la formación */}
                {FORMATIONS[formation].map(pos => (
@@ -369,6 +411,11 @@ export default function AlineacionPage() {
                   key={pos.id} 
                   position={pos} 
                   player={allPlayers.find(p => p.id === starters[pos.id])} 
+                  onSlotClick={() => {
+                    setActiveSlotId(pos.id);
+                    setIsSelectionModalOpen(true);
+                  }}
+                  onRemovePlayer={() => removePlayerFromSlot(pos.id)}
                  />
                ))}
 
@@ -386,22 +433,21 @@ export default function AlineacionPage() {
             <div className="mt-4 p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 w-full">
                <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                <p className="text-[11px] text-slate-600 font-medium">
-                  <strong>TIP:</strong> Arrastra a los jugadores desde el banco de abajo hacia los círculos del campo. Puedes moverlos entre posiciones una vez estén adentro. Para quitarlos, arrástralos fuera de la cancha.
+                  <strong>TIP:</strong> Toca cualquier espacio (+) para elegir un jugador o arrástralo desde el banco. Para quitar un jugador, usa la "X" sobre su ficha o arrástralo fuera del campo.
                </p>
             </div>
           </div>
 
           {/* LISTA DE JUGADORES (BANCO) */}
           <div className="lg:col-span-4 space-y-4">
-             <Card className="h-full max-h-[700px] flex flex-col bg-slate-50/50 border-none shadow-inner">
+             <Card className="h-full max-h-[700px] flex flex-col bg-slate-50/50 border-none shadow-inner overflow-hidden">
                 <CardHeader className="bg-white border-b shrink-0">
                    <div className="flex items-center justify-between">
                       <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                        <Users className="h-4 w-4 text-primary" /> Banco de Suplentes
+                        <Users className="h-4 w-4 text-primary" /> Banco
                       </CardTitle>
                       <Badge variant="secondary" className="font-bold">{benchPlayers.length}</Badge>
                    </div>
-                   <CardDescription className="text-[10px]">Jugadores disponibles para alinear.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 overflow-hidden flex-1">
                    <ScrollArea className="h-full">
@@ -425,7 +471,7 @@ export default function AlineacionPage() {
           </div>
         </div>
 
-        {/* DRAG OVERLAY (Sombra mientras arrastras) */}
+        {/* DRAG OVERLAY */}
         <DragOverlay adjustScale={true}>
           {activeId ? (
             <div className="scale-110 shadow-2xl opacity-80 pointer-events-none">
@@ -433,7 +479,103 @@ export default function AlineacionPage() {
             </div>
           ) : null}
         </DragOverlay>
+
+        {/* MODAL DE SELECCIÓN DE JUGADOR */}
+        <Dialog open={isSelectionModalOpen} onOpenChange={(open) => {
+          setIsSelectionModalOpen(open);
+          if (!open) { setActiveSlotId(null); setPlayerSearchTerm(""); }
+        }}>
+          <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-3xl">
+            <DialogHeader className="p-6 bg-muted/30 border-b">
+              <DialogTitle className="text-xl font-headline flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-primary" /> Seleccionar Jugador
+              </DialogTitle>
+              <DialogDescription className="text-xs uppercase font-bold">
+                Posición: {FORMATIONS[formation].find(f => f.id === activeSlotId)?.label || 'Campo'}
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="p-4 border-b bg-background">
+               <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Buscar jugador..." 
+                    className="pl-10 h-10 rounded-xl"
+                    value={playerSearchTerm}
+                    onChange={(e) => setPlayerSearchTerm(e.target.value)}
+                    autoFocus
+                  />
+               </div>
+            </div>
+
+            <ScrollArea className="h-[400px]">
+               <div className="p-2 space-y-1">
+                  {filteredModalPlayers.length > 0 ? filteredModalPlayers.map((p) => {
+                    const isAlreadySelected = Object.values(starters).includes(p.id);
+                    const isInCurrentSlot = starters[activeSlotId!] === p.id;
+                    
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => handlePlayerSelectFromModal(p.id)}
+                        disabled={isInCurrentSlot}
+                        className={cn(
+                          "w-full flex items-center justify-between p-3 rounded-2xl transition-all text-left group",
+                          isInCurrentSlot ? "bg-primary/10 border-primary" : "hover:bg-muted"
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-10 w-10 border-2 border-background shadow-sm">
+                            <AvatarImage src={p.photo_url} className="object-cover" />
+                            <AvatarFallback className="bg-primary/5 text-primary font-black text-xs">
+                              {p.first_name[0]}{p.last_name[0]}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="overflow-hidden">
+                             <p className="font-bold text-sm leading-tight truncate">
+                               {p.first_name} {p.last_name}
+                               {p.nickname && <span className="ml-1 text-primary italic text-[10px]">[{p.nickname}]</span>}
+                             </p>
+                             <p className="text-[10px] font-bold text-muted-foreground uppercase">{p.position}</p>
+                          </div>
+                        </div>
+
+                        {isAlreadySelected ? (
+                          <Badge variant="outline" className="text-[8px] font-black uppercase text-amber-600 border-amber-200">
+                             En campo
+                          </Badge>
+                        ) : (
+                          <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                             <Plus className="h-3 w-3" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  }) : (
+                    <div className="text-center py-20 opacity-40">
+                       <Users className="h-8 w-8 mx-auto mb-2" />
+                       <p className="text-xs font-bold uppercase">No se encontraron jugadores</p>
+                    </div>
+                  )}
+               </div>
+            </ScrollArea>
+            
+            <div className="p-4 bg-muted/30 border-t flex justify-between gap-3">
+               <Button variant="ghost" onClick={() => setIsSelectionModalOpen(false)} className="flex-1">Cerrar</Button>
+               {starters[activeSlotId!] && (
+                 <Button 
+                  variant="destructive" 
+                  onClick={() => { removePlayerFromSlot(activeSlotId!); setIsSelectionModalOpen(false); }}
+                  className="flex-1 gap-2"
+                 >
+                   <X className="h-4 w-4" /> Quitar del Campo
+                 </Button>
+               )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </DndContext>
   );
 }
+
