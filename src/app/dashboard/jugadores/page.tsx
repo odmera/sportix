@@ -67,6 +67,18 @@ const positions: PlayerPosition[] = [
   'Delantero'
 ];
 
+// Helper para etiquetas con números tradicionales
+const getPositionLabel = (pos: string) => {
+  const labels: Record<string, string> = {
+    'Portero': 'Portero (1)',
+    'Mediocentro': 'Mediocentro (5)',
+    'Volante Mixto': 'Volante Mixto (8)',
+    'Volante Creación': 'Volante Creación (10)',
+    'Delantero': 'Delantero (9)',
+  };
+  return labels[pos] || pos;
+};
+
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
@@ -496,7 +508,7 @@ export default function JugadoresPage() {
                         <Select name="position" value={formValues.position} onValueChange={(v) => handleSelectChange('position', v)} required>
                           <SelectTrigger><SelectValue placeholder="Elegir posición" /></SelectTrigger>
                           <SelectContent>
-                            {positions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                            {positions.map(p => <SelectItem key={p} value={p}>{getPositionLabel(p)}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>
@@ -582,7 +594,7 @@ export default function JugadoresPage() {
                             <SelectTrigger><SelectValue placeholder="Opcional" /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="none">Ninguna</SelectItem>
-                              {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{p}</SelectItem>)}
+                              {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{getPositionLabel(p)}</SelectItem>)}
                             </SelectContent>
                           </Select>
                         </div>
@@ -730,7 +742,7 @@ export default function JugadoresPage() {
                                   {player.first_name} {player.last_name}
                                   {player.nickname && <span className="ml-1 text-primary italic text-[10px]">[{player.nickname}]</span>}
                                 </span>
-                                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{player.position}</span>
+                                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{getPositionLabel(player.position)}</span>
                               </div>
                             </div>
                           </TableCell>
@@ -740,7 +752,7 @@ export default function JugadoresPage() {
                               {teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-xs uppercase">{player.position}</TableCell>
+                          <TableCell className="text-xs uppercase">{getPositionLabel(player.position)}</TableCell>
                           <TableCell>
                             <Badge className={cn(
                               "text-[10px] font-bold uppercase",
@@ -864,7 +876,7 @@ export default function JugadoresPage() {
                     <p className="text-primary font-bold italic text-lg -mt-1">"{viewingPlayer.nickname}"</p>
                   )}
                   <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs mt-1">
-                    {viewingPlayer.position} • {teams.find(t => t.id === viewingPlayer.team_id)?.name}
+                    {getPositionLabel(viewingPlayer.position)} • {teams.find(t => t.id === viewingPlayer.team_id)?.name}
                   </p>
                 </div>
 
@@ -923,7 +935,7 @@ export default function JugadoresPage() {
                           </div>
                           <div className="flex justify-between">
                             <span className="text-muted-foreground">Posición Secundaria</span>
-                            <span className="font-medium">{viewingPlayer.position_secondary || 'Ninguna'}</span>
+                            <span className="font-medium">{viewingPlayer.position_secondary ? getPositionLabel(viewingPlayer.position_secondary) : 'Ninguna'}</span>
                           </div>
                         </div>
                       </div>
