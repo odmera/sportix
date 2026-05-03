@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -356,13 +355,12 @@ export default function AlineacionPage() {
     if (!exportRef.current) return;
     setIsGeneratingImage(true);
     try {
-      // Tiempo prudente para asegurar que todas las imágenes con CORS se hayan cargado en el DOM
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       const dataUrl = await toPng(exportRef.current, { 
         cacheBust: true, 
         pixelRatio: 2,
-        fontEmbedCSS: '', // Elimina el SecurityError de las reglas CSS externas
+        fontEmbedCSS: '', 
       });
       
       const link = document.createElement('a');
@@ -613,15 +611,14 @@ export default function AlineacionPage() {
 
              <div className="p-6 flex flex-col items-center gap-4 overflow-y-auto max-h-[75vh]">
                 {/* ESTO ES LO QUE SE CONVERTIRÁ EN IMAGEN */}
-                {/* Se eliminan filtros como backdrop-blur que suelen romper la captura */}
                 <div 
                   ref={exportRef}
                   className="w-[600px] h-[550px] bg-[#064e3b] relative overflow-hidden shadow-2xl flex flex-col items-center"
                 >
-                   {/* Header Imagen: Escudos y Nombres */}
-                   <div className="z-10 w-full px-8 py-4 bg-black/60 flex items-center justify-between border-b border-white/10">
-                      <div className="flex items-center gap-3 flex-1">
-                        <div className="h-8 w-8 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
+                   {/* Header Imagen: Escudos y Nombres Compactos */}
+                   <div className="z-10 w-full px-6 py-3 bg-black/70 flex items-center justify-center border-b border-white/10 gap-8">
+                      <div className="flex items-center gap-2 min-w-0 max-w-[200px]">
+                        <div className="h-7 w-7 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
                           <img 
                             src={matchData?.team?.logo_url || "https://placehold.co/100x100?text=Logo"} 
                             className="max-h-full max-w-full object-contain" 
@@ -629,21 +626,21 @@ export default function AlineacionPage() {
                           />
                         </div>
                         <div className="flex flex-col min-w-0">
-                           <span className="text-[6px] font-black text-primary uppercase tracking-[0.2em]">LOCAL</span>
+                           <span className="text-[5px] font-black text-primary uppercase tracking-[0.2em]">LOCAL</span>
                            <span className="text-[10px] font-black text-white uppercase truncate">{matchData?.team?.name || "EQUIPO"}</span>
                         </div>
                       </div>
 
-                      <div className="flex flex-col items-center px-4">
-                         <div className="text-[9px] font-black italic text-white/40 tracking-widest">VS</div>
+                      <div className="flex flex-col items-center shrink-0">
+                         <div className="text-[11px] font-black italic text-white/60 tracking-tighter bg-white/10 px-2 py-0.5 rounded">VS</div>
                       </div>
 
-                      <div className="flex items-center gap-3 flex-1 justify-end">
-                        <div className="flex flex-col text-right min-w-0">
-                           <span className="text-[6px] font-black text-white/40 uppercase tracking-[0.2em]">RIVAL</span>
+                      <div className="flex items-center gap-2 min-w-0 max-w-[200px] justify-end text-right">
+                        <div className="flex flex-col min-w-0">
+                           <span className="text-[5px] font-black text-white/40 uppercase tracking-[0.2em]">RIVAL</span>
                            <span className="text-[10px] font-black text-white uppercase truncate">{matchData?.rival_name || "RIVAL"}</span>
                         </div>
-                        <div className="h-8 w-8 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
+                        <div className="h-7 w-7 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
                           <img 
                             src={matchData?.rival?.logo_url || "https://placehold.co/100x100?text=Rival"} 
                             className="max-h-full max-w-full object-contain" 
@@ -654,7 +651,7 @@ export default function AlineacionPage() {
                    </div>
 
                    <div className="z-10 flex w-full h-[460px]">
-                      {/* LADO IZQUIERDO: CAMPO (PROTAGONISTA 75%) */}
+                      {/* LADO IZQUIERDO: CAMPO (75%) */}
                       <div className="relative w-[75%] h-full">
                          {/* Marcas de Cancha */}
                          <div className="absolute inset-4 border-2 border-white/10 rounded-xl pointer-events-none">
@@ -664,14 +661,14 @@ export default function AlineacionPage() {
                             <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/10" /> 
                          </div>
 
-                         {/* Título XI Inicial superpuesto pequeño */}
+                         {/* Título XI Ideal superpuesto */}
                          <div className="absolute top-8 left-8 z-20">
-                            <div className="bg-primary/95 px-4 py-1.5 rounded-sm shadow-2xl">
-                               <p className="text-[10px] font-black text-white uppercase tracking-[0.3em] italic">11 IDEAL</p>
+                            <div className="bg-primary/95 px-4 py-1.5 rounded-sm shadow-2xl border-l-4 border-white">
+                               <p className="text-[11px] font-black text-white uppercase tracking-[0.3em] italic">11 IDEAL</p>
                             </div>
                          </div>
 
-                         {/* Jugadores en Campo (Usando img nativas para máxima compatibilidad de captura) */}
+                         {/* Jugadores en Campo */}
                          {FORMATIONS[formation].map(pos => {
                            const pid = starters[pos.id];
                            const player = allPlayers.find(p => p.id === pid);
@@ -704,11 +701,11 @@ export default function AlineacionPage() {
                          })}
                       </div>
 
-                      {/* LADO DERECHO: SUPLENTES (COMPACTO 25%) */}
-                      {/* Se usa color de fondo sólido en lugar de filtros de desenfoque */}
+                      {/* LADO DERECHO: 11 INICIAL / SUPLENTES (25%) */}
                       <div className="w-[25%] bg-[#022c22] border-l border-white/10 p-4 flex flex-col">
                          <div className="mb-4">
-                            <h3 className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-1">BANQUILLO</h3>
+                            <h3 className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-0.5">11 INICIAL</h3>
+                            <p className="text-[6px] font-bold text-white/40 uppercase mb-2">Suplentes convocados</p>
                             <div className="h-0.5 w-6 bg-primary" />
                          </div>
                          <div className="flex-1 space-y-2.5 overflow-hidden">
