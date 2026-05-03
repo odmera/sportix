@@ -87,6 +87,10 @@ export interface Player {
   yellow_cards?: number;
   red_cards?: number;
   matches_played?: number;
+  // Campos de Hoja de Vida
+  cv_bio?: string;
+  cv_achievements?: string;
+  cv_videos?: string[];
 }
 
 export interface Field {

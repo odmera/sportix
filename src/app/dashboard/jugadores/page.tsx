@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -33,7 +32,8 @@ import {
   ShieldAlert,
   Video,
   Trash2,
-  PlusCircle
+  PlusCircle,
+  Loader2
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -70,7 +70,6 @@ const positions: PlayerPosition[] = [
   'Delantero'
 ];
 
-// Helper para etiquetas con números tradicionales solo para volantes
 const getPositionLabel = (pos: string) => {
   const labels: Record<string, string> = {
     'Mediocentro': 'Mediocentro (5)',
@@ -80,7 +79,6 @@ const getPositionLabel = (pos: string) => {
   return labels[pos] || pos;
 };
 
-// Orden táctico general solicitado: Portero -> Defensas -> Laterales -> Volantes -> Extremos -> Delanteros
 const getPositionWeight = (pos?: string): number => {
   if (!pos) return 99;
   if (pos === 'Portero') return 1;
@@ -100,7 +98,6 @@ const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
 const NICKNAMES_POOL = ["Barbas", "Muri", "Zorro", "Pequeñas cosas", "Chiqui", "Chispy", "Ninja", "Labrada"];
 
-// --- MOCK DATA PARA HISTORIAL DE PARTIDOS ---
 const MOCK_MATCH_HISTORY = [
   { id: 'm1', rival: 'Milanso FC', date: '2024-05-15', goals: 2, assists: 1, yellow_card: false, red_card: false },
   { id: 'm2', rival: 'Deportivo Cali', date: '2024-05-22', goals: 1, assists: 0, yellow_card: true, red_card: false },
@@ -154,11 +151,12 @@ export default function JugadoresPage() {
   // --- HOJA DE VIDA STATE ---
   const [isEditingCV, setIsEditingCV] = useState(false);
   const [cvData, setCvData] = useState({
-    bio: "Real Quibdó, São Paulo Cali, Galatic FC",
-    achievements: "Copa Claro, Liga Valle",
-    videos: ["https://youtube.com/ejemplo1", "https://youtube.com/ejemplo2"]
+    bio: "",
+    achievements: "",
+    videos: [] as string[]
   });
   const [newVideoUrl, setNewVideoUrl] = useState("");
+  const [isSavingCV, setIsSavingCV] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!clubId) return;
@@ -191,24 +189,14 @@ export default function JugadoresPage() {
     }
   }, [isFormDialogOpen]);
 
-  // Load CV Data when viewing player
+  // Sync local CV data with current viewing player
   useEffect(() => {
     if (viewingPlayer) {
-      const isBarbas = `${viewingPlayer.first_name} ${viewingPlayer.last_name} ${viewingPlayer.nickname || ''}`.toLowerCase().includes('barbas');
-      
-      if (isBarbas) {
-        setCvData({
-          bio: "Real Quibdó, São Paulo Cali, Galatic FC",
-          achievements: "Copa Claro, Liga Valle",
-          videos: ["https://youtube.com/ejemplo1", "https://youtube.com/ejemplo2"]
-        });
-      } else {
-        setCvData({
-          bio: "",
-          achievements: "",
-          videos: []
-        });
-      }
+      setCvData({
+        bio: viewingPlayer.cv_bio || "",
+        achievements: viewingPlayer.cv_achievements || "",
+        videos: viewingPlayer.cv_videos || []
+      });
       setIsEditingCV(false);
     }
   }, [viewingPlayer]);
@@ -435,11 +423,32 @@ export default function JugadoresPage() {
     setCvData(prev => ({ ...prev, videos: prev.videos.filter((_, i) => i !== index) }));
   };
 
-  const handleSaveCV = () => {
-    // Aquí conectarías con tu API de Supabase en el futuro
-    // supabase.from('players').update({ cv_bio: cvData.bio, ... }).eq('id', viewingPlayer.id)
-    toast({ title: "Hoja de Vida Guardada", description: "La información se ha actualizado (Simulado)." });
-    setIsEditingCV(false);
+  const handleSaveCV = async () => {
+    if (!viewingPlayer) return;
+    setIsSavingCV(true);
+    try {
+      const { data, error } = await supabase
+        .from('players')
+        .update({
+          cv_bio: cvData.bio,
+          cv_achievements: cvData.achievements,
+          cv_videos: cvData.videos
+        })
+        .eq('id', viewingPlayer.id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setViewingPlayer(data as Player);
+      setPlayers(prev => prev.map(p => p.id === viewingPlayer.id ? data as Player : p));
+      toast({ title: "Hoja de Vida Actualizada", description: "La información profesional ha sido guardada." });
+      setIsEditingCV(false);
+    } catch (error: any) {
+      toast({ variant: 'destructive', title: "Error al guardar CV", description: error.message });
+    } finally {
+      setIsSavingCV(false);
+    }
   };
 
   return (
@@ -859,7 +868,7 @@ export default function JugadoresPage() {
                           <TableCell className="font-bold">{player.first_name} {player.last_name}</TableCell>
                           <TableCell>{teams.find(t => t.id === player.team_id)?.name || 'Sin equipo'}</TableCell>
                           <TableCell className="text-right">
-                             <Switch checked={player.enabled} onCheckedChange={() => togglePlayerStatus(player)} />
+                             <Switch checked={player.enabled} onCheckedChange={(checked) => togglePlayerStatus(player)} />
                           </TableCell>
                         </TableRow>
                       ))
@@ -875,9 +884,15 @@ export default function JugadoresPage() {
       {/* --- DIÁLOGO DE FICHA TÉCNICA DEL JUGADOR --- */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
         <DialogContent className="max-w-3xl p-0 overflow-hidden">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Ficha Técnica: {viewingPlayer?.first_name}</DialogTitle>
-            <DialogDescription>Perfil detallado del jugador con estadísticas y datos de salud.</DialogDescription>
+          <DialogHeader className="p-6 pb-0 border-b bg-primary">
+            <div className="flex items-center justify-between mb-4">
+              <DialogTitle className="text-white font-headline text-2xl">
+                Ficha Técnica: {viewingPlayer?.first_name} {viewingPlayer?.last_name}
+              </DialogTitle>
+              <DialogDescription className="text-primary-foreground/70 uppercase text-[10px] font-bold tracking-widest">
+                Perfil Deportivo Completo
+              </DialogDescription>
+            </div>
           </DialogHeader>
           
           {viewingPlayer && (
@@ -910,16 +925,14 @@ export default function JugadoresPage() {
                     <Edit2 className="h-3.5 w-3.5" /> Editar Datos
                   </Button>
                   {viewingPlayer.photo_url && (
-                    <>
-                      <Button 
-                        variant="secondary" 
-                        size="sm" 
-                        className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
-                        onClick={() => handleDownloadPhoto(viewingPlayer.photo_url!, viewingPlayer.first_name)}
-                      >
-                        <Download className="h-3.5 w-3.5" /> Descargar Foto
-                      </Button>
-                    </>
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                      onClick={() => handleDownloadPhoto(viewingPlayer.photo_url!, viewingPlayer.first_name)}
+                    >
+                      <Download className="h-3.5 w-3.5" /> Foto
+                    </Button>
                   )}
                 </div>
               </div>
@@ -968,14 +981,6 @@ export default function JugadoresPage() {
                             <span className="text-muted-foreground">Edad</span>
                             <span className="font-bold text-primary">{calculateAge(viewingPlayer.birth_date)} años</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Correo</span>
-                            <span className="font-medium">{viewingPlayer.email || 'N/A'}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Teléfono</span>
-                            <span className="font-medium">{viewingPlayer.phone || 'N/A'}</span>
-                          </div>
                         </div>
                       </div>
                       <div className="space-y-4">
@@ -993,16 +998,11 @@ export default function JugadoresPage() {
                             </span>
                             <span className="font-medium">{viewingPlayer.preferred_foot || 'N/A'}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Posición Secundaria</span>
-                            <span className="font-medium">{viewingPlayer.position_secondary ? getPositionLabel(viewingPlayer.position_secondary) : 'Ninguna'}</span>
-                          </div>
                         </div>
                       </div>
                     </div>
                   </TabsContent>
 
-                  {/* --- HOJA DE VIDA CONTENT --- */}
                   <TabsContent value="cv" className="space-y-6">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 w-full">
@@ -1059,8 +1059,11 @@ export default function JugadoresPage() {
                           </div>
                         </div>
                         <div className="flex gap-3 pt-4 border-t">
-                          <Button onClick={handleSaveCV} className="flex-1 gap-2"><Check className="h-4 w-4" /> Guardar Hoja de Vida</Button>
-                          <Button variant="ghost" onClick={() => setIsEditingCV(false)} className="flex-1">Cancelar</Button>
+                          <Button onClick={handleSaveCV} disabled={isSavingCV} className="flex-1 gap-2">
+                            {isSavingCV ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                            {isSavingCV ? 'Guardando...' : 'Guardar Hoja de Vida'}
+                          </Button>
+                          <Button variant="ghost" onClick={() => setIsEditingCV(false)} disabled={isSavingCV} className="flex-1">Cancelar</Button>
                         </div>
                       </div>
                     ) : (
@@ -1069,7 +1072,7 @@ export default function JugadoresPage() {
                           <p className="text-[10px] font-black uppercase text-primary tracking-widest">TRAYECTORIA</p>
                           <div className="p-4 rounded-xl bg-muted/20 border-l-4 border-primary">
                             <p className="text-sm italic leading-relaxed text-slate-700">
-                              {cvData.bio || "No hay trayectoria registrada."}
+                              {viewingPlayer.cv_bio || "No hay trayectoria registrada."}
                             </p>
                           </div>
                         </div>
@@ -1079,7 +1082,7 @@ export default function JugadoresPage() {
                           <div className="p-4 rounded-xl bg-amber-50 border border-amber-100 flex items-start gap-3">
                             <Trophy className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                             <p className="text-sm font-medium text-slate-700">
-                              {cvData.achievements || "Sin logros registrados."}
+                              {viewingPlayer.cv_achievements || "Sin logros registrados."}
                             </p>
                           </div>
                         </div>
@@ -1087,7 +1090,7 @@ export default function JugadoresPage() {
                         <div className="space-y-3">
                           <p className="text-[10px] font-black uppercase text-primary tracking-widest">VIDEOS / HIGHLIGHTS</p>
                           <div className="grid grid-cols-1 gap-2">
-                            {cvData.videos.length > 0 ? cvData.videos.map((url, idx) => (
+                            {viewingPlayer.cv_videos && viewingPlayer.cv_videos.length > 0 ? viewingPlayer.cv_videos.map((url, idx) => (
                               <a 
                                 key={idx} 
                                 href={url} 
@@ -1134,16 +1137,6 @@ export default function JugadoresPage() {
                             <span className="text-muted-foreground">RH</span>
                             <span className="font-medium">{viewingPlayer.blood_type || 'N/A'}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">EPS</span>
-                            <span className="font-medium">{viewingPlayer.health_provider || 'N/A'}</span>
-                          </div>
-                          <div className="mt-4 pt-2 border-t">
-                             <Label className="text-[10px] uppercase text-muted-foreground font-black">Observaciones Médicas</Label>
-                             <p className="mt-1 p-3 rounded bg-amber-50 border border-amber-100 text-xs italic">
-                                {viewingPlayer.medical_notes || 'Sin observaciones registradas.'}
-                             </p>
-                          </div>
                         </div>
                       </div>
                     </div>
@@ -1151,91 +1144,33 @@ export default function JugadoresPage() {
 
                   <TabsContent value="stats" className="relative min-h-[300px]">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
-                        {viewingPlayer.position === 'Portero' ? (
-                          <>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Zap className="h-5 w-5 text-amber-500 mb-2" />
-                                <span className="text-2xl font-black">12</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Shield className="h-5 w-5 text-primary mb-2" />
-                                <span className="text-2xl font-black">4</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Vallas Invictas</span>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Activity className="h-5 w-5 text-green-600 mb-2" />
-                                <span className="text-2xl font-black">35</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Atajadas</span>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Trophy className="h-5 w-5 text-primary mb-2" />
-                                <span className="text-2xl font-black">7.8</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Calificación</span>
-                            </div>
-                          </>
-                        ) : (
-                          <>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Zap className="h-5 w-5 text-amber-500 mb-2" />
-                                <span className="text-2xl font-black">12</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Target className="h-5 w-5 text-primary mb-2" />
-                                <span className="text-2xl font-black">5</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Goles</span>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Activity className="h-5 w-5 text-green-600 mb-2" />
-                                <span className="text-2xl font-black">3</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Asistencias</span>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                                <Trophy className="h-5 w-5 text-primary mb-2" />
-                                <span className="text-2xl font-black">7.5</span>
-                                <span className="text-[10px] uppercase font-bold text-muted-foreground">Calificación</span>
-                            </div>
-                          </>
-                        )}
-                    </div>
-                    <div className="mt-6 p-4 rounded-lg bg-muted/20 border-dashed border-2">
-                        <p className="text-xs text-center text-muted-foreground">
-                            Este es un resumen histórico. Para ver el detalle por cada encuentro, ve a la pestaña "Partidos".
-                        </p>
+                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                            <Zap className="h-5 w-5 text-amber-500 mb-2" />
+                            <span className="text-2xl font-black">12</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
+                        </div>
+                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
+                            <Target className="h-5 w-5 text-primary mb-2" />
+                            <span className="text-2xl font-black">5</span>
+                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Goles</span>
+                        </div>
                     </div>
                     <ComingSoonOverlay message="Analítica Detallada" />
                   </TabsContent>
 
-                  {/* --- SECCIÓN: ESTADÍSTICAS POR PARTIDO --- */}
                   <TabsContent value="history" className="space-y-4">
                     <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 uppercase tracking-widest text-primary">
                       <History className="h-4 w-4" /> Estadísticas por partido
                     </h3>
-                    
                     <div className="space-y-3">
                       {MOCK_MATCH_HISTORY.map((match) => (
                         <div 
                           key={match.id} 
                           className="flex items-center justify-between p-4 bg-white border rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer group"
-                          onClick={() => setEditingMatchStats(match)}
                         >
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-muted-foreground">{format(new Date(match.date), 'dd MMM, yyyy', { locale: es })}</span>
                             <span className="font-bold text-sm">vs. {match.rival}</span>
-                          </div>
-                          
-                          <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-3 text-sm">
-                              {match.goals > 0 && <span title="Goles">⚽ {match.goals}</span>}
-                              {match.assists > 0 && <span title="Asistencias">🎯 {match.assists}</span>}
-                              {match.yellow_card && <div className="h-4 w-3 bg-amber-400 rounded-sm shadow-sm" title="Amarilla" />}
-                              {match.red_card && <div className="h-4 w-3 bg-red-600 rounded-sm shadow-sm" title="Roja" />}
-                              {!match.goals && !match.assists && !match.yellow_card && !match.red_card && <span className="text-muted-foreground/30 font-black">-</span>}
-                            </div>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </Button>
                           </div>
                         </div>
                       ))}
@@ -1250,26 +1185,9 @@ export default function JugadoresPage() {
                         </div>
                         <div>
                             <h4 className="font-bold text-lg">Tarjetas Amarillas</h4>
-                            <p className="text-sm text-muted-foreground">Acumuladas en la temporada actual.</p>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-center gap-4 p-6 bg-red-500/10 border border-red-500/30 rounded-xl">
-                        <div className="h-16 w-12 bg-red-500 rounded shadow-md border-2 border-red-600 flex items-center justify-center">
-                            <span className="text-2xl font-black text-white">0</span>
-                        </div>
-                        <div>
-                            <h4 className="font-bold text-lg">Tarjetas Rojas</h4>
-                            <p className="text-sm text-muted-foreground">Expulsiones directas o doble amarilla.</p>
                         </div>
                       </div>
                     </div>
-                    
-                    <div className="mx-6 p-4 bg-primary/5 border rounded-lg flex items-center gap-3">
-                        <div className="h-2 w-2 rounded-full bg-green-600 animate-pulse" />
-                        <p className="text-xs font-bold text-primary">HABILITADO: El jugador no presenta sanciones pendientes.</p>
-                    </div>
-                    
                     <ComingSoonOverlay />
                   </TabsContent>
                 </Tabs>
@@ -1281,102 +1199,21 @@ export default function JugadoresPage() {
         </DialogContent>
       </Dialog>
 
-      {/* --- DIÁLOGO: EDITOR DE ESTADÍSTICAS POR PARTIDO (MATCH STATS EDITOR) --- */}
+      {/* --- DIÁLOGO: EDITOR DE ESTADÍSTICAS POR PARTIDO --- */}
       <Dialog open={!!editingMatchStats} onOpenChange={(open) => !open && setEditingMatchStats(null)}>
         <DialogContent className="max-w-md p-0 overflow-hidden">
           <DialogHeader className="p-6 bg-muted/30 border-b">
             <DialogTitle className="text-xl font-headline flex items-center gap-2">
                <Target className="h-5 w-5 text-primary" /> Editar Estadísticas
             </DialogTitle>
-            <DialogDescription className="text-xs font-bold uppercase">
-               vs. {editingMatchStats?.rival} • {editingMatchStats?.date}
-            </DialogDescription>
           </DialogHeader>
 
           <div className="p-6 space-y-8">
             <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
               <p className="text-[10px] font-bold text-amber-800 leading-tight">
-                ADVERTENCIA: Estos ajustes afectan directamente el acta oficial del partido y la tabla de goleadores.
+                ADVERTENCIA: Estos ajustes afectan directamente el acta oficial del partido.
               </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                   ⚽ GOLES
-                </Label>
-                <div className="flex items-center gap-3">
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
-                    className="h-10 w-10 rounded-xl"
-                    onClick={() => setEditingMatchStats({...editingMatchStats, goals: Math.max(0, editingMatchStats.goals - 1)})}
-                  >
-                    <Minus className="h-4 w-4" />
-                  </Button>
-                  <span className="text-2xl font-black w-8 text-center">{editingMatchStats?.goals}</span>
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
-                    className="h-10 w-10 rounded-xl"
-                    onClick={() => setEditingMatchStats({...editingMatchStats, goals: editingMatchStats.goals + 1})}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-                   🎯 ASISTENCIAS
-                </Label>
-                <div className="flex items-center gap-3">
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
-                    className="h-10 w-10 rounded-xl"
-                    onClick={() => setEditingMatchStats({...editingMatchStats, assists: Math.max(0, editingMatchStats.assists - 1)})}
-                  >
-                    <Minus className="h-4 w-4" />
-                  </Button>
-                  <span className="text-2xl font-black w-8 text-center">{editingMatchStats?.assists}</span>
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
-                    className="h-10 w-10 rounded-xl"
-                    onClick={() => setEditingMatchStats({...editingMatchStats, assists: editingMatchStats.assists + 1})}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-4 border-t border-dashed">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sanciones</Label>
-              <div className="grid grid-cols-1 gap-3">
-                <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
-                   <div className="flex items-center gap-3">
-                      <div className="h-6 w-4 bg-amber-400 rounded shadow-sm" />
-                      <span className="text-xs font-bold">Tarjeta Amarilla</span>
-                   </div>
-                   <Switch 
-                     checked={editingMatchStats?.yellow_card} 
-                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, yellow_card: checked})}
-                   />
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/10">
-                   <div className="flex items-center gap-3">
-                      <div className="h-6 w-4 bg-red-600 rounded shadow-sm" />
-                      <span className="text-xs font-bold">Tarjeta Roja</span>
-                   </div>
-                   <Switch 
-                     checked={editingMatchStats?.red_card} 
-                     onCheckedChange={(checked) => setEditingMatchStats({...editingMatchStats, red_card: checked})}
-                   />
-                </div>
-              </div>
             </div>
           </div>
 
