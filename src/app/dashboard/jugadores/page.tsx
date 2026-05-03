@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -56,14 +57,14 @@ import { uploadFile } from '@/lib/supabase/storage'
 import type { Player, PlayerPosition, MatchPlayerStats } from '@/lib/types'
 
 const positions: PlayerPosition[] = [
-  'Portero', 
+  'Delantero',
+  'Extremo',
+  'Volante Creación',
+  'Volante Mixto',
+  'Mediocentro',
   'Defensa', 
   'Lateral', 
-  'Mediocentro', 
-  'Volante Mixto', 
-  'Volante Creación', 
-  'Extremo', 
-  'Delantero'
+  'Portero'
 ];
 
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
@@ -71,6 +72,16 @@ const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
 
 const NICKNAMES_POOL = ["Barbas", "Muri", "Zorro", "Pequeñas cosas", "Chiqui", "Chispy", "Ninja", "Labrada"];
+
+// Helper para el orden táctico solicitado
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Delantero' || pos === 'Extremo') return 1;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 2;
+  if (pos === 'Defensa' || pos === 'Lateral') return 3;
+  if (pos === 'Portero' || pos === 'Arquero') return 4;
+  return 99;
+};
 
 // --- MOCK DATA PARA HISTORIAL DE PARTIDOS ---
 const MOCK_MATCH_HISTORY = [
@@ -117,7 +128,6 @@ export default function JugadoresPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dynamicNicknamePlaceholder, setDynamicNicknamePlaceholder] = useState("Ej: El Toro");
 
-  // Estado para el editor de estadísticas por partido
   const [editingMatchStats, setEditingMatchStats] = useState<any | null>(null);
 
   const [formValues, setFormValues] = useState<Partial<Player>>({
@@ -148,7 +158,6 @@ export default function JugadoresPage() {
     fetchData();
   }, [fetchData]);
 
-  // Placeholder dinámico al abrir el diálogo
   useEffect(() => {
     if (isFormDialogOpen) {
       const randomIndex = Math.floor(Math.random() * NICKNAMES_POOL.length);
@@ -157,13 +166,15 @@ export default function JugadoresPage() {
   }, [isFormDialogOpen]);
 
   const filteredPlayers = useMemo(() => {
-    return players.filter(p => {
-      const fullName = `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase();
-      const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || p.doc_num.includes(searchTerm);
-      const matchesTeam = selectedTeam === 'all' || p.team_id === selectedTeam;
-      const matchesStatus = activeTab === 'enabled' ? p.enabled : !p.enabled;
-      return matchesSearch && matchesTeam && matchesStatus;
-    });
+    return players
+      .filter(p => {
+        const fullName = `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase();
+        const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || p.doc_num.includes(searchTerm);
+        const matchesTeam = selectedTeam === 'all' || p.team_id === selectedTeam;
+        const matchesStatus = activeTab === 'enabled' ? p.enabled : !p.enabled;
+        return matchesSearch && matchesTeam && matchesStatus;
+      })
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
   }, [players, searchTerm, selectedTeam, activeTab]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -357,7 +368,6 @@ export default function JugadoresPage() {
   };
 
   const handleSaveMatchStats = () => {
-    // Aquí iría la lógica de Supabase real
     toast({
       title: "Estadísticas Actualizadas",
       description: "Los datos del partido han sido ajustados correctamente."
@@ -1019,7 +1029,7 @@ export default function JugadoresPage() {
                     <ComingSoonOverlay />
                   </TabsContent>
 
-                  {/* --- NUEVA SECCIÓN: ESTADÍSTICAS POR PARTIDO --- */}
+                  {/* --- SECCIÓN: ESTADÍSTICAS POR PARTIDO --- */}
                   <TabsContent value="history" className="space-y-4">
                     <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 uppercase tracking-widest text-primary">
                       <History className="h-4 w-4" /> Estadísticas por partido

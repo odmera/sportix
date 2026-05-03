@@ -30,6 +30,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { ComingSoonOverlay } from "@/components/coming-soon-overlay"
 import type { Match, Player, MatchPlayerStats } from "@/lib/types"
 
 // --- MOCK PLAYERS ---
@@ -47,6 +48,16 @@ const MOCK_PLAYERS: Partial<Player>[] = [
   { id: 'p11', first_name: 'Sebas', last_name: 'Villa', position: 'Mediocentro' },
   { id: 'p12', first_name: 'Dani', last_name: 'Marín', position: 'Lateral' },
 ];
+
+// Helper para el orden táctico solicitado: Delanteros -> Volantes -> Defensas -> Porteros
+const getPositionWeight = (pos?: string): number => {
+  if (!pos) return 99;
+  if (pos === 'Delantero' || pos === 'Extremo') return 1;
+  if (pos.includes('Volante') || pos === 'Mediocentro') return 2;
+  if (pos === 'Defensa' || pos === 'Lateral') return 3;
+  if (pos === 'Portero' || pos === 'Arquero') return 4;
+  return 99;
+};
 
 interface MatchResultDialogProps {
   isOpen: boolean;
@@ -101,10 +112,12 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
   }, [playerStats]);
 
   const filteredPlayers = useMemo(() => {
-    return MOCK_PLAYERS.filter(p => 
-      `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    return MOCK_PLAYERS
+      .filter(p => 
+        `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
+        p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => getPositionWeight(a.position) - getPositionWeight(b.position));
   }, [searchTerm]);
 
   const hasMismatch = totalPlayerGoals !== goalsFor && !isWalkover;
@@ -204,8 +217,8 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
           </div>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 bg-muted/5">
-          <div className="p-4 space-y-3">
+        <ScrollArea className="flex-1 bg-muted/5 relative">
+          <div className="p-4 space-y-3 pb-16">
             <h4 className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-2">Estadísticas por Jugador</h4>
             {filteredPlayers.length > 0 ? (
               filteredPlayers.map((player) => {
@@ -307,6 +320,12 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
                 No se encontraron jugadores para "{searchTerm}".
               </div>
             )}
+            
+            {/* Componente de Próximamente solicitado en el apartado de estadísticas por jugador */}
+            <div className="relative h-20 mt-4 rounded-xl border border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-muted/10">
+               <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-40">Métricas avanzadas (Coming Soon)</p>
+               <ComingSoonOverlay message="Analítica Detallada" />
+            </div>
           </div>
         </ScrollArea>
 
