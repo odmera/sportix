@@ -351,7 +351,23 @@ export default function AlineacionPage() {
     try {
       // Pequeña espera para asegurar que todo esté renderizado
       await new Promise(resolve => setTimeout(resolve, 500));
-      const dataUrl = await toPng(exportRef.current, { cacheBust: true, pixelRatio: 2 });
+      
+      let dataUrl;
+      try {
+        dataUrl = await toPng(exportRef.current, { 
+          cacheBust: true, 
+          pixelRatio: 2,
+        });
+      } catch (e) {
+        // Reintentar sin procesamiento de fuentes si falla por SecurityError
+        console.warn("Retrying image generation without font embedding due to security constraints.");
+        dataUrl = await toPng(exportRef.current, { 
+          cacheBust: true, 
+          pixelRatio: 2,
+          fontEmbedCSS: '' // Workaround para SecurityError: Failed to read the 'cssRules'
+        });
+      }
+      
       const link = document.createElement('a');
       link.download = `alineacion-${matchData?.team?.name || 'equipo'}.png`;
       link.href = dataUrl;
@@ -639,7 +655,11 @@ export default function AlineacionPage() {
                           >
                              <div className="h-10 w-10 rounded-full border-2 border-white bg-primary shadow-lg flex items-center justify-center overflow-hidden">
                                 {player.photo_url ? (
-                                  <img src={player.photo_url} className="h-full w-full object-cover" />
+                                  <img 
+                                    src={player.photo_url} 
+                                    className="h-full w-full object-cover" 
+                                    crossOrigin="anonymous"
+                                  />
                                 ) : (
                                   <span className="text-white font-black text-[10px]">{player.first_name[0]}{player.last_name[0]}</span>
                                 )}
