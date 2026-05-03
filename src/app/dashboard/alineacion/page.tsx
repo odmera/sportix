@@ -355,22 +355,15 @@ export default function AlineacionPage() {
     if (!exportRef.current) return;
     setIsGeneratingImage(true);
     try {
+      // Pequeño delay para asegurar renderizado
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      let dataUrl;
-      try {
-        dataUrl = await toPng(exportRef.current, { 
-          cacheBust: true, 
-          pixelRatio: 2,
-        });
-      } catch (e) {
-        console.warn("Retrying image generation without font embedding due to security constraints.");
-        dataUrl = await toPng(exportRef.current, { 
-          cacheBust: true, 
-          pixelRatio: 2,
-          fontEmbedCSS: '' 
-        });
-      }
+      const dataUrl = await toPng(exportRef.current, { 
+        cacheBust: true, 
+        pixelRatio: 2,
+        // Crucial para evitar SecurityError: No intentamos parsear fuentes externas
+        fontEmbedCSS: '',
+      });
       
       const link = document.createElement('a');
       link.download = `alineacion-${matchData?.team?.name || 'equipo'}.png`;
@@ -378,8 +371,9 @@ export default function AlineacionPage() {
       link.click();
       toast({ title: "Imagen Generada", description: "La alineación se ha guardado en tu galería." });
       setIsShareModalOpen(false);
-    } catch (err) {
-      toast({ variant: 'destructive', title: "Error", description: "No se pudo generar la imagen." });
+    } catch (err: any) {
+      console.error("Error generating image:", err);
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo generar la imagen por restricciones de seguridad del navegador." });
     } finally {
       setIsGeneratingImage(false);
     }
@@ -624,10 +618,10 @@ export default function AlineacionPage() {
                   className="w-[600px] h-[550px] bg-emerald-950 relative overflow-hidden shadow-2xl flex flex-col items-center"
                   style={{ backgroundImage: 'radial-gradient(circle at center, #064e3b, #022c22)' }}
                 >
-                   {/* Header Imagen: Escudos y Nombres */}
-                   <div className="z-10 w-full px-8 py-6 bg-black/30 backdrop-blur-md flex items-center justify-between border-b border-white/10">
-                      <div className="flex items-center gap-4 flex-1">
-                        <div className="h-14 w-14 rounded-xl bg-white p-1.5 shadow-xl border-2 border-white/20">
+                   {/* Header Imagen: Escudos y Nombres (Ajustado a Minimal) */}
+                   <div className="z-10 w-full px-8 py-4 bg-black/40 backdrop-blur-md flex items-center justify-between border-b border-white/10">
+                      <div className="flex items-center gap-3 flex-1">
+                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20">
                           <img 
                             src={matchData?.team?.logo_url || "https://placehold.co/100x100?text=Logo"} 
                             className="h-full w-full object-contain" 
@@ -635,22 +629,21 @@ export default function AlineacionPage() {
                           />
                         </div>
                         <div className="flex flex-col">
-                           <span className="text-[7px] font-black text-primary uppercase tracking-[0.2em]">LOCAL</span>
-                           <span className="text-xs font-black text-white uppercase truncate max-w-[120px]">{matchData?.team?.name || "EQUIPO"}</span>
+                           <span className="text-[6px] font-black text-primary uppercase tracking-[0.2em]">LOCAL</span>
+                           <span className="text-[10px] font-black text-white uppercase truncate max-w-[100px]">{matchData?.team?.name || "EQUIPO"}</span>
                         </div>
                       </div>
 
                       <div className="flex flex-col items-center px-4">
-                         <div className="text-[10px] font-black italic text-white/40 tracking-widest mb-1">VS</div>
-                         <div className="h-px w-8 bg-white/20" />
+                         <div className="text-[9px] font-black italic text-white/30 tracking-widest">VS</div>
                       </div>
 
-                      <div className="flex items-center gap-4 flex-1 justify-end">
+                      <div className="flex items-center gap-3 flex-1 justify-end">
                         <div className="flex flex-col text-right">
-                           <span className="text-[7px] font-black text-white/40 uppercase tracking-[0.2em]">RIVAL</span>
-                           <span className="text-xs font-black text-white uppercase truncate max-w-[120px]">{matchData?.rival_name || "RIVAL"}</span>
+                           <span className="text-[6px] font-black text-white/30 uppercase tracking-[0.2em]">RIVAL</span>
+                           <span className="text-[10px] font-black text-white uppercase truncate max-w-[100px]">{matchData?.rival_name || "RIVAL"}</span>
                         </div>
-                        <div className="h-14 w-14 rounded-xl bg-white p-1.5 shadow-xl border-2 border-white/20">
+                        <div className="h-10 w-10 rounded-lg bg-white p-1 shadow-xl border border-white/20">
                           <img 
                             src={matchData?.rival?.logo_url || "https://placehold.co/100x100?text=Rival"} 
                             className="h-full w-full object-contain" 
@@ -661,8 +654,8 @@ export default function AlineacionPage() {
                    </div>
 
                    <div className="z-10 flex w-full flex-1 overflow-hidden">
-                      {/* LADO IZQUIERDO: CAMPO */}
-                      <div className="relative w-[65%] h-full">
+                      {/* LADO IZQUIERDO: CAMPO (PROTAGONISTA 75%) */}
+                      <div className="relative w-[75%] h-full">
                          {/* Marcas de Cancha */}
                          <div className="absolute inset-4 border-2 border-white/10 rounded-xl pointer-events-none">
                             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
@@ -673,12 +666,12 @@ export default function AlineacionPage() {
 
                          {/* Título XI Inicial superpuesto pequeño */}
                          <div className="absolute top-8 left-8 z-10">
-                            <div className="bg-primary/90 px-3 py-1 rounded-sm shadow-xl">
-                               <p className="text-[8px] font-black text-white uppercase tracking-[0.3em] italic">11 INICIAL</p>
+                            <div className="bg-primary/90 px-4 py-1.5 rounded-sm shadow-2xl">
+                               <p className="text-[10px] font-black text-white uppercase tracking-[0.3em] italic">11 IDEAL</p>
                             </div>
                          </div>
 
-                         {/* Jugadores en Campo */}
+                         {/* Jugadores en Campo (Más grandes) */}
                          {FORMATIONS[formation].map(pos => {
                            const pid = starters[pos.id];
                            const player = allPlayers.find(p => p.id === pid);
@@ -687,10 +680,10 @@ export default function AlineacionPage() {
                            return (
                              <div 
                                key={pos.id} 
-                               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
+                               className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2"
                                style={{ left: `${pos.x}%`, top: `${pos.y + 5}%` }}
                              >
-                                <div className="h-11 w-11 rounded-full border-2 border-white bg-primary shadow-2xl flex items-center justify-center overflow-hidden">
+                                <div className="h-12 w-12 rounded-full border-2 border-white bg-primary shadow-2xl flex items-center justify-center overflow-hidden">
                                    {player.photo_url ? (
                                      <img 
                                        src={player.photo_url} 
@@ -698,11 +691,11 @@ export default function AlineacionPage() {
                                        crossOrigin="anonymous"
                                      />
                                    ) : (
-                                     <span className="text-white font-black text-[12px]">{player.first_name[0]}{player.last_name[0]}</span>
+                                     <span className="text-white font-black text-[14px]">{player.first_name[0]}{player.last_name[0]}</span>
                                    )}
                                 </div>
-                                <div className="bg-white px-2 py-0.5 rounded shadow-xl text-center min-w-[50px]">
-                                   <p className="text-[8px] font-black text-black uppercase leading-none truncate max-w-[60px]">
+                                <div className="bg-white/95 backdrop-blur-sm px-2.5 py-0.5 rounded-sm shadow-xl text-center min-w-[55px] border-b-2 border-primary/40">
+                                   <p className="text-[9px] font-black text-black uppercase leading-none truncate max-w-[65px]">
                                      {player.nickname || player.first_name}
                                    </p>
                                 </div>
@@ -711,46 +704,45 @@ export default function AlineacionPage() {
                          })}
                       </div>
 
-                      {/* LADO DERECHO: SUPLENTES */}
-                      <div className="w-[35%] bg-black/20 backdrop-blur-sm border-l border-white/10 p-6 flex flex-col">
+                      {/* LADO DERECHO: SUPLENTES (COMPACTO 25%) */}
+                      <div className="w-[25%] bg-black/30 backdrop-blur-sm border-l border-white/10 p-4 flex flex-col">
                          <div className="mb-4">
-                            <h3 className="text-[9px] font-black text-primary uppercase tracking-[0.3em] mb-1">SUPLENTES</h3>
-                            <div className="h-0.5 w-8 bg-primary" />
+                            <h3 className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-1">BANQUILLO</h3>
+                            <div className="h-0.5 w-6 bg-primary" />
                          </div>
-                         <div className="flex-1 space-y-3">
-                            {benchPlayers.slice(0, 10).map(p => (
-                              <div key={p.id} className="flex items-center gap-3 group">
-                                 <Avatar className="h-8 w-8 border border-white/20">
+                         <div className="flex-1 space-y-2.5 overflow-hidden">
+                            {benchPlayers.slice(0, 12).map(p => (
+                              <div key={p.id} className="flex items-center gap-2.5">
+                                 <Avatar className="h-7 w-7 border border-white/20 shrink-0">
                                     <AvatarImage src={p.photo_url} className="object-cover" crossOrigin="anonymous" />
-                                    <AvatarFallback className="bg-white/5 text-white/60 text-[8px] font-bold">
+                                    <AvatarFallback className="bg-white/5 text-white/60 text-[7px] font-bold">
                                       {p.first_name[0]}
                                     </AvatarFallback>
                                  </Avatar>
-                                 <div className="flex flex-col">
-                                    <span className="text-[9px] font-black text-white/90 uppercase tracking-tighter truncate max-w-[100px]">
-                                      {p.first_name} {p.last_name}
+                                 <div className="flex flex-col min-w-0">
+                                    <span className="text-[8px] font-black text-white/90 uppercase tracking-tighter truncate leading-tight">
+                                      {p.first_name}
                                     </span>
-                                    <span className="text-[6px] font-bold text-white/30 uppercase">{p.position}</span>
+                                    <span className="text-[5px] font-bold text-white/30 uppercase leading-none">{p.position}</span>
                                  </div>
-                                 {p.shirt_number && <span className="ml-auto text-[8px] font-black text-primary/60">#{p.shirt_number}</span>}
                               </div>
                             ))}
                             {benchPlayers.length === 0 && (
-                              <p className="text-[8px] text-white/20 italic">Sin suplentes convocados</p>
+                              <p className="text-[8px] text-white/20 italic">Sin suplentes</p>
                             )}
                          </div>
                          
-                         <div className="mt-auto pt-6 border-t border-white/5 space-y-2">
+                         <div className="mt-auto pt-4 border-t border-white/5 space-y-1.5">
                             <div className="flex items-center gap-2">
-                               <Calendar className="h-3 w-3 text-primary" />
-                               <span className="text-[8px] font-bold text-white/60 uppercase">
+                               <Calendar className="h-2.5 w-2.5 text-primary" />
+                               <span className="text-[7px] font-bold text-white/50 uppercase">
                                   {matchData?.date ? format(new Date(matchData.date), "dd MMM, HH:mm", { locale: es }) : "FECHA TBD"}
                                </span>
                             </div>
                             <div className="flex items-center gap-2">
-                               <MapPin className="h-3 w-3 text-primary" />
-                               <span className="text-[8px] font-bold text-white/60 uppercase truncate">
-                                  {matchData?.field_name || "SEDE POR DEFINIR"}
+                               <MapPin className="h-2.5 w-2.5 text-primary" />
+                               <span className="text-[7px] font-bold text-white/50 uppercase truncate">
+                                  {matchData?.field_name || "SEDE TBD"}
                                </span>
                             </div>
                          </div>
@@ -758,16 +750,16 @@ export default function AlineacionPage() {
                    </div>
 
                    {/* Footer Imagen */}
-                   <div className="z-10 w-full px-8 py-3 bg-primary flex items-center justify-between">
-                      <p className="text-[7px] font-black text-white/80 uppercase tracking-[0.5em]">SPORTIX APP</p>
-                      <p className="text-[7px] font-black text-white uppercase italic tracking-widest">{formation}</p>
+                   <div className="z-10 w-full px-8 py-2.5 bg-primary flex items-center justify-between">
+                      <p className="text-[6px] font-black text-white/80 uppercase tracking-[0.5em]">SPORTIX APP</p>
+                      <p className="text-[6px] font-black text-white uppercase italic tracking-widest opacity-80">{formation} ESTRATEGIA</p>
                    </div>
                 </div>
 
                 <div className="p-4 bg-muted/20 border border-white/10 rounded-xl w-full flex items-start gap-3">
                    <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
                    <p className="text-xs text-zinc-400">
-                      Diseño en alta resolución (16:9) optimizado para historias y estados. Los suplentes se listan en el lateral con su foto oficial.
+                      Diseño en alta resolución optimizado para redes sociales. Se ha desactivado el procesamiento de fuentes externas para garantizar la descarga segura en todos los navegadores.
                    </p>
                 </div>
              </div>
