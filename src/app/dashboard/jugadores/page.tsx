@@ -33,7 +33,8 @@ import {
   Video,
   Trash2,
   PlusCircle,
-  Loader2
+  Loader2,
+  X
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -463,18 +464,14 @@ export default function JugadoresPage() {
               <Plus className="mr-2 h-4 w-4" /> Nuevo Jugador
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-3xl max-h-[95vh] overflow-y-auto p-0">
+          <DialogContent className="max-w-3xl max-h-[95vh] overflow-y-auto p-0 rounded-3xl">
             <DialogHeader className="p-6 pb-0">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <DialogTitle className="text-2xl font-headline">
                     {editingPlayer ? `Editar: ${editingPlayer.first_name}` : 'Registro de Jugador'}
                   </DialogTitle>
-                  <DialogDescription>
-                    {isStep1Valid 
-                      ? 'Puedes guardar ahora o completar el perfil para mayor detalle.' 
-                      : 'Completa la información básica obligatoria para habilitar el guardado.'}
-                  </DialogDescription>
+                  <DialogDescription className="sr-only">Formulario de registro y edición de jugadores</DialogDescription>
                 </div>
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4].map((s) => (
@@ -883,227 +880,231 @@ export default function JugadoresPage() {
 
       {/* --- DIÁLOGO DE FICHA TÉCNICA DEL JUGADOR --- */}
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-        <DialogContent className="max-w-3xl p-0 overflow-hidden">
-          <DialogHeader className="p-6 pb-0 border-b bg-primary">
-            <div className="flex items-center justify-between mb-4">
-              <DialogTitle className="text-white font-headline text-2xl">
-                Ficha Técnica: {viewingPlayer?.first_name} {viewingPlayer?.last_name}
-              </DialogTitle>
-              <DialogDescription className="text-primary-foreground/70 uppercase text-[10px] font-bold tracking-widest">
-                Perfil Deportivo Completo
-              </DialogDescription>
-            </div>
-          </DialogHeader>
+        <DialogContent className="max-w-3xl p-0 overflow-hidden rounded-[2rem] border-none shadow-2xl">
+          <DialogTitle className="sr-only">Ficha Técnica de {viewingPlayer?.first_name}</DialogTitle>
+          <DialogDescription className="sr-only">Detalles profesionales y deportivos del jugador</DialogDescription>
           
           {viewingPlayer && (
             <div className="flex flex-col">
-              <div className="h-32 bg-primary relative">
-                <div className="absolute -bottom-12 left-8">
-                  <div className="border-4 border-white rounded-full overflow-hidden shadow-xl bg-white h-24 w-24">
-                    <Avatar className="h-full w-full">
+              <div className="h-44 bg-primary relative flex items-end p-8">
+                <div className="flex items-center gap-6 z-10 w-full">
+                  <div className="border-4 border-white rounded-full overflow-hidden shadow-2xl bg-white h-28 w-24 shrink-0">
+                    <Avatar className="h-full w-full rounded-none">
                       <AvatarImage src={viewingPlayer.photo_url} className="object-cover" />
-                      <AvatarFallback className="bg-muted text-primary text-2xl font-bold">
+                      <AvatarFallback className="bg-muted text-primary text-2xl font-bold rounded-none">
                         {viewingPlayer.first_name[0]}{viewingPlayer.last_name[0]}
                       </AvatarFallback>
                     </Avatar>
                   </div>
-                </div>
-                
-                <div className="absolute top-4 right-8">
-                   <Badge className="bg-white/20 text-white border-white/30 backdrop-blur-md text-xl font-black py-1 px-3">
-                      #{viewingPlayer.shirt_number || '--'}
-                   </Badge>
+                  <div className="flex-1 text-white">
+                    <div className="flex items-center gap-3">
+                      <h2 className="text-3xl font-black font-headline tracking-tighter uppercase italic leading-none">
+                        {viewingPlayer.first_name} {viewingPlayer.last_name}
+                      </h2>
+                      <Badge className="bg-white/20 text-white border-white/30 backdrop-blur-md text-sm font-black py-0.5 px-2">
+                        #{viewingPlayer.shirt_number || '--'}
+                      </Badge>
+                    </div>
+                    {viewingPlayer.nickname && (
+                      <p className="text-primary-foreground/80 font-bold italic text-lg leading-tight mt-1 opacity-90">"{viewingPlayer.nickname}"</p>
+                    )}
+                    <p className="text-primary-foreground/60 font-bold uppercase tracking-widest text-[10px] mt-2 flex items-center gap-2">
+                      <Badge variant="outline" className="text-white border-white/20 bg-white/5 font-black h-5 text-[9px]">{getPositionLabel(viewingPlayer.position)}</Badge>
+                      <span className="opacity-40">|</span>
+                      {teams.find(t => t.id === viewingPlayer.team_id)?.name}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="absolute bottom-4 right-8 flex gap-2">
+                <div className="absolute top-4 right-4 flex gap-2">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-9 w-9 rounded-full bg-white/10 text-white hover:bg-white/20 border-none"
+                    onClick={() => setIsProfileOpen(false)}
+                  >
+                    <X className="h-5 w-5" />
+                  </Button>
+                </div>
+
+                <div className="absolute bottom-6 right-8 flex gap-2">
                   <Button 
                     variant="secondary" 
                     size="sm" 
-                    className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
+                    className="h-8 gap-2 bg-white text-primary hover:bg-slate-100 font-bold rounded-full px-4 shadow-lg"
                     onClick={() => openEditForm(viewingPlayer)}
                   >
-                    <Edit2 className="h-3.5 w-3.5" /> Editar Datos
+                    <Edit2 className="h-3.5 w-3.5" /> Editar
                   </Button>
-                  {viewingPlayer.photo_url && (
-                    <Button 
-                      variant="secondary" 
-                      size="sm" 
-                      className="h-8 gap-2 bg-white/90 backdrop-blur-sm"
-                      onClick={() => handleDownloadPhoto(viewingPlayer.photo_url!, viewingPlayer.first_name)}
-                    >
-                      <Download className="h-3.5 w-3.5" /> Foto
-                    </Button>
-                  )}
                 </div>
               </div>
 
-              <div className="pt-16 px-8 pb-8">
-                <div className="mb-6">
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-3xl font-bold font-headline">
-                      {viewingPlayer.first_name} {viewingPlayer.last_name}
-                    </h2>
-                  </div>
-                  {viewingPlayer.nickname && (
-                    <p className="text-primary font-bold italic text-lg -mt-1">"{viewingPlayer.nickname}"</p>
-                  )}
-                  <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs mt-1">
-                    {getPositionLabel(viewingPlayer.position)} • {teams.find(t => t.id === viewingPlayer.team_id)?.name}
-                  </p>
-                </div>
-
+              <div className="pt-6 px-8 pb-8">
                 <Tabs defaultValue="general" className="w-full">
                   <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6 overflow-x-auto scrollbar-hide">
-                    <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Información</TabsTrigger>
-                    <TabsTrigger value="cv" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Hoja de Vida</TabsTrigger>
-                    <TabsTrigger value="health" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Salud</TabsTrigger>
-                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Resumen</TabsTrigger>
-                    <TabsTrigger value="history" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Partidos</TabsTrigger>
-                    <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap">Disciplina</TabsTrigger>
+                    <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap font-bold text-xs uppercase tracking-widest">Información</TabsTrigger>
+                    <TabsTrigger value="cv" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap font-bold text-xs uppercase tracking-widest">Hoja de Vida</TabsTrigger>
+                    <TabsTrigger value="health" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap font-bold text-xs uppercase tracking-widest">Salud</TabsTrigger>
+                    <TabsTrigger value="stats" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap font-bold text-xs uppercase tracking-widest">Resumen</TabsTrigger>
+                    <TabsTrigger value="history" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap font-bold text-xs uppercase tracking-widest">Partidos</TabsTrigger>
+                    <TabsTrigger value="discipline" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent pb-2 px-4 whitespace-nowrap font-bold text-xs uppercase tracking-widest">Disciplina</TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="general" className="space-y-8">
+                  <TabsContent value="general" className="space-y-8 animate-in fade-in duration-300">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-4">
-                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                          <FileText className="h-4 w-4 text-primary" /> Datos Personales
+                        <h3 className="text-[10px] font-black uppercase text-primary tracking-[0.2em] flex items-center gap-2 border-b pb-2">
+                          <FileText className="h-3.5 w-3.5" /> DATOS PERSONALES
                         </h3>
                         <div className="space-y-3 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Documento</span>
-                            <span className="font-medium">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>
+                          <div className="flex justify-between items-center p-2 rounded-lg hover:bg-muted/30 transition-colors">
+                            <span className="text-muted-foreground font-medium">Documento</span>
+                            <span className="font-bold text-slate-700">{viewingPlayer.doc_type}: {viewingPlayer.doc_num}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">F. Nacimiento</span>
-                            <span className="font-medium">{viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), 'dd/MM/yyyy') : 'N/A'}</span>
+                          <div className="flex justify-between items-center p-2 rounded-lg hover:bg-muted/30 transition-colors">
+                            <span className="text-muted-foreground font-medium">F. Nacimiento</span>
+                            <span className="font-bold text-slate-700">{viewingPlayer.birth_date ? format(new Date(viewingPlayer.birth_date), 'dd/MM/yyyy') : 'N/A'}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Edad</span>
-                            <span className="font-bold text-primary">{calculateAge(viewingPlayer.birth_date)} años</span>
+                          <div className="flex justify-between items-center p-2 rounded-lg bg-primary/5 border border-primary/10">
+                            <span className="text-primary font-black uppercase text-[10px] tracking-widest">EDAD ACTUAL</span>
+                            <span className="font-black text-primary text-lg">{calculateAge(viewingPlayer.birth_date)} años</span>
                           </div>
                         </div>
                       </div>
                       <div className="space-y-4">
-                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                          <Activity className="h-4 w-4 text-primary" /> Perfil Físico
+                        <h3 className="text-[10px] font-black uppercase text-primary tracking-[0.2em] flex items-center gap-2 border-b pb-2">
+                          <Activity className="h-3.5 w-3.5" /> PERFIL FÍSICO
                         </h3>
                         <div className="space-y-3 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Estatura / Peso</span>
-                            <span className="font-medium">{viewingPlayer.height ? `${viewingPlayer.height}cm` : 'N/A'} / {viewingPlayer.weight ? `${viewingPlayer.weight}kg` : 'N/A'}</span>
+                          <div className="flex justify-between items-center p-2 rounded-lg hover:bg-muted/30 transition-colors">
+                            <span className="text-muted-foreground font-medium">Estatura</span>
+                            <span className="font-bold text-slate-700">{viewingPlayer.height ? `${viewingPlayer.height} cm` : 'N/A'}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground flex items-center gap-1">
-                               <Footprints className="h-3 w-3" /> Pie Hábil
+                          <div className="flex justify-between items-center p-2 rounded-lg hover:bg-muted/30 transition-colors">
+                            <span className="text-muted-foreground font-medium">Peso</span>
+                            <span className="font-bold text-slate-700">{viewingPlayer.weight ? `${viewingPlayer.weight} kg` : 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between items-center p-2 rounded-lg bg-muted/20">
+                            <span className="text-muted-foreground font-bold flex items-center gap-1">
+                               <Footprints className="h-3.5 w-3.5 text-primary" /> PIE HÁBIL
                             </span>
-                            <span className="font-medium">{viewingPlayer.preferred_foot || 'N/A'}</span>
+                            <Badge className="font-black text-[10px] uppercase bg-slate-900 text-white border-none">{viewingPlayer.preferred_foot || 'N/A'}</Badge>
                           </div>
                         </div>
                       </div>
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="cv" className="space-y-6">
+                  <TabsContent value="cv" className="space-y-6 min-h-[400px]">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 w-full">
-                        <Users className="h-4 w-4 text-primary" /> Trayectoria y Promoción
+                      <h3 className="text-[10px] font-black uppercase text-primary tracking-[0.2em] flex items-center gap-2 border-b pb-2 w-full">
+                        <Users className="h-3.5 w-3.5" /> TRAYECTORIA Y PROMOCIÓN
                       </h3>
                       {!isEditingCV && (
-                        <Button variant="outline" size="sm" className="h-8 gap-2 ml-4" onClick={() => setIsEditingCV(true)}>
-                          <Edit2 className="h-3.5 w-3.5" /> Editar
+                        <Button variant="outline" size="sm" className="h-8 gap-2 ml-4 rounded-full border-primary/20 text-primary font-bold hover:bg-primary/5" onClick={() => setIsEditingCV(true)}>
+                          <Edit2 className="h-3.5 w-3.5" /> EDITAR CV
                         </Button>
                       )}
                     </div>
 
                     {isEditingCV ? (
-                      <div className="space-y-6 animate-in fade-in duration-300">
-                        <div className="space-y-3">
-                          <Label className="text-xs font-black uppercase text-muted-foreground">Recorrido Deportivo</Label>
+                      <div className="space-y-6 animate-in fade-in duration-300 pb-10">
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">Recorrido Deportivo</Label>
                           <Textarea 
                             value={cvData.bio} 
                             onChange={(e) => setCvData({...cvData, bio: e.target.value})}
-                            placeholder="Cuéntanos tu recorrido (Clubes anteriores, formación...)"
-                            className="min-h-[100px] text-sm"
+                            placeholder="Ej: Clubes anteriores, formación en ligas..."
+                            className="min-h-[100px] text-sm bg-muted/10 border-none focus-visible:ring-primary rounded-xl"
                           />
                         </div>
-                        <div className="space-y-3">
-                          <Label className="text-xs font-black uppercase text-muted-foreground">Logros y Campeonatos</Label>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">Logros y Campeonatos</Label>
                           <Textarea 
                             value={cvData.achievements} 
                             onChange={(e) => setCvData({...cvData, achievements: e.target.value})}
                             placeholder="Títulos, distinciones o participaciones destacadas..."
-                            className="min-h-[100px] text-sm"
+                            className="min-h-[100px] text-sm bg-muted/10 border-none focus-visible:ring-primary rounded-xl"
                           />
                         </div>
                         <div className="space-y-4">
-                          <Label className="text-xs font-black uppercase text-muted-foreground">Videos de Highlights (YouTube/Otros)</Label>
+                          <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">Videos de Highlights (YouTube)</Label>
                           <div className="flex gap-2">
                             <Input 
                               placeholder="Pegar link del video..." 
                               value={newVideoUrl}
                               onChange={(e) => setNewVideoUrl(e.target.value)}
+                              className="h-11 rounded-xl bg-muted/10 border-none"
                             />
-                            <Button size="icon" onClick={addVideo} type="button">
+                            <Button size="icon" onClick={addVideo} type="button" className="h-11 w-11 rounded-xl shrink-0">
                               <PlusCircle className="h-5 w-5" />
                             </Button>
                           </div>
                           <div className="grid grid-cols-1 gap-2">
                             {cvData.videos.map((url, idx) => (
-                              <div key={idx} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg text-xs truncate">
-                                <span className="truncate flex-1">{url}</span>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeVideo(idx)}>
+                              <div key={idx} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl text-xs group">
+                                <span className="truncate flex-1 font-bold text-slate-600">{url}</span>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:bg-destructive/10 rounded-full" onClick={() => removeVideo(idx)}>
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
                               </div>
                             ))}
                           </div>
                         </div>
-                        <div className="flex gap-3 pt-4 border-t">
-                          <Button onClick={handleSaveCV} disabled={isSavingCV} className="flex-1 gap-2">
+                        
+                        <div className="flex gap-3 pt-6 border-t border-dashed sticky bottom-0 bg-white pb-4 mt-auto">
+                          <Button onClick={handleSaveCV} disabled={isSavingCV} className="flex-1 h-12 gap-2 font-headline bg-green-600 hover:bg-green-700 text-white rounded-2xl shadow-xl shadow-green-100">
                             {isSavingCV ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                            {isSavingCV ? 'Guardando...' : 'Guardar Hoja de Vida'}
+                            {isSavingCV ? 'Guardando...' : 'GUARDAR HOJA DE VIDA'}
                           </Button>
-                          <Button variant="ghost" onClick={() => setIsEditingCV(false)} disabled={isSavingCV} className="flex-1">Cancelar</Button>
+                          <Button variant="ghost" onClick={() => setIsEditingCV(false)} disabled={isSavingCV} className="h-12 px-6 font-bold text-slate-400">Cancelar</Button>
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-8 animate-in fade-in duration-300">
+                      <div className="space-y-8 animate-in fade-in duration-300 pb-10">
                         <div className="space-y-3">
-                          <p className="text-[10px] font-black uppercase text-primary tracking-widest">TRAYECTORIA</p>
-                          <div className="p-4 rounded-xl bg-muted/20 border-l-4 border-primary">
-                            <p className="text-sm italic leading-relaxed text-slate-700">
-                              {viewingPlayer.cv_bio || "No hay trayectoria registrada."}
+                          <p className="text-[10px] font-black uppercase text-primary/40 tracking-widest">HISTORIA DEPORTIVA</p>
+                          <div className="p-5 rounded-2xl bg-muted/20 border-l-[6px] border-primary shadow-sm">
+                            <p className="text-sm italic leading-relaxed text-slate-700 whitespace-pre-wrap">
+                              {viewingPlayer.cv_bio || "No hay trayectoria registrada. Agrega los clubes donde has jugado."}
                             </p>
                           </div>
                         </div>
 
                         <div className="space-y-3">
-                          <p className="text-[10px] font-black uppercase text-primary tracking-widest">LOGROS</p>
-                          <div className="p-4 rounded-xl bg-amber-50 border border-amber-100 flex items-start gap-3">
-                            <Trophy className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                            <p className="text-sm font-medium text-slate-700">
-                              {viewingPlayer.cv_achievements || "Sin logros registrados."}
+                          <p className="text-[10px] font-black uppercase text-primary/40 tracking-widest">VITRINA DE LOGROS</p>
+                          <div className="p-5 rounded-2xl bg-amber-50 border border-amber-100 flex items-start gap-4 shadow-sm">
+                            <div className="h-10 w-10 rounded-xl bg-amber-100 flex items-center justify-center shrink-0 shadow-inner">
+                               <Trophy className="h-5 w-5 text-amber-500" />
+                            </div>
+                            <p className="text-sm font-medium text-slate-700 whitespace-pre-wrap leading-relaxed">
+                              {viewingPlayer.cv_achievements || "Sin distinciones registradas aún."}
                             </p>
                           </div>
                         </div>
 
                         <div className="space-y-3">
-                          <p className="text-[10px] font-black uppercase text-primary tracking-widest">VIDEOS / HIGHLIGHTS</p>
-                          <div className="grid grid-cols-1 gap-2">
+                          <p className="text-[10px] font-black uppercase text-primary/40 tracking-widest">MULTIMEDIA / VIDEOS</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {viewingPlayer.cv_videos && viewingPlayer.cv_videos.length > 0 ? viewingPlayer.cv_videos.map((url, idx) => (
                               <a 
                                 key={idx} 
                                 href={url} 
                                 target="_blank" 
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-3 p-3 bg-white border rounded-xl hover:bg-primary/5 transition-all group"
+                                className="flex items-center gap-3 p-4 bg-white border border-slate-100 rounded-2xl hover:bg-primary/5 hover:border-primary/20 transition-all group shadow-sm"
                               >
-                                <Video className="h-4 w-4 text-primary" />
-                                <span className="text-xs font-bold text-slate-600 truncate flex-1">{url}</span>
-                                <ExternalLink className="h-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                <div className="h-9 w-9 rounded-full bg-red-50 text-red-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                                   <Video className="h-4 w-4" />
+                                </div>
+                                <span className="text-xs font-black text-slate-600 truncate flex-1 uppercase tracking-tighter">Highlights #{idx + 1}</span>
+                                <ExternalLink className="h-3 w-3 text-primary opacity-0 group-hover:opacity-100 transition-all translate-x-[-4px] group-hover:translate-x-0" />
                               </a>
                             )) : (
-                              <p className="text-xs text-muted-foreground italic">No hay videos disponibles.</p>
+                              <div className="col-span-full p-10 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center text-muted-foreground/30">
+                                 <Video className="h-10 w-10 mb-2" />
+                                 <p className="text-[10px] font-black uppercase tracking-widest">Sin videos disponibles</p>
+                              </div>
                             )}
                           </div>
                         </div>
@@ -1111,88 +1112,101 @@ export default function JugadoresPage() {
                     )}
                   </TabsContent>
 
-                  <TabsContent value="health" className="space-y-8">
+                  <TabsContent value="health" className="space-y-8 animate-in fade-in duration-300">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-4">
-                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                          <Phone className="h-4 w-4 text-primary" /> Contacto de Emergencia
+                        <h3 className="text-[10px] font-black uppercase text-primary tracking-[0.2em] flex items-center gap-2 border-b pb-2">
+                          <Phone className="h-3.5 w-3.5" /> CONTACTO DE EMERGENCIA
                         </h3>
-                        <div className="p-4 rounded-lg bg-muted/30 border space-y-3 text-sm">
-                           <div className="flex justify-between">
-                              <span className="text-muted-foreground">Nombre</span>
-                              <span className="font-bold">{viewingPlayer.emergency_contact_name || 'No registrado'}</span>
+                        <div className="p-5 rounded-2xl bg-muted/20 border border-muted-foreground/10 space-y-4 text-sm shadow-inner">
+                           <div className="flex justify-between items-center">
+                              <span className="text-muted-foreground font-medium uppercase text-[10px]">Nombre</span>
+                              <span className="font-black text-slate-700 uppercase tracking-tighter">{viewingPlayer.emergency_contact_name || 'No registrado'}</span>
                            </div>
-                           <div className="flex justify-between">
-                              <span className="text-muted-foreground">Teléfono</span>
-                              <span className="font-bold text-primary">{viewingPlayer.emergency_contact_phone || 'No registrado'}</span>
+                           <div className="flex justify-between items-center">
+                              <span className="text-muted-foreground font-medium uppercase text-[10px]">Teléfono</span>
+                              <span className="font-black text-primary text-base tabular-nums">{viewingPlayer.emergency_contact_phone || 'No registrado'}</span>
                            </div>
                         </div>
                       </div>
                       <div className="space-y-4">
-                        <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2">
-                          <Stethoscope className="h-4 w-4 text-primary" /> Salud
+                        <h3 className="text-[10px] font-black uppercase text-primary tracking-[0.2em] flex items-center gap-2 border-b pb-2">
+                          <Stethoscope className="h-3.5 w-3.5" /> SALUD
                         </h3>
                         <div className="space-y-3 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">RH</span>
-                            <span className="font-medium">{viewingPlayer.blood_type || 'N/A'}</span>
+                          <div className="flex justify-between items-center p-3 rounded-xl hover:bg-muted/30 transition-colors border border-transparent hover:border-slate-100">
+                            <span className="text-muted-foreground font-medium">Grupo Sanguíneo</span>
+                            <Badge className="font-black text-xs h-7 px-3 bg-red-600 text-white border-none shadow-md shadow-red-100">{viewingPlayer.blood_type || 'N/A'}</Badge>
+                          </div>
+                          <div className="flex justify-between items-center p-3 rounded-xl hover:bg-muted/30 transition-colors border border-transparent hover:border-slate-100">
+                            <span className="text-muted-foreground font-medium">EPS / Seguro</span>
+                            <span className="font-bold text-slate-700 uppercase">{viewingPlayer.health_provider || 'Sin registro'}</span>
                           </div>
                         </div>
                       </div>
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="stats" className="relative min-h-[300px]">
+                  <TabsContent value="stats" className="relative min-h-[400px] animate-in fade-in duration-300">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
-                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                            <Zap className="h-5 w-5 text-amber-500 mb-2" />
-                            <span className="text-2xl font-black">12</span>
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Partidos</span>
+                        <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-primary/5 border border-primary/10 shadow-sm">
+                            <Zap className="h-6 w-6 text-amber-500 mb-3" />
+                            <span className="text-4xl font-black tabular-nums">12</span>
+                            <span className="text-[9px] uppercase font-black text-muted-foreground tracking-widest mt-1">Partidos</span>
                         </div>
-                        <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-secondary/30 border">
-                            <Target className="h-5 w-5 text-primary mb-2" />
-                            <span className="text-2xl font-black">5</span>
-                            <span className="text-[10px] uppercase font-bold text-muted-foreground">Goles</span>
+                        <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-primary/5 border border-primary/10 shadow-sm">
+                            <Target className="h-6 w-6 text-primary mb-3" />
+                            <span className="text-4xl font-black tabular-nums">5</span>
+                            <span className="text-[9px] uppercase font-black text-muted-foreground tracking-widest mt-1">Goles</span>
                         </div>
                     </div>
-                    <ComingSoonOverlay message="Analítica Detallada" />
+                    <ComingSoonOverlay message="Analítica de Rendimiento" />
                   </TabsContent>
 
-                  <TabsContent value="history" className="space-y-4">
-                    <h3 className="text-sm font-bold flex items-center gap-2 border-b pb-2 uppercase tracking-widest text-primary">
-                      <History className="h-4 w-4" /> Estadísticas por partido
+                  <TabsContent value="history" className="space-y-4 animate-in fade-in duration-300 pb-10">
+                    <h3 className="text-[10px] font-black uppercase text-primary tracking-[0.2em] flex items-center gap-2 border-b pb-2">
+                      <History className="h-3.5 w-3.5" /> ÚLTIMOS ENCUENTROS
                     </h3>
                     <div className="space-y-3">
                       {MOCK_MATCH_HISTORY.map((match) => (
                         <div 
                           key={match.id} 
-                          className="flex items-center justify-between p-4 bg-white border rounded-xl shadow-sm hover:shadow-md transition-all cursor-pointer group"
+                          className="flex items-center justify-between p-4 bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md hover:border-primary/20 transition-all cursor-pointer group"
                         >
-                          <div className="flex flex-col">
-                            <span className="text-xs font-bold text-muted-foreground">{format(new Date(match.date), 'dd MMM, yyyy', { locale: es })}</span>
-                            <span className="font-bold text-sm">vs. {match.rival}</span>
+                          <div className="flex items-center gap-4">
+                            <div className="flex flex-col items-center justify-center h-10 w-10 rounded-xl bg-slate-50 border border-slate-100 shrink-0">
+                               <span className="text-[9px] font-black uppercase text-muted-foreground leading-none">{format(new Date(match.date), 'MMM', { locale: es })}</span>
+                               <span className="text-lg font-black text-primary leading-none mt-1">{format(new Date(match.date), 'dd')}</span>
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-black text-xs text-slate-800 uppercase tracking-tighter">vs. {match.rival}</span>
+                              <div className="flex items-center gap-2 mt-1">
+                                 {match.goals > 0 && <Badge variant="secondary" className="h-4 text-[8px] font-black bg-primary/5 text-primary border-none px-1.5">{match.goals} GOLES</Badge>}
+                                 {match.assists > 0 && <Badge variant="secondary" className="h-4 text-[8px] font-black bg-amber-50 text-amber-600 border-none px-1.5">{match.assists} ASIST.</Badge>}
+                              </div>
+                            </div>
                           </div>
+                          <ChevronRight className="h-4 w-4 text-slate-300 group-hover:text-primary transition-colors" />
                         </div>
                       ))}
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="discipline" className="relative min-h-[300px]">
+                  <TabsContent value="discipline" className="relative min-h-[400px] animate-in fade-in duration-300">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
-                      <div className="flex items-center gap-4 p-6 bg-yellow-400/10 border border-yellow-400/30 rounded-xl">
-                        <div className="h-16 w-12 bg-yellow-400 rounded shadow-md border-2 border-yellow-500 flex items-center justify-center">
-                            <span className="text-2xl font-black text-yellow-900">2</span>
+                      <div className="flex items-center gap-5 p-6 bg-yellow-400/5 border border-yellow-400/20 rounded-[2rem] shadow-sm">
+                        <div className="h-20 w-14 bg-yellow-400 rounded-lg shadow-xl border-2 border-yellow-500 flex items-center justify-center transform -rotate-6">
+                            <span className="text-3xl font-black text-yellow-900">2</span>
                         </div>
-                        <div>
-                            <h4 className="font-bold text-lg">Tarjetas Amarillas</h4>
+                        <div className="space-y-1">
+                            <h4 className="font-black text-lg uppercase italic tracking-tighter">Amarillas</h4>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">Histórico de temporada</p>
                         </div>
                       </div>
                     </div>
                     <ComingSoonOverlay />
                   </TabsContent>
                 </Tabs>
-
-                <Button className="w-full mt-8" variant="outline" onClick={() => setIsProfileOpen(false)}>Cerrar Ficha</Button>
               </div>
             </div>
           )}
@@ -1201,26 +1215,27 @@ export default function JugadoresPage() {
 
       {/* --- DIÁLOGO: EDITOR DE ESTADÍSTICAS POR PARTIDO --- */}
       <Dialog open={!!editingMatchStats} onOpenChange={(open) => !open && setEditingMatchStats(null)}>
-        <DialogContent className="max-w-md p-0 overflow-hidden">
+        <DialogContent className="max-w-md p-0 overflow-hidden rounded-3xl">
           <DialogHeader className="p-6 bg-muted/30 border-b">
             <DialogTitle className="text-xl font-headline flex items-center gap-2">
                <Target className="h-5 w-5 text-primary" /> Editar Estadísticas
             </DialogTitle>
+            <DialogDescription className="sr-only">Formulario para ajustar métricas de partido</DialogDescription>
           </DialogHeader>
 
           <div className="p-6 space-y-8">
-            <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
+            <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-[10px] font-bold text-amber-800 leading-tight">
-                ADVERTENCIA: Estos ajustes afectan directamente el acta oficial del partido.
+              <p className="text-[10px] font-bold text-amber-800 leading-tight uppercase tracking-tight">
+                ADVERTENCIA: Estos ajustes afectan directamente el acta oficial del partido y el histórico del club.
               </p>
             </div>
           </div>
 
           <DialogFooter className="p-6 bg-muted/30 border-t">
-            <Button variant="ghost" onClick={() => setEditingMatchStats(null)} className="flex-1">Cancelar</Button>
-            <Button onClick={handleSaveMatchStats} className="flex-1 gap-2 font-headline bg-primary">
-              <Save className="h-4 w-4" /> Guardar Cambios
+            <Button variant="ghost" onClick={() => setEditingMatchStats(null)} className="flex-1 font-bold text-slate-400">CANCELAR</Button>
+            <Button onClick={handleSaveMatchStats} className="flex-1 gap-2 font-headline bg-primary rounded-xl shadow-lg">
+              <Save className="h-4 w-4" /> GUARDAR CAMBIOS
             </Button>
           </DialogFooter>
         </DialogContent>
