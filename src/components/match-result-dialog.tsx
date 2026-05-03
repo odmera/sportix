@@ -325,8 +325,8 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
               </div>
             )}
             
-            <div className="relative h-20 mt-4 rounded-xl border border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-muted/10">
-               <p className="text-[10px] font-bold text-muted-foreground uppercase opacity-40">Métricas avanzadas (Coming Soon)</p>
+            <div className="relative min-h-[100px] mt-4 rounded-xl border border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden bg-muted/5">
+               <p className="text-[10px] font-black uppercase text-muted-foreground/40 tracking-[0.2em]">Métricas avanzadas de rendimiento</p>
                <ComingSoonOverlay message="Analítica Detallada" />
             </div>
           </div>
