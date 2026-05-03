@@ -142,21 +142,21 @@ function DraggablePlayerCard({ player }: { player: UnifiedPlayer }) {
       {...attributes} 
       {...listeners}
       className={cn(
-        "flex items-center gap-2 p-2 bg-white rounded-lg border shadow-sm transition-all",
-        player.status === 'UNAVAILABLE' ? "opacity-50 grayscale cursor-not-allowed" : "cursor-grab active:cursor-grabbing hover:border-primary/40"
+        "flex items-center gap-2 p-1.5 bg-white rounded-lg border shadow-sm transition-all",
+        player.status === 'UNAVAILABLE' ? "opacity-50 grayscale cursor-not-allowed" : "cursor-grab active:cursor-grabbing hover:border-primary/40",
+        player.isOnField && "border-primary/40 bg-primary/5"
       )}
     >
       <div className="relative shrink-0">
-        <Avatar className="h-8 w-8 border">
-          <AvatarFallback className="bg-muted text-[10px] font-bold">{player.name[0]}</AvatarFallback>
+        <Avatar className="h-7 w-7 border">
+          <AvatarFallback className="bg-muted text-[9px] font-bold">{player.name[0]}</AvatarFallback>
         </Avatar>
-        <div className={cn("absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-white", statusColors[player.status])} />
+        <div className={cn("absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-white", statusColors[player.status])} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-bold text-xs truncate leading-tight">{player.name}</p>
+        <p className="font-bold text-[10px] truncate leading-tight">{player.name}</p>
         <p className="text-[8px] font-bold text-muted-foreground uppercase">{player.position}</p>
       </div>
-      {player.isOnField && <Badge className="bg-primary text-[7px] font-black h-4 px-1">EN XI</Badge>}
     </div>
   );
 }
@@ -174,27 +174,27 @@ function FieldSlot({ position, player, onRemove, onSelect }: {
       ref={setNodeRef}
       onClick={() => !player && onSelect(position.id)}
       className={cn(
-        "absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-14 h-14 transition-all cursor-pointer",
+        "absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center w-12 h-12 transition-all cursor-pointer",
         isOver && !player && "scale-125"
       )}
       style={{ left: `${position.x}%`, top: `${100 - position.y}%` }}
     >
       {player ? (
-        <div className="flex flex-col items-center gap-0.5 group relative">
+        <div className="flex flex-col items-center gap-0 group relative">
           <div className={cn(
-            "h-10 w-10 rounded-full border-2 border-white shadow-lg flex items-center justify-center relative",
+            "h-8 w-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center relative",
             player.status === 'PENDING' ? "bg-amber-500" : "bg-primary"
           )}>
             <Avatar className="h-full w-full">
-               <AvatarFallback className="text-white font-black text-[10px]">{player.name[0]}</AvatarFallback>
+               <AvatarFallback className="text-white font-black text-[9px]">{player.name[0]}</AvatarFallback>
             </Avatar>
             {player.status === 'PENDING' && (
-              <div className="absolute -top-1 -right-1 bg-amber-600 text-white h-4 w-4 rounded-full flex items-center justify-center shadow-md animate-pulse">
-                <AlertCircle className="h-2.5 w-2.5" />
+              <div className="absolute -top-1 -right-1 bg-amber-600 text-white h-3.5 w-3.5 rounded-full flex items-center justify-center shadow-md animate-pulse">
+                <AlertCircle className="h-2 w-2" />
               </div>
             )}
           </div>
-          <span className="text-[7px] font-black text-white bg-black/60 px-1 py-0.5 rounded-full uppercase tracking-tighter truncate max-w-[45px]">
+          <span className="text-[6px] font-black text-white bg-black/70 px-1 py-0.5 rounded-full uppercase tracking-tighter truncate max-w-[40px] mt-0.5">
             {player.name.split(' ')[0]}
           </span>
           <button 
@@ -206,11 +206,11 @@ function FieldSlot({ position, player, onRemove, onSelect }: {
         </div>
       ) : (
         <div className={cn(
-          "h-8 w-8 rounded-full border-2 border-dashed border-white/30 flex items-center justify-center group transition-all",
+          "h-7 w-7 rounded-full border border-dashed border-white/30 flex items-center justify-center group transition-all",
           isOver ? "bg-white/20 border-white" : "bg-black/5 hover:bg-black/10"
         )}>
            <Plus className="h-3 w-3 text-white/50 group-hover:text-white" />
-           <span className="absolute -bottom-4 text-[6px] font-black text-white/40 uppercase tracking-widest">{position.label}</span>
+           <span className="absolute -bottom-3 text-[5px] font-black text-white/40 uppercase tracking-widest">{position.label}</span>
         </div>
       )}
     </div>
@@ -242,11 +242,6 @@ export default function UnifiedMatchManagementPage() {
     const onField = players.filter(p => p.isOnField).length;
     return { confirmed, pending, unavailable, onField };
   }, [players]);
-
-  const onFieldPending = useMemo(() => 
-    players.filter(p => p.isOnField && p.status === 'PENDING'), 
-    [players]
-  );
 
   const filteredListPlayers = useMemo(() => {
     return players
@@ -360,14 +355,16 @@ export default function UnifiedMatchManagementPage() {
       onDragEnd={handleDragEnd}
     >
       <div className="h-screen bg-slate-50 flex flex-col overflow-hidden">
-        {/* A. HEADER RESUMEN (FIXED) */}
-        <div className="shrink-0 bg-white border-b shadow-sm p-3 space-y-3 z-30">
+        {/* HEADER COMPACTO */}
+        <div className="shrink-0 bg-white border-b shadow-sm p-2 space-y-2 z-30">
           <div className="flex items-center justify-between">
-            <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full h-8 w-8">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <h1 className="text-sm font-black uppercase italic tracking-tighter">Gestión <span className="text-amber-600">Unificada V2</span></h1>
-            <Button variant="outline" size="sm" onClick={autoFillXI} className="gap-1 h-7 text-[9px] font-black uppercase px-2">
+            <div className="flex items-center gap-2">
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full h-8 w-8">
+                <ArrowLeft className="h-4 w-4" />
+                </Button>
+                <h1 className="text-xs font-black uppercase italic tracking-tighter">Gestión <span className="text-amber-600">Unificada</span></h1>
+            </div>
+            <Button variant="outline" size="sm" onClick={autoFillXI} className="gap-1 h-7 text-[8px] font-black uppercase px-2">
                <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-500" /> Auto-XI
             </Button>
           </div>
@@ -378,102 +375,88 @@ export default function UnifiedMatchManagementPage() {
             <SummaryCard label="BAJAS" value={stats.unavailable} color="text-red-500" />
             <SummaryCard label="XI" value={`${stats.onField}/11`} color="text-primary" highlight={stats.onField < 11} />
           </div>
+        </div>
 
-          {(stats.onField < 11 || onFieldPending.length > 0) && (
-            <div className="flex flex-col gap-1">
-               {stats.onField < 11 && (
-                 <div className="flex items-center gap-1.5 text-[8px] font-bold text-amber-700 bg-amber-50 p-1 rounded border border-amber-100 uppercase">
-                    <AlertCircle className="h-2.5 w-2.5" /> FALTAN {11 - stats.onField} TITULARES
-                 </div>
-               )}
-               {onFieldPending.length > 0 && (
-                 <div className="flex items-center gap-1.5 text-[8px] font-bold text-red-700 bg-red-50 p-1 rounded border border-red-100 uppercase">
-                    <AlertCircle className="h-2.5 w-2.5" /> {onFieldPending.length} EN XI SIN CONFIRMAR
-                 </div>
-               )}
+        {/* CONTENIDO PRINCIPAL: CANCHA Y LISTA EN PARALELO */}
+        <div className="flex-1 flex overflow-hidden">
+          
+          {/* COLUMNA IZQUIERDA: CANCHA (45%) */}
+          <div className="w-[45%] flex flex-col items-center justify-center p-2 bg-slate-100 border-r relative">
+            <div className="relative w-full max-w-[240px] aspect-[3/4.2] bg-emerald-700 rounded-xl overflow-hidden shadow-xl border-[2px] border-emerald-800 select-none">
+               <div className="absolute inset-0 bg-gradient-to-b from-emerald-600 to-emerald-800" />
+               <div className="absolute inset-[3%] border-2 border-white/10 rounded-lg" />
+               <div className="absolute top-[3%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
+               <div className="absolute bottom-[3%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
+               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white/10 rounded-full" /> 
+               <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/10" /> 
+
+               {FORMATION_433.map(pos => (
+                 <FieldSlot 
+                   key={pos.id} 
+                   position={pos} 
+                   player={players.find(p => p.fieldSlotId === pos.id)}
+                   onRemove={removePlayerFromField}
+                   onSelect={(sid) => { setActiveSlotId(sid); setIsSelectionModalOpen(true); }}
+                 />
+               ))}
             </div>
-          )}
-        </div>
-
-        {/* B. CANCHA (FLEX AREA) */}
-        <div className="flex-1 flex flex-col items-center justify-center p-2 relative">
-          <div className="relative w-full max-w-[300px] aspect-[3/4] bg-emerald-700 rounded-2xl overflow-hidden shadow-2xl border-[3px] border-emerald-800 select-none">
-             {/* Marcas Cancha */}
-             <div className="absolute inset-0 bg-gradient-to-b from-emerald-600 to-emerald-800" />
-             <div className="absolute inset-[4%] border-2 border-white/20 rounded-xl" />
-             <div className="absolute top-[4%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> 
-             <div className="absolute bottom-[4%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> 
-             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white/20 rounded-full" /> 
-             <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/20" /> 
-
-             {/* Slots */}
-             {FORMATION_433.map(pos => (
-               <FieldSlot 
-                 key={pos.id} 
-                 position={pos} 
-                 player={players.find(p => p.fieldSlotId === pos.id)}
-                 onRemove={removePlayerFromField}
-                 onSelect={(sid) => { setActiveSlotId(sid); setIsSelectionModalOpen(true); }}
-               />
-             ))}
-          </div>
-        </div>
-
-        {/* C. LISTA DE JUGADORES (SCROLL AREA) */}
-        <div className="bg-white rounded-t-3xl shadow-[0_-4px_20px_rgb(0,0,0,0.1)] border-t p-3 h-[40vh] flex flex-col z-20">
-          <div className="flex items-center justify-between mb-3 shrink-0">
-             <div className="flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-primary" />
-                <h2 className="text-[11px] font-black uppercase italic tracking-tighter">Lista de Convocados ({players.length})</h2>
-             </div>
-             <div className="relative">
-                <Search className="absolute left-2 top-2 h-3 w-3 text-muted-foreground" />
-                <Input 
-                  placeholder="Buscar..." 
-                  className="h-7 pl-6 text-[10px] w-28 bg-slate-50 border-none rounded-full"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-             </div>
           </div>
 
-          <ScrollArea className="flex-1 -mx-1 px-1">
-             <SortableContext items={filteredListPlayers.map(p => p.id)} strategy={verticalListSortingStrategy}>
-                <div className="space-y-2.5 pb-20">
-                   {filteredListPlayers.map(player => (
-                     <div key={player.id} className="space-y-1.5">
-                        <DraggablePlayerCard player={player} />
-                        <div className="flex items-center gap-1.5 px-0.5">
-                           <Button 
-                             size="sm" 
-                             variant={player.status === 'CONFIRMED' ? 'default' : 'outline'} 
-                             className={cn("flex-1 h-7 rounded-lg text-[9px] font-black uppercase transition-all", player.status === 'CONFIRMED' && "bg-green-600 hover:bg-green-700")}
-                             onClick={() => updatePlayerStatus(player.id, 'CONFIRMED')}
-                           >
-                              <CheckCircle2 className="h-3 w-3 mr-1" /> OK
-                           </Button>
-                           <Button 
-                             size="sm" 
-                             variant={player.status === 'PENDING' ? 'secondary' : 'outline'} 
-                             className={cn("flex-1 h-7 rounded-lg text-[9px] font-black uppercase transition-all", player.status === 'PENDING' && "bg-amber-100 text-amber-700 border-amber-200")}
-                             onClick={() => updatePlayerStatus(player.id, 'PENDING')}
-                           >
-                              <Clock className="h-3 w-3 mr-1" /> DUDA
-                           </Button>
-                           <Button 
-                             size="sm" 
-                             variant={player.status === 'UNAVAILABLE' ? 'destructive' : 'outline'} 
-                             className="flex-1 h-7 rounded-lg text-[9px] font-black uppercase transition-all"
-                             onClick={() => updatePlayerStatus(player.id, 'UNAVAILABLE')}
-                           >
-                              <XCircle className="h-3 w-3 mr-1" /> BAJA
-                           </Button>
-                        </div>
-                     </div>
-                   ))}
-                </div>
-             </SortableContext>
-          </ScrollArea>
+          {/* COLUMNA DERECHA: LISTA DE JUGADORES (55%) */}
+          <div className="w-[55%] flex flex-col bg-white">
+            <div className="p-2 border-b bg-slate-50 shrink-0">
+               <div className="relative">
+                  <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                  <Input 
+                    placeholder="Buscar jugador..." 
+                    className="h-8 pl-6 text-[10px] bg-white rounded-md border-slate-200"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+               </div>
+            </div>
+
+            <ScrollArea className="flex-1">
+               <SortableContext items={filteredListPlayers.map(p => p.id)} strategy={verticalListSortingStrategy}>
+                  <div className="p-2 space-y-3 pb-20">
+                     {filteredListPlayers.map(player => (
+                       <div key={player.id} className="space-y-1">
+                          <DraggablePlayerCard player={player} />
+                          <div className="flex items-center gap-1">
+                             <Button 
+                               size="sm" 
+                               variant={player.status === 'CONFIRMED' ? 'default' : 'outline'} 
+                               className={cn("flex-1 h-6 rounded-md text-[8px] font-black uppercase px-0", player.status === 'CONFIRMED' && "bg-green-600 hover:bg-green-700")}
+                               onClick={() => updatePlayerStatus(player.id, 'CONFIRMED')}
+                             >
+                                OK
+                             </Button>
+                             <Button 
+                               size="sm" 
+                               variant={player.status === 'PENDING' ? 'secondary' : 'outline'} 
+                               className={cn("flex-1 h-6 rounded-md text-[8px] font-black uppercase px-0", player.status === 'PENDING' && "bg-amber-100 text-amber-700 border-amber-200")}
+                               onClick={() => updatePlayerStatus(player.id, 'PENDING')}
+                             >
+                                DUDA
+                             </Button>
+                             <Button 
+                               size="sm" 
+                               variant={player.status === 'UNAVAILABLE' ? 'destructive' : 'outline'} 
+                               className="flex-1 h-6 rounded-md text-[8px] font-black uppercase px-0"
+                               onClick={() => updatePlayerStatus(player.id, 'UNAVAILABLE')}
+                             >
+                                BAJA
+                             </Button>
+                          </div>
+                          {player.confirmedBy === 'STAFF' && (
+                            <p className="text-[7px] text-muted-foreground italic pl-1">Confirmado por DT</p>
+                          )}
+                       </div>
+                     ))}
+                  </div>
+               </SortableContext>
+            </ScrollArea>
+          </div>
         </div>
 
         <DragOverlay adjustScale={true}>
@@ -484,7 +467,7 @@ export default function UnifiedMatchManagementPage() {
           ) : null}
         </DragOverlay>
 
-        {/* SELECTION MODAL */}
+        {/* MODAL DE SELECCIÓN */}
         <Dialog open={isSelectionModalOpen} onOpenChange={(o) => { setIsSelectionModalOpen(o); if(!o) {setActiveSlotId(null); setModalSearchTerm("");} }}>
           <DialogContent className="sm:max-w-md p-0 overflow-hidden rounded-t-3xl sm:rounded-3xl">
              <DialogHeader className="p-4 bg-muted/20 border-b">
@@ -525,7 +508,7 @@ export default function UnifiedMatchManagementPage() {
                               </div>
                            </div>
                         </div>
-                        <div className="h-6 w-6 rounded-full bg-slate-100 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                        <div className="h-6 w-6 rounded-full bg-slate-100 flex items-center justify-center">
                            <Plus className="h-3 w-3" />
                         </div>
                      </button>
@@ -543,9 +526,9 @@ export default function UnifiedMatchManagementPage() {
           </DialogContent>
         </Dialog>
 
-        {/* FAB DE GUARDADO (FLOATING) */}
+        {/* BOTÓN FLOTANTE DE GUARDADO */}
         <div className="fixed bottom-4 right-4 z-50">
-           <Button className="h-12 w-12 rounded-full shadow-2xl bg-slate-900 text-white p-0 flex items-center justify-center" onClick={() => toast({ title: "Cambios guardados", description: "La gestión se ha sincronizado." })}>
+           <Button className="h-10 w-10 rounded-full shadow-2xl bg-slate-900 text-white p-0 flex items-center justify-center hover:scale-110 transition-transform" onClick={() => toast({ title: "Sincronizado", description: "Los cambios se han guardado." })}>
               <Check className="h-5 w-5" />
            </Button>
         </div>
@@ -557,11 +540,11 @@ export default function UnifiedMatchManagementPage() {
 function SummaryCard({ label, value, color, highlight }: { label: string, value: string | number, color: string, highlight?: boolean }) {
   return (
     <div className={cn(
-      "bg-slate-50 rounded-lg p-1.5 text-center border transition-all",
+      "bg-slate-50 rounded-lg p-1 text-center border transition-all",
       highlight && "border-amber-200 bg-amber-50"
     )}>
-      <p className="text-[7px] font-black text-slate-400 uppercase tracking-widest">{label}</p>
-      <p className={cn("text-sm font-black leading-none mt-0.5", color)}>{value}</p>
+      <p className="text-[6px] font-black text-slate-400 uppercase tracking-widest leading-none">{label}</p>
+      <p className={cn("text-[11px] font-black leading-none mt-0.5", color)}>{value}</p>
     </div>
   );
 }
