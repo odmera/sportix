@@ -227,7 +227,8 @@ export default function PartidosPage() {
 
   const handleSaveResult = async (matchId: string, result: { goals_for: number, goals_against: number, is_walkover: boolean }, stats: MatchPlayerStats[]) => {
     try {
-      const { error } = await supabase
+      // 1. Actualizar el partido
+      const { error: matchError } = await supabase
         .from('matches')
         .update({ 
           status: 'played', 
@@ -238,12 +239,21 @@ export default function PartidosPage() {
         })
         .eq('id', matchId);
 
-      if (error) throw error;
+      if (matchError) throw matchError;
 
-      toast({ title: "Resultado Guardado" });
+      // 2. Guardar estadísticas de jugadores (Upsert)
+      if (stats.length > 0) {
+        const { error: statsError } = await supabase
+          .from('match_player_stats')
+          .upsert(stats, { onConflict: 'match_id, player_id' });
+
+        if (statsError) throw statsError;
+      }
+
+      toast({ title: "Ficha del Partido Guardada", description: "Los resultados y estadísticas individuales han sido registrados." });
       fetchData();
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Error', description: error.message });
+      toast({ variant: 'destructive', title: 'Error al guardar resultado', description: error.message });
     }
   };
 
