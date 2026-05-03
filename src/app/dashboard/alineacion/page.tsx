@@ -661,10 +661,10 @@ export default function AlineacionPage() {
                             <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/10" /> 
                          </div>
 
-                         {/* Título XI Ideal superpuesto */}
+                         {/* Título 11 Inicial superpuesto */}
                          <div className="absolute top-8 left-8 z-20">
                             <div className="bg-primary/95 px-4 py-1.5 rounded-sm shadow-2xl border-l-4 border-white">
-                               <p className="text-[11px] font-black text-white uppercase tracking-[0.3em] italic">11 IDEAL</p>
+                               <p className="text-[11px] font-black text-white uppercase tracking-[0.3em] italic">11 INICIAL</p>
                             </div>
                          </div>
 
@@ -701,11 +701,10 @@ export default function AlineacionPage() {
                          })}
                       </div>
 
-                      {/* LADO DERECHO: 11 INICIAL / SUPLENTES (25%) */}
+                      {/* LADO DERECHO: SUPLENTES (25%) */}
                       <div className="w-[25%] bg-[#022c22] border-l border-white/10 p-4 flex flex-col">
                          <div className="mb-4">
-                            <h3 className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-0.5">11 INICIAL</h3>
-                            <p className="text-[6px] font-bold text-white/40 uppercase mb-2">Suplentes convocados</p>
+                            <p className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-0.5">Suplentes convocados</p>
                             <div className="h-0.5 w-6 bg-primary" />
                          </div>
                          <div className="flex-1 space-y-2.5 overflow-hidden">
