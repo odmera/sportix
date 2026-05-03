@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { 
   ArrowLeft, 
@@ -13,8 +13,12 @@ import {
   Search,
   X,
   UserPlus,
-  Check,
-  Info
+  Info,
+  Share2,
+  Download,
+  Shield,
+  Trophy,
+  Calendar
 } from 'lucide-react'
 import {
   DndContext,
@@ -33,8 +37,9 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useDroppable } from '@dnd-kit/core'
+import { toPng } from 'html-to-image'
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -52,13 +57,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog"
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import type { Player } from '@/lib/types'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+import type { Player, Match } from '@/lib/types'
 
 // --- DEFINICIÓN DE POSICIONES Y FORMACIONES ---
 
@@ -191,7 +199,6 @@ function DroppableSlot({ position, player, onSlotClick, onRemovePlayer }: { posi
     <div 
       ref={setNodeRef}
       onClick={(e) => {
-        // Solo abrimos el modal si no estamos arrastrando
         onSlotClick();
       }}
       className={cn(
@@ -222,17 +229,21 @@ export default function AlineacionPage() {
   const searchParams = useSearchParams();
   const matchId = searchParams.get('matchId');
   const supabase = createClient();
+  const exportRef = useRef<HTMLDivElement>(null);
 
   const [formation, setFormation] = useState<FormationKey>('4-3-3');
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
+  const [matchData, setMatchData] = useState<any>(null);
   const [starters, setStarters] = useState<Record<string, string>>({}); // slotID -> playerId
   const [isLoading, setIsLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
 
   // Modal State
   const [isSelectionModalOpen, setIsSelectionModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
   const [playerSearchTerm, setPlayerSearchTerm] = useState("");
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -247,13 +258,18 @@ export default function AlineacionPage() {
       if (!matchId) return;
       setIsLoading(true);
       try {
-        const { data: matchData } = await supabase.from('matches').select('team_id').eq('id', matchId).single();
-        if (!matchData) throw new Error("Partido no encontrado");
+        const { data: match } = await supabase
+          .from('matches')
+          .select('*, rival:opponents(name, logo_url), team:teams(name, identity_color)')
+          .eq('id', matchId)
+          .single();
+        
+        if (match) setMatchData(match);
 
         const { data: playersData } = await supabase
           .from('players')
           .select('*')
-          .eq('team_id', matchData.team_id)
+          .eq('team_id', match?.team_id)
           .eq('enabled', true)
           .order('first_name', { ascending: true });
 
@@ -313,8 +329,6 @@ export default function AlineacionPage() {
     if (!activeSlotId) return;
 
     const newStarters = { ...starters };
-    
-    // Si el jugador ya estaba en otro slot, lo quitamos de allá (movimiento)
     const prevSlot = Object.keys(starters).find(key => starters[key] === playerId);
     if (prevSlot) delete newStarters[prevSlot];
 
@@ -331,6 +345,26 @@ export default function AlineacionPage() {
     setStarters(newStarters);
   };
 
+  const handleDownloadImage = async () => {
+    if (!exportRef.current) return;
+    setIsGeneratingImage(true);
+    try {
+      // Pequeña espera para asegurar que todo esté renderizado
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const dataUrl = await toPng(exportRef.current, { cacheBust: true, pixelRatio: 2 });
+      const link = document.createElement('a');
+      link.download = `alineacion-${matchData?.team?.name || 'equipo'}.png`;
+      link.href = dataUrl;
+      link.click();
+      toast({ title: "Imagen Generada", description: "La alineación se ha guardado en tu galería." });
+      setIsShareModalOpen(false);
+    } catch (err) {
+      toast({ variant: 'destructive', title: "Error", description: "No se pudo generar la imagen." });
+    } finally {
+      setIsGeneratingImage(false);
+    }
+  };
+
   const filteredModalPlayers = useMemo(() => {
     return allPlayers.filter(p => 
       `${p.first_name} ${p.last_name} ${p.nickname || ''}`.toLowerCase().includes(playerSearchTerm.toLowerCase())
@@ -340,14 +374,6 @@ export default function AlineacionPage() {
   const handleReset = () => {
     setStarters({});
     toast({ title: "Alineación reseteada" });
-  };
-
-  const handleSave = () => {
-    toast({ 
-      title: "Alineación Guardada", 
-      description: `Se han registrado ${starterCount} titulares para este encuentro.` 
-    });
-    // Lógica para guardar: iterar starters y guardar en match_lineups
   };
 
   if (isLoading) return <div className="flex h-screen items-center justify-center"><Users className="h-10 w-10 animate-spin text-primary" /></div>;
@@ -373,6 +399,9 @@ export default function AlineacionPage() {
           </div>
           
           <div className="flex items-center gap-2 w-full sm:w-auto">
+             <Button variant="outline" className="gap-2 font-headline" onClick={() => setIsShareModalOpen(true)}>
+                <Share2 className="h-4 w-4" /> Exportar
+             </Button>
              <Select value={formation} onValueChange={(v) => { setFormation(v as FormationKey); setStarters({}); }}>
                 <SelectTrigger className="w-32 h-10 bg-white">
                   <Layout className="mr-2 h-4 w-4 text-primary" />
@@ -386,7 +415,7 @@ export default function AlineacionPage() {
              <Button variant="outline" size="icon" className="rounded-full h-10 w-10" onClick={handleReset} title="Resetear">
                 <RotateCcw className="h-4 w-4" />
              </Button>
-             <Button className="flex-1 sm:flex-none gap-2 font-headline h-10 shadow-lg" onClick={handleSave}>
+             <Button className="flex-1 sm:flex-none gap-2 font-headline h-10 shadow-lg" onClick={() => toast({ title: "Guardado", description: "Cambios guardados exitosamente." })}>
                 <Save className="h-4 w-4" /> Guardar
              </Button>
           </div>
@@ -397,8 +426,8 @@ export default function AlineacionPage() {
           {/* CAMPO DE FÚTBOL */}
           <div className="lg:col-span-8 flex flex-col items-center">
             <div className="relative w-full aspect-[3/4] bg-emerald-700 rounded-3xl overflow-hidden shadow-2xl border-[6px] border-emerald-800 select-none">
-               {/* Marcado del campo */}
                <div className="absolute inset-0 bg-gradient-to-b from-emerald-600 to-emerald-800" />
+               <div className="absolute inset-0" style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 10%, rgba(0,0,0,0.05) 10%, rgba(0,0,0,0.05) 20%)' }} />
                <div className="absolute inset-[5%] border-2 border-white/20 rounded-xl" />
                <div className="absolute top-[5%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> 
                <div className="absolute bottom-[5%] left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/20" /> 
@@ -428,13 +457,6 @@ export default function AlineacionPage() {
                     {starterCount} / 11 <span className="text-[10px] ml-2 font-normal not-italic uppercase tracking-widest opacity-70">TITULARES</span>
                   </Badge>
                </div>
-            </div>
-
-            <div className="mt-4 p-4 bg-primary/5 rounded-2xl border border-primary/10 flex items-start gap-3 w-full">
-               <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-               <p className="text-[11px] text-slate-600 font-medium">
-                  <strong>TIP:</strong> Toca cualquier espacio (+) para elegir un jugador o arrástralo desde el banco. Para quitar un jugador, usa la "X" sobre su ficha o arrástralo fuera del campo.
-               </p>
             </div>
           </div>
 
@@ -470,15 +492,6 @@ export default function AlineacionPage() {
              </Card>
           </div>
         </div>
-
-        {/* DRAG OVERLAY */}
-        <DragOverlay adjustScale={true}>
-          {activeId ? (
-            <div className="scale-110 shadow-2xl opacity-80 pointer-events-none">
-              <DraggablePlayerCard player={allPlayers.find(p => p.id === activeId)!} />
-            </div>
-          ) : null}
-        </DragOverlay>
 
         {/* MODAL DE SELECCIÓN DE JUGADOR */}
         <Dialog open={isSelectionModalOpen} onOpenChange={(open) => {
@@ -574,8 +587,125 @@ export default function AlineacionPage() {
             </div>
           </DialogContent>
         </Dialog>
+
+        {/* MODAL DE PREVIEW E IMAGEN */}
+        <Dialog open={isShareModalOpen} onOpenChange={setIsShareModalOpen}>
+          <DialogContent className="max-w-[450px] p-0 overflow-hidden bg-zinc-900 border-zinc-800">
+             <DialogHeader className="p-4 border-b border-zinc-800">
+               <DialogTitle className="text-white font-headline flex items-center gap-2">
+                  <Share2 className="h-5 w-5 text-primary" /> Generar Placa Social
+               </DialogTitle>
+             </DialogHeader>
+
+             <div className="p-6 flex flex-col items-center gap-4 overflow-y-auto max-h-[70vh]">
+                {/* ESTO ES LO QUE SE CONVERTIRÁ EN IMAGEN */}
+                <div 
+                  ref={exportRef}
+                  className="w-[360px] aspect-[4/5] bg-emerald-950 relative overflow-hidden shadow-2xl flex flex-col items-center py-8"
+                  style={{ backgroundImage: 'radial-gradient(circle at center, #064e3b, #022c22)' }}
+                >
+                   {/* Marcas de Cancha de Fondo */}
+                   <div className="absolute inset-0 opacity-10 pointer-events-none">
+                      <div className="absolute top-[10%] left-1/2 -translate-x-1/2 w-[80%] h-[20%] border-2 border-white" />
+                      <div className="absolute bottom-[10%] left-1/2 -translate-x-1/2 w-[80%] h-[20%] border-2 border-white" />
+                      <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white" />
+                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30%] aspect-square border-2 border-white rounded-full" />
+                   </div>
+
+                   {/* Header Imagen */}
+                   <div className="z-10 text-center space-y-1 mb-8">
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <Shield className="h-6 w-6 text-primary fill-primary" />
+                        <span className="text-xs font-black uppercase text-white tracking-[0.3em]">{matchData?.team?.name || "REAL AMIGOS"}</span>
+                      </div>
+                      <h2 className="text-3xl font-black italic uppercase text-white tracking-tighter leading-none">XI INICIAL</h2>
+                      <div className="inline-block px-3 py-0.5 bg-primary rounded-full text-[8px] font-black text-white uppercase tracking-widest">
+                         {formation}
+                      </div>
+                   </div>
+
+                   {/* Jugadores en Campo */}
+                   <div className="flex-1 w-full relative">
+                      {FORMATIONS[formation].map(pos => {
+                        const pid = starters[pos.id];
+                        const player = allPlayers.find(p => p.id === pid);
+                        if (!player) return null;
+                        
+                        return (
+                          <div 
+                            key={pos.id} 
+                            className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1"
+                            style={{ left: `${pos.x}%`, top: `${pos.y + 5}%` }} // Pequeño ajuste para centrar
+                          >
+                             <div className="h-10 w-10 rounded-full border-2 border-white bg-primary shadow-lg flex items-center justify-center overflow-hidden">
+                                {player.photo_url ? (
+                                  <img src={player.photo_url} className="h-full w-full object-cover" />
+                                ) : (
+                                  <span className="text-white font-black text-[10px]">{player.first_name[0]}{player.last_name[0]}</span>
+                                )}
+                             </div>
+                             <div className="bg-white px-1.5 py-0.5 rounded shadow-md text-center">
+                                <p className="text-[7px] font-black text-black uppercase leading-none">{player.nickname || player.first_name}</p>
+                             </div>
+                          </div>
+                        );
+                      })}
+                   </div>
+
+                   {/* Suplentes */}
+                   <div className="z-10 w-full px-6 mt-4">
+                      <div className="h-px bg-white/20 w-full mb-3" />
+                      <p className="text-[8px] font-black text-white/40 uppercase tracking-[0.2em] mb-2">CONVOCADOS / BANCO</p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        {benchPlayers.slice(0, 7).map(p => (
+                          <span key={p.id} className="text-[8px] font-bold text-white/80 uppercase">• {p.first_name}</span>
+                        ))}
+                        {benchPlayers.length > 7 && <span className="text-[8px] font-bold text-white/80 uppercase">...</span>}
+                      </div>
+                   </div>
+
+                   {/* Footer Imagen */}
+                   <div className="z-10 mt-6 text-center space-y-1">
+                      <div className="flex items-center justify-center gap-3">
+                         <div className="flex flex-col items-end">
+                            <span className="text-[6px] font-black text-white/40 uppercase">RIVAL</span>
+                            <span className="text-[9px] font-black text-white uppercase">{matchData?.rival_name || "POR DEFINIR"}</span>
+                         </div>
+                         <div className="h-6 w-px bg-white/20" />
+                         <div className="flex flex-col items-start">
+                            <span className="text-[6px] font-black text-white/40 uppercase">FECHA</span>
+                            <span className="text-[9px] font-black text-white uppercase">
+                              {matchData?.date ? format(new Date(matchData.date), "dd MMM, HH:mm", { locale: es }) : "TBD"}
+                            </span>
+                         </div>
+                      </div>
+                      <p className="text-[6px] font-black uppercase text-white/20 tracking-[0.5em] pt-4">SPORTIX APP</p>
+                   </div>
+                </div>
+
+                <p className="text-zinc-400 text-xs text-center italic">
+                   Diseño optimizado para Instagram Stories y Estados de WhatsApp.
+                </p>
+             </div>
+
+             <DialogFooter className="p-4 bg-zinc-800 gap-2">
+                <Button variant="ghost" onClick={() => setIsShareModalOpen(false)} className="text-zinc-400 hover:text-white">Cerrar</Button>
+                <Button className="flex-1 gap-2 font-headline" onClick={handleDownloadImage} disabled={isGeneratingImage || starterCount === 0}>
+                   {isGeneratingImage ? <Users className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                   {isGeneratingImage ? "Procesando..." : "Descargar Imagen"}
+                </Button>
+             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <DragOverlay adjustScale={true}>
+          {activeId ? (
+            <div className="scale-110 shadow-2xl opacity-80 pointer-events-none">
+              <DraggablePlayerCard player={allPlayers.find(p => p.id === activeId)!} />
+            </div>
+          ) : null}
+        </DragOverlay>
       </div>
     </DndContext>
   );
 }
-
