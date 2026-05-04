@@ -4,9 +4,9 @@ Este proyecto es una plataforma integral para la gestión de clubes de fútbol a
 
 ## 🚀 Cómo subir este código a GitHub
 
-Si deseas llevar este proyecto a tu propio repositorio de GitHub, sigue estos pasos:
+Si es la primera vez que subes el código:
 
-### 1. Inicializar Git (si no está inicializado)
+### 1. Inicializar Git
 En la terminal de este entorno, ejecuta:
 ```bash
 git init
@@ -25,13 +25,32 @@ git commit -m "Initial commit: Sportix Platform"
 ```
 
 ### 4. Vincular con tu repositorio remoto
-Crea un repositorio vacío en [GitHub](https://github.com/new) y copia la URL (ejemplo: `https://github.com/usuario/sportix.git`).
+Crea un repositorio vacío en [GitHub](https://github.com/new) y copia la URL.
 ```bash
 git remote add origin https://github.com/tu-usuario/tu-repositorio.git
 git branch -M main
+git push -u origin main
 ```
 
-### 5. Subir el código
+---
+
+## 🔄 Cómo cambiar a OTRO repositorio de GitHub
+
+Si ya vinculaste un repositorio y quieres cambiarlo por uno nuevo, sigue estos pasos:
+
+### 1. Cambiar la URL del repositorio remoto
+Ejecuta este comando con la URL de tu **nuevo** repositorio:
+```bash
+git remote set-url origin https://github.com/tu-usuario/NUEVO-repositorio.git
+```
+
+### 2. Verificar el cambio
+Para confirmar que ahora apunta a la nueva dirección:
+```bash
+git remote -v
+```
+
+### 3. Subir los cambios
 ```bash
 git push -u origin main
 ```
