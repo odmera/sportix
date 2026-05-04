@@ -574,6 +574,10 @@ export default function JugadoresPage() {
                           <Label>Apodo / Seudónimo</Label>
                           <Input name="nickname" value={formValues.nickname || ''} onChange={handleInputChange} placeholder="Ej: El Toro" />
                         </div>
+                        <div className="space-y-2">
+                          <Label>Dorsal (#)</Label>
+                          <Input type="number" name="shirt_number" value={formValues.shirt_number || ''} onChange={handleInputChange} placeholder="10" />
+                        </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-2">
                             <Label className="flex gap-1">Doc. <span className="text-destructive">*</span></Label>
@@ -664,10 +668,6 @@ export default function JugadoresPage() {
                     <h3 className="text-sm font-bold flex items-center gap-2 text-primary uppercase tracking-widest"><Trophy className="h-4 w-4" /> Detalles Deportivos</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
-                        <div className="space-y-2">
-                          <Label>Dorsal (#)</Label>
-                          <Input type="number" name="shirt_number" value={formValues.shirt_number || ''} onChange={handleInputChange} placeholder="10" />
-                        </div>
                         <div className="space-y-2">
                           <Label>Pie Hábil</Label>
                           <Select name="preferred_foot" value={formValues.preferred_foot || undefined} onValueChange={(v) => handleSelectChange('preferred_foot', v)}>
