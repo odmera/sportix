@@ -377,7 +377,7 @@ export default function TeamDashboard() {
                       <span className="font-bold text-sm">vs. {match.rival_name || 'Rival'}</span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="bg-slate-900 text-white px-3 py-1 rounded-lg text-sm font-black tabular-nums">
+                      <div className="bg-slate-50 border px-3 py-1 rounded-lg text-sm font-bold text-slate-700 tabular-nums">
                         {match.goals_for} : {match.goals_against}
                       </div>
                       <Badge className={cn(

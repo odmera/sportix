@@ -693,10 +693,10 @@ export default function PartidosPage() {
                   
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <div className="flex items-center gap-3 bg-slate-900 px-4 py-2 rounded-lg shadow-inner shrink-0">
-                         <span className="text-xl font-black text-white tabular-nums">{match.goals_for}</span>
-                         <span className="text-slate-500 font-bold opacity-30">:</span>
-                         <span className="text-xl font-black text-white tabular-nums">{match.goals_against}</span>
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 bg-slate-50/50 shrink-0">
+                         <span className="text-xl font-black text-slate-700 tabular-nums">{match.goals_for}</span>
+                         <span className="text-slate-300 font-black">:</span>
+                         <span className="text-xl font-black text-slate-700 tabular-nums">{match.goals_against}</span>
                       </div>
                       
                       <div className="flex-1 overflow-hidden">
