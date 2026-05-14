@@ -37,7 +37,9 @@ import {
   Loader2,
   X,
   Hand,
-  XCircle
+  XCircle,
+  Shirt,
+  Info
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -99,6 +101,7 @@ const getPositionWeight = (pos?: string): number => {
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
 const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
+const shirtSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 const calculateAge = (birthDate: string | null | undefined) => {
   if (!birthDate) return 'N/A';
@@ -111,6 +114,14 @@ const calculateAge = (birthDate: string | null | undefined) => {
   }
   return age;
 };
+
+// --- MOCK INVENTARIO DE UNIFORMES ---
+const MOCK_UNIFORMS = Array.from({ length: 30 }, (_, i) => ({
+  number: (i + 1).toString().padStart(2, '0'),
+  size: shirtSizes[Math.floor(Math.random() * shirtSizes.length)],
+  status: Math.random() > 0.8 ? 'Lavandería' : (Math.random() > 0.5 ? 'Asignado' : 'Disponible'),
+  assignedTo: Math.random() > 0.5 ? 'Juan Pérez' : null
+}));
 
 export default function JugadoresPage() {
   const { toast } = useToast();
@@ -575,7 +586,7 @@ export default function JugadoresPage() {
                           <Input name="nickname" value={formValues.nickname || ''} onChange={handleInputChange} placeholder="Ej: El Toro" />
                         </div>
                         <div className="space-y-2">
-                          <Label>Dorsal (#)</Label>
+                          <Label>Dorsal (#) <span className="text-[10px] text-muted-foreground ml-1">(Opcional)</span></Label>
                           <Input type="number" name="shirt_number" value={formValues.shirt_number || ''} onChange={handleInputChange} placeholder="10" />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
@@ -675,8 +686,6 @@ export default function JugadoresPage() {
                             <SelectContent>{feet.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
                           </Select>
                         </div>
-                      </div>
-                      <div className="space-y-4">
                         <div className="space-y-2">
                           <Label>Posición Secundaria</Label>
                           <Select name="position_secondary" value={formValues.position_secondary || 'none'} onValueChange={(v) => handleSelectChange('position_secondary', v)}>
@@ -686,6 +695,25 @@ export default function JugadoresPage() {
                               {positions.map(p => <SelectItem key={`sec-${p}`} value={p}>{getPositionLabel(p)}</SelectItem>)}
                             </SelectContent>
                           </Select>
+                        </div>
+                      </div>
+                      <div className="space-y-4 p-4 rounded-xl border bg-muted/20">
+                        <h4 className="text-xs font-black uppercase text-primary tracking-widest flex items-center gap-2"><Shirt className="h-3.5 w-3.5" /> Uniforme</h4>
+                        <div className="grid grid-cols-2 gap-4">
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-bold">Talla Camiseta</Label>
+                              <Select name="shirt_size" onValueChange={(v) => handleSelectChange('shirt_size', v)}>
+                                <SelectTrigger className="h-9"><SelectValue placeholder="Talla" /></SelectTrigger>
+                                <SelectContent>{shirtSizes.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                              </Select>
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-[10px] font-bold">Talla Pantaloneta</Label>
+                              <Select name="short_size" onValueChange={(v) => handleSelectChange('short_size', v)}>
+                                <SelectTrigger className="h-9"><SelectValue placeholder="Talla" /></SelectTrigger>
+                                <SelectContent>{shirtSizes.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                              </Select>
+                           </div>
                         </div>
                       </div>
                     </div>
@@ -748,8 +776,10 @@ export default function JugadoresPage() {
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="mb-4">
               <TabsTrigger value="enabled">Plantilla Activa</TabsTrigger>
+              <TabsTrigger value="uniforms">Inventario Uniformes</TabsTrigger>
               <TabsTrigger value="disabled">Inactivos</TabsTrigger>
             </TabsList>
+            
             <TabsContent value="enabled" className="mt-0">
               <div className="rounded-md border bg-white overflow-hidden">
                 <Table>
@@ -797,6 +827,54 @@ export default function JugadoresPage() {
                 </Table>
               </div>
             </TabsContent>
+
+            <TabsContent value="uniforms" className="mt-0">
+               <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                     <div>
+                        <h3 className="text-lg font-headline flex items-center gap-2"><Shirt className="h-5 w-5 text-primary" /> Malla de Dorsales</h3>
+                        <p className="text-xs text-muted-foreground">Gestión de disponibilidad y estado de prendas del club.</p>
+                     </div>
+                     <Button variant="outline" size="sm" className="gap-2"><Plus className="h-3 w-3" /> Registrar Prenda</Button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-3">
+                     {MOCK_UNIFORMS.map((uni) => (
+                        <Card key={uni.number} className={cn(
+                          "relative group cursor-pointer hover:shadow-md transition-all overflow-hidden",
+                          uni.status === 'Disponible' ? "bg-white" : (uni.status === 'Lavandería' ? "bg-blue-50 border-blue-100" : "bg-muted/30 opacity-70")
+                        )}>
+                           <CardContent className="p-3 flex flex-col items-center justify-center">
+                              <span className={cn(
+                                "text-2xl font-black italic",
+                                uni.status === 'Disponible' ? "text-slate-900" : "text-slate-400"
+                              )}>{uni.number}</span>
+                              <Badge variant="outline" className="text-[7px] h-4 px-1 mt-1 font-bold">{uni.size}</Badge>
+                              
+                              <div className="absolute top-1 right-1">
+                                 {uni.status === 'Lavandería' && <div className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse" />}
+                                 {uni.status === 'Asignado' && <div className="h-1.5 w-1.5 rounded-full bg-green-500" />}
+                              </div>
+
+                              <div className="opacity-0 group-hover:opacity-100 absolute inset-0 bg-primary/95 flex flex-col items-center justify-center transition-opacity">
+                                 <p className="text-[8px] font-black text-white uppercase">{uni.status}</p>
+                                 {uni.assignedTo && <p className="text-[7px] text-white/70 truncate w-full text-center px-1">{uni.assignedTo}</p>}
+                                 <Button variant="ghost" size="icon" className="h-5 w-5 text-white mt-1"><Edit2 className="h-2.5 w-2.5" /></Button>
+                              </div>
+                           </CardContent>
+                        </Card>
+                     ))}
+                  </div>
+
+                  <div className="p-4 bg-muted/20 border rounded-xl flex flex-wrap gap-6 items-center justify-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                     <div className="flex items-center gap-2"><div className="h-3 w-3 rounded bg-white border" /> Disponible</div>
+                     <div className="flex items-center gap-2"><div className="h-3 w-3 rounded bg-muted/30 border opacity-70" /> Asignado</div>
+                     <div className="flex items-center gap-2"><div className="h-3 w-3 rounded bg-blue-500" /> Lavandería</div>
+                     <div className="flex items-center gap-2"><XCircle className="h-3 w-3 text-destructive" /> Extraviado</div>
+                  </div>
+               </div>
+            </TabsContent>
+
             <TabsContent value="disabled" className="mt-0">
                <div className="rounded-md border bg-white text-center py-10 text-muted-foreground">Área de jugadores inactivos.</div>
             </TabsContent>
