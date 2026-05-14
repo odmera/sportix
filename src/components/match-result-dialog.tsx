@@ -71,121 +71,55 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
     const fetchMatchData = async () => {
       if (!isOpen || !match) return;
       setIsLoading(true);
-      
       try {
-        const { data: playersData } = await supabase
-          .from('players')
-          .select('*')
-          .eq('team_id', match.team_id)
-          .eq('enabled', true);
+        const { data: playersData } = await supabase.from('players').select('*').eq('team_id', match.team_id).eq('enabled', true);
+        if (playersData) setTeamPlayers(playersData as Player[]);
 
-        if (playersData) {
-          setTeamPlayers(playersData as Player[]);
-        }
-
-        const { data: statsData } = await supabase
-          .from('match_player_stats')
-          .select('*')
-          .eq('match_id', match.id);
-
+        const { data: statsData } = await supabase.from('match_player_stats').select('*').eq('match_id', match.id);
+        
         setGoalsFor(match.goals_for || 0);
         setGoalsAgainst(match.goals_against || 0);
         setIsWalkover(match.is_walkover || false);
 
         const initialStats: Record<string, MatchPlayerStats> = {};
-        
         playersData?.forEach((p: any) => {
           const existing = statsData?.find(s => s.player_id === p.id);
-          initialStats[p.id] = existing ? {
-            ...existing
-          } : {
-            match_id: match.id,
-            player_id: p.id,
-            attendance_status: 'present',
-            goals: 0,
-            assists: 0,
-            yellow_card: false,
-            red_card: false,
-            saves: 0,
-            goals_conceded: 0
-          };
+          initialStats[p.id] = existing ? { ...existing } : { match_id: match.id, player_id: p.id, attendance_status: 'present', goals: 0, assists: 0, yellow_card: false, red_card: false, saves: 0, goals_conceded: 0 };
         });
-
         setPlayerStats(initialStats);
       } catch (error) {
-        console.error("Error cargando datos del partido:", error);
+        console.error(error);
       } finally {
         setIsLoading(false);
       }
     };
-
     fetchMatchData();
   }, [isOpen, match, supabase]);
 
-  const handleWalkoverChange = (checked: boolean) => {
-    setIsWalkover(checked);
-    if (checked) {
-      setGoalsFor(3);
-      setGoalsAgainst(0);
-    }
-  };
-
   const totals = useMemo(() => {
     const values = Object.values(playerStats);
-    return {
-      goals: values.reduce((acc, curr) => acc + (curr.goals || 0), 0),
-      assists: values.reduce((acc, curr) => acc + (curr.assists || 0), 0)
-    };
+    return { goals: values.reduce((acc, curr) => acc + (curr.goals || 0), 0), assists: values.reduce((acc, curr) => acc + (curr.assists || 0), 0) };
   }, [playerStats]);
 
   const validation = useMemo(() => {
     if (isWalkover) return { isValid: true, message: null };
-    
     if (totals.goals !== goalsFor) {
       const diff = Math.abs(goalsFor - totals.goals);
-      return { 
-        isValid: false, 
-        message: totals.goals < goalsFor 
-          ? `Faltan registrar ${diff} gol${diff > 1 ? 'es' : ''} individual${diff > 1 ? 'es' : ''}.` 
-          : `Has registrado ${diff} gol${diff > 1 ? 'es' : ''} de más.` 
-      };
+      return { isValid: false, message: totals.goals < goalsFor ? `Faltan registrar ${diff} gol(es) individuales.` : `Has registrado ${diff} gol(es) de más.` };
     }
-
-    if (totals.assists > goalsFor) {
-      return { 
-        isValid: false, 
-        message: `No puede haber más asistencias (${totals.assists}) que goles (${goalsFor}).` 
-      };
-    }
-
+    if (totals.assists > goalsFor) return { isValid: false, message: `No puede haber más asistencias (${totals.assists}) que goles (${goalsFor}).` };
     return { isValid: true, message: null };
   }, [totals, goalsFor, isWalkover]);
 
   const filteredPlayers = useMemo(() => {
-    return teamPlayers
-      .filter(p => 
-        `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) || 
-        p.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-      .sort((a, b) => getPositionWeightResults(a.position) - getPositionWeightResults(b.position));
+    return teamPlayers.filter(p => `${p.first_name} ${p.last_name}`.toLowerCase().includes(searchTerm.toLowerCase())).sort((a, b) => getPositionWeightResults(a.position) - getPositionWeightResults(b.position));
   }, [searchTerm, teamPlayers]);
-
-  const updateStat = (playerId: string, field: keyof MatchPlayerStats, value: any) => {
-    setPlayerStats(prev => ({
-      ...prev,
-      [playerId]: { ...prev[playerId], [field]: value }
-    }));
-  };
 
   const handleSave = async () => {
     if (!match || !validation.isValid) return;
     setIsSaving(true);
     try {
-      const statsToSave = Object.values(playerStats).map(s => ({
-        ...s,
-        match_id: match.id
-      }));
-      
+      const statsToSave = Object.values(playerStats).map(s => ({ ...s, match_id: match.id }));
       await onSave(match.id, { goals_for: goalsFor, goals_against: goalsAgainst, is_walkover: isWalkover }, statsToSave);
       onClose();
     } finally {
@@ -202,195 +136,73 @@ export function MatchResultDialog({ isOpen, onClose, match, onSave }: MatchResul
           <div className="flex flex-col gap-4">
             <div className="flex justify-between items-start">
               <div>
-                <DialogTitle className="text-2xl font-headline flex items-center gap-2">
-                  <Trophy className="h-6 w-6 text-primary" /> 
-                  Ficha Técnica
-                </DialogTitle>
-                <DialogDescription className="text-xs font-bold uppercase tracking-wider mt-1">
-                  {match.team_name} vs. {match.rival_name}
-                </DialogDescription>
+                <DialogTitle className="text-2xl font-headline flex items-center gap-2"><Trophy className="h-6 w-6 text-primary" /> Ficha Técnica</DialogTitle>
+                <DialogDescription className="text-xs font-bold uppercase tracking-wider mt-1">{match.team_name} vs. {match.rival_name}</DialogDescription>
               </div>
               <div className="flex items-center gap-2 bg-muted/50 p-2 rounded-lg border">
-                <Label htmlFor="wo-mode" className="text-[10px] font-black uppercase text-muted-foreground">W.O.</Label>
-                <Switch 
-                  id="wo-mode" 
-                  checked={isWalkover} 
-                  onCheckedChange={handleWalkoverChange} 
-                />
+                <Label className="text-[10px] font-black uppercase text-muted-foreground">W.O.</Label>
+                <Switch checked={isWalkover} onCheckedChange={(c) => { setIsWalkover(c); if(c){ setGoalsFor(3); setGoalsAgainst(0); } }} />
               </div>
             </div>
-
             <div className="flex items-center justify-center gap-8 bg-primary/5 p-4 rounded-xl border border-primary/10">
               <div className="flex flex-col items-center gap-2">
-                <Label className="text-[10px] font-black uppercase text-primary">Goles Local</Label>
-                <Input 
-                  type="number" 
-                  value={goalsFor} 
-                  onChange={(e) => setGoalsFor(Number(e.target.value))}
-                  disabled={isWalkover}
-                  className={cn(
-                    "w-20 h-14 text-3xl font-black text-center border-2",
-                    isWalkover ? "bg-muted text-muted-foreground" : "border-primary/20"
-                  )}
-                />
+                <Label className="text-[10px] font-black uppercase text-primary">Local</Label>
+                <Input type="number" value={goalsFor} onChange={(e) => setGoalsFor(Number(e.target.value))} disabled={isWalkover} className="w-20 h-14 text-3xl font-black text-center" />
               </div>
               <div className="text-2xl font-black text-primary/30 italic mt-6">VS</div>
               <div className="flex flex-col items-center gap-2">
-                <Label className="text-[10px] font-black uppercase text-muted-foreground">Goles Rival</Label>
-                <Input 
-                  type="number" 
-                  value={goalsAgainst} 
-                  onChange={(e) => setGoalsAgainst(Number(e.target.value))}
-                  disabled={isWalkover}
-                  className={cn(
-                    "w-20 h-14 text-3xl font-black text-center border-2",
-                    isWalkover ? "bg-muted text-muted-foreground" : ""
-                  )}
-                />
+                <Label className="text-[10px] font-black uppercase">Rival</Label>
+                <Input type="number" value={goalsAgainst} onChange={(e) => setGoalsAgainst(Number(e.target.value))} disabled={isWalkover} className="w-20 h-14 text-3xl font-black text-center" />
               </div>
             </div>
-
-            <div className="space-y-3">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Buscar por nombre o apodo..." 
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 h-10 text-sm rounded-xl"
-                />
-              </div>
-
-              {!validation.isValid && (
-                <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-bold text-amber-700 animate-in fade-in slide-in-from-top-1">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <p>{validation.message}</p>
-                </div>
-              )}
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Buscar por nombre..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 h-10 text-sm rounded-xl" />
             </div>
+            {!validation.isValid && <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] font-bold text-amber-700 animate-in fade-in"><AlertCircle className="h-4 w-4 shrink-0" /><p>{validation.message}</p></div>}
           </div>
         </DialogHeader>
-
-        <ScrollArea className="flex-1 bg-slate-50/50">
+        <ScrollArea className="flex-1">
           <div className="p-4 space-y-3 pb-20">
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-20 gap-3">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Cargando plantilla...</p>
-              </div>
-            ) : filteredPlayers.length > 0 ? (
-              filteredPlayers.map((player) => {
-                const stats = playerStats[player.id!] || {};
-                const isGoalie = player.position === 'Portero';
-
-                return (
-                  <div key={player.id} className="bg-card border rounded-2xl p-4 shadow-sm hover:shadow-md transition-all">
-                    <div className="flex flex-col gap-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-10 w-10 border shadow-sm ring-2 ring-white">
-                            <AvatarImage src={player.photo_url} className="object-cover" />
-                            <AvatarFallback className="text-xs font-bold bg-primary/10 text-primary uppercase">
-                              {player.first_name[0]}{player.last_name[0]}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="font-bold text-sm leading-tight text-slate-900">
-                              {player.first_name} {player.last_name}
-                              {player.nickname && <span className="ml-1 text-primary italic font-normal text-[11px]">[{player.nickname}]</span>}
-                            </p>
-                            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-tighter mt-0.5">{player.position}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Button 
-                            size="icon" 
-                            variant="ghost" 
-                            className={cn("h-9 w-9 rounded-xl transition-all", stats.yellow_card ? "bg-amber-400 text-white shadow-lg shadow-amber-100" : "text-slate-300 hover:bg-amber-50 hover:text-amber-500")}
-                            onClick={() => updateStat(player.id!, 'yellow_card', !stats.yellow_card)}
-                          >
-                            <ShieldAlert className="h-5 w-5" />
-                          </Button>
-                          <Button 
-                            size="icon" 
-                            variant="ghost" 
-                            className={cn("h-9 w-9 rounded-xl transition-all", stats.red_card ? "bg-red-600 text-white shadow-lg shadow-red-100" : "text-slate-300 hover:bg-red-50 hover:text-red-500")}
-                            onClick={() => updateStat(player.id!, 'red_card', !stats.red_card)}
-                          >
-                            <ShieldAlert className="h-5 w-5" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-dashed">
-                        <div className="space-y-2">
-                          <Label className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 text-slate-500">
-                            <Target className="h-3 w-3 text-primary" /> Goles ⚽
-                          </Label>
-                          <div className="flex items-center justify-between bg-slate-100 rounded-lg p-1">
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals', Math.max(0, (stats.goals || 0) - 1))}><Minus className="h-3 w-3"/></Button>
-                            <span className="text-sm font-black w-6 text-center">{stats.goals || 0}</span>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals', (stats.goals || 0) + 1)}><Plus className="h-3 w-3"/></Button>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 text-slate-500">
-                            <Zap className="h-3 w-3 text-amber-500" /> Asist. 🎯
-                          </Label>
-                          <div className="flex items-center justify-between bg-slate-100 rounded-lg p-1">
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'assists', Math.max(0, (stats.assists || 0) - 1))}><Minus className="h-3 w-3"/></Button>
-                            <span className="text-sm font-black w-6 text-center">{stats.assists || 0}</span>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'assists', (stats.assists || 0) + 1)}><Plus className="h-3 w-3"/></Button>
-                          </div>
-                        </div>
-
-                        {isGoalie && (
-                          <>
-                            <div className="space-y-2">
-                              <Label className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 text-slate-500">
-                                <Hand className="h-3 w-3 text-green-600" /> Atajadas 🧤
-                              </Label>
-                              <div className="flex items-center justify-between bg-slate-100 rounded-lg p-1">
-                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'saves', Math.max(0, (stats.saves || 0) - 1))}><Minus className="h-3 w-3"/></Button>
-                                <span className="text-sm font-black w-6 text-center">{stats.saves || 0}</span>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'saves', (stats.saves || 0) + 1)}><Plus className="h-3 w-3"/></Button>
-                              </div>
-                            </div>
-                            <div className="space-y-2">
-                              <Label className="text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 text-slate-500">
-                                <XCircle className="h-3 w-3 text-red-500" /> Recib. 🥅
-                              </Label>
-                              <div className="flex items-center justify-between bg-slate-100 rounded-lg p-1">
-                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals_conceded', Math.max(0, (stats.goals_conceded || 0) - 1))}><Minus className="h-3 w-3"/></Button>
-                                <span className="text-sm font-black w-6 text-center">{stats.goals_conceded || 0}</span>
-                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-white" disabled={isWalkover} onClick={() => updateStat(player.id!, 'goals_conceded', (stats.goals_conceded || 0) + 1)}><Plus className="h-3 w-3"/></Button>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                      </div>
+            {isLoading ? <div className="py-20 text-center"><Loader2 className="animate-spin mx-auto" /></div> : filteredPlayers.map((player) => {
+              const stats = playerStats[player.id!] || {};
+              const isGoalie = player.position === 'Portero';
+              return (
+                <div key={player.id} className="bg-card border rounded-2xl p-4 shadow-sm">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-8 w-8"><AvatarImage src={player.photo_url} /><AvatarFallback>{player.first_name[0]}</AvatarFallback></Avatar>
+                      <div><p className="font-bold text-xs">{player.first_name} {player.last_name}</p><p className="text-[9px] uppercase opacity-50">{player.position}</p></div>
                     </div>
+                    <div className="flex gap-1.5"><Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-lg", stats.yellow_card && "bg-amber-400 text-white")} onClick={() => updateStat(player.id!, 'yellow_card', !stats.yellow_card)}><ShieldAlert className="h-4 w-4"/></Button><Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-lg", stats.red_card && "bg-red-600 text-white")} onClick={() => updateStat(player.id!, 'red_card', !stats.red_card)}><ShieldAlert className="h-4 w-4"/></Button></div>
                   </div>
-                );
-              })
-            ) : (
-              <div className="text-center py-20 bg-white rounded-2xl border-2 border-dashed border-slate-200">
-                <Search className="h-10 w-10 text-slate-200 mx-auto mb-3" />
-                <p className="text-sm font-bold text-slate-400 uppercase tracking-widest">Sin jugadores encontrados</p>
-              </div>
-            )}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-dashed">
+                    <StatControl label="⚽ Goles" value={stats.goals || 0} onChange={(v) => updateStat(player.id!, 'goals', v)} disabled={isWalkover} />
+                    <StatControl label="🎯 Asist." value={stats.assists || 0} onChange={(v) => updateStat(player.id!, 'assists', v)} disabled={isWalkover} />
+                    {isGoalie && <><StatControl label="🧤 Atajadas" value={stats.saves || 0} onChange={(v) => updateStat(player.id!, 'saves', v)} disabled={isWalkover} /><StatControl label="🥅 Recib." value={stats.goals_conceded || 0} onChange={(v) => updateStat(player.id!, 'goals_conceded', v)} disabled={isWalkover} /></>}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </ScrollArea>
-
-        <DialogFooter className="p-4 border-t bg-card shrink-0 gap-3 sm:gap-0">
-          <Button variant="ghost" onClick={onClose} disabled={isSaving} className="w-full sm:w-auto h-12 text-muted-foreground font-bold">Cancelar</Button>
-          <Button onClick={handleSave} disabled={isSaving || isLoading || !validation.isValid} className="w-full sm:w-auto h-12 gap-2 bg-primary font-headline shadow-lg text-lg">
-            {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Save className="h-5 w-5" />}
-            {isSaving ? "Guardando..." : "Guardar Ficha"}
-          </Button>
-        </DialogFooter>
+        <DialogFooter className="p-4 border-t bg-card shrink-0 gap-3"><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={handleSave} disabled={isSaving || !validation.isValid} className="flex-1">{isSaving ? <Loader2 className="animate-spin" /> : "Guardar Ficha"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+
+  function updateStat(playerId: string, field: keyof MatchPlayerStats, value: any) { setPlayerStats(prev => ({ ...prev, [playerId]: { ...prev[playerId], [field]: value } })); }
+}
+
+function StatControl({ label, value, onChange, disabled }: { label: string, value: number, onChange: (v: number) => void, disabled?: boolean }) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-[8px] font-black uppercase opacity-50">{label}</Label>
+      <div className="flex items-center justify-between bg-slate-100 rounded-lg p-1">
+        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={disabled} onClick={() => onChange(Math.max(0, value - 1))}><Minus className="h-3 w-3"/></Button>
+        <span className="text-xs font-black">{value}</span>
+        <Button variant="ghost" size="icon" className="h-6 w-6" disabled={disabled} onClick={() => onChange(value + 1)}><Plus className="h-3 w-3"/></Button>
+      </div>
+    </div>
   );
 }
