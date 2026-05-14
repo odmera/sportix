@@ -70,12 +70,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  TooltipProvider,
-} from "@/components/ui/tooltip"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Progress } from '@/components/ui/progress'
 import { useToast } from '@/hooks/use-toast'
 import { format, addDays, isAfter, isBefore } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -147,8 +143,6 @@ export default function PartidosPage() {
           league_name: m.league?.name,
           team_name: m.team?.name,
           team_color: m.team?.identity_color,
-          rsvp_confirmed: 0,
-          rsvp_total: 25
         }));
         setMatches(formattedMatches);
       }
@@ -227,7 +221,6 @@ export default function PartidosPage() {
 
   const handleSaveResult = async (matchId: string, result: { goals_for: number, goals_against: number, is_walkover: boolean }, stats: MatchPlayerStats[]) => {
     try {
-      // 1. Actualizar el partido
       const { error: matchError } = await supabase
         .from('matches')
         .update({ 
@@ -241,16 +234,14 @@ export default function PartidosPage() {
 
       if (matchError) throw matchError;
 
-      // 2. Guardar estadísticas de jugadores (Upsert)
       if (stats.length > 0) {
         const { error: statsError } = await supabase
           .from('match_player_stats')
           .upsert(stats, { onConflict: 'match_id, player_id' });
-
         if (statsError) throw statsError;
       }
 
-      toast({ title: "Ficha del Partido Guardada", description: "Los resultados y estadísticas individuales han sido registrados." });
+      toast({ title: "Ficha del Partido Guardada" });
       fetchData();
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Error al guardar resultado', description: error.message });
@@ -330,7 +321,7 @@ export default function PartidosPage() {
                    {editingMatchData ? <Edit2 className="h-6 w-6 text-primary" /> : <PlusCircle className="h-6 w-6 text-primary" />}
                    {editingMatchData ? "Editar Partido" : "Nuevo Partido"}
                 </DialogTitle>
-                <DialogDescription>Completa la ficha técnica para {editingMatchData ? "actualizar" : "programar"} el encuentro.</DialogDescription>
+                <DialogDescription>Completa los detalles para {editingMatchData ? "actualizar" : "programar"} el encuentro.</DialogDescription>
               </DialogHeader>
               
               <form onSubmit={handleSaveMatch} className="space-y-0">
@@ -418,24 +409,14 @@ export default function PartidosPage() {
                         <Label className="text-xs">Fecha del Partido</Label>
                         <div className="relative">
                           <CalendarIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input 
-                            name="date" 
-                            type="date" 
-                            className="pl-10 h-11" 
-                            defaultValue={editingMatchData?.date ? editingMatchData.date.split('T')[0] : ''}
-                          />
+                          <Input name="date" type="date" className="pl-10 h-11" defaultValue={editingMatchData?.date ? editingMatchData.date.split('T')[0] : ''} />
                         </div>
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs">Hora de Inicio</Label>
                         <div className="relative">
                           <Clock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input 
-                            name="time" 
-                            type="time" 
-                            className="pl-10 h-11" 
-                            defaultValue={editingMatchData?.date && editingMatchData.date.includes('T') ? editingMatchData.date.split('T')[1].substring(0, 5) : ''}
-                          />
+                          <Input name="time" type="time" className="pl-10 h-11" defaultValue={editingMatchData?.date && editingMatchData.date.includes('T') ? editingMatchData.date.split('T')[1].substring(0, 5) : ''} />
                         </div>
                       </div>
                       <div className="space-y-2 col-span-2">
@@ -495,11 +476,7 @@ export default function PartidosPage() {
                   </h3>
                   <div className="grid gap-4">
                     {groupedUpcoming.thisWeek.map((match) => (
-                      <Card key={match.id} className={cn(
-                        "group overflow-hidden transition-all hover:shadow-xl border-l-8 relative", 
-                        match.team_color?.replace('bg-', 'border-')
-                      )}>
-                        {/* Menú de Acciones Secundarias */}
+                      <Card key={match.id} className={cn("group overflow-hidden transition-all hover:shadow-xl border-l-8 relative", match.team_color?.replace('bg-', 'border-'))}>
                         <div className="absolute top-3 right-3 z-10">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -509,25 +486,14 @@ export default function PartidosPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuLabel>Gestión</DropdownMenuLabel>
-                              <DropdownMenuItem onClick={() => openEditDialog(match)}>
-                                <Edit2 className="mr-2 h-4 w-4" /> Editar Partido
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
-                                <LayoutList className="mr-2 h-4 w-4" /> Control de Asistencia
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href={`/dashboard/alineacion?matchId=${match.id}`}>
-                                  <Layout className="mr-2 h-4 w-4" /> Armar Alineación
-                                </Link>
-                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => openEditDialog(match)}><Edit2 className="mr-2 h-4 w-4" /> Editar Partido</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}><LayoutList className="mr-2 h-4 w-4" /> Control Asistencia</DropdownMenuItem>
+                              <DropdownMenuItem asChild><Link href={`/dashboard/alineacion?matchId=${match.id}`}><Layout className="mr-2 h-4 w-4" /> Alineación</Link></DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className="text-green-600" onClick={() => handleOpenGroupPreview(match)}>
-                                <Share2 className="mr-2 h-4 w-4" /> WhatsApp Grupo
-                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-green-600" onClick={() => handleOpenGroupPreview(match)}><Share2 className="mr-2 h-4 w-4" /> WhatsApp Grupo</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>
-
                         <CardHeader className="pb-3 bg-muted/10">
                           <div className="flex items-center justify-between">
                              <Badge variant="outline" className="text-[10px] bg-white">{match.league_name}</Badge>
@@ -538,73 +504,28 @@ export default function PartidosPage() {
                           </div>
                           <div className="flex items-center justify-between gap-4 mt-4 px-2">
                              <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
-                                <Avatar className="h-12 w-12 border-2 border-white shadow-sm bg-white">
-                                  <AvatarFallback className={cn("text-white font-black text-xs", match.team_color)}>
-                                    {match.team_name?.[0]}
-                                  </AvatarFallback>
-                                </Avatar>
+                                <Avatar className="h-12 w-12 border-2 border-white shadow-sm bg-white"><AvatarFallback className={cn("text-white font-black text-xs", match.team_color)}>{match.team_name?.[0]}</AvatarFallback></Avatar>
                                 <span className="text-[10px] font-black uppercase text-center truncate w-full">{match.team_name}</span>
                              </div>
                              <div className="flex flex-col items-center"><span className="text-xl font-black text-primary/30 italic">VS</span></div>
                              <div className="flex flex-col items-center gap-2 flex-1 overflow-hidden">
-                                <Avatar className="h-12 w-12 border-2 border-white shadow-sm bg-white">
-                                  <AvatarImage src={match.rival_logo} className="object-contain p-1" />
-                                  <AvatarFallback className="bg-slate-100 text-slate-400">{match.rival_name?.[0]}</AvatarFallback>
-                                </Avatar>
+                                <Avatar className="h-12 w-12 border-2 border-white shadow-sm bg-white"><AvatarImage src={match.rival_logo} className="object-contain p-1" /><AvatarFallback className="bg-slate-100 text-slate-400">{match.rival_name?.[0]}</AvatarFallback></Avatar>
                                 <span className="text-[10px] font-black uppercase text-center truncate w-full">{match.rival_name}</span>
                              </div>
                           </div>
                         </CardHeader>
                         <CardContent className="pt-4 space-y-4">
                           <div className="flex items-center justify-between text-xs font-bold px-2">
-                             <div className="flex items-center gap-2">
-                                <CalendarIcon className="h-3.5 w-3.5 text-primary" />
-                                <span className="capitalize">{match.date ? format(new Date(match.date), "eeee d 'de' MMM", { locale: es }) : "Fecha por definir"}</span>
-                             </div>
-                             <div className="flex items-center gap-2">
-                                <Clock className="h-3.5 w-3.5 text-primary" />
-                                <span>{match.date ? format(new Date(match.date), "HH:mm") + "hs" : "--:--"}</span>
-                             </div>
+                             <div className="flex items-center gap-2"><CalendarIcon className="h-3.5 w-3.5 text-primary" /><span className="capitalize">{match.date ? format(new Date(match.date), "eeee d 'de' MMM", { locale: es }) : "TBD"}</span></div>
+                             <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-primary" /><span>{match.date ? format(new Date(match.date), "HH:mm") + "hs" : "--:--"}</span></div>
                           </div>
-                          
                           <div className="flex flex-col gap-2 pt-2">
                             <div className="flex gap-2">
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
-                                asChild
-                              >
-                                <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
-                                  <Users className="h-4 w-4" /> Convocatoria
-                                </Link>
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="flex-1 gap-2 h-10 border-primary/20 text-primary hover:bg-primary/5"
-                                asChild
-                              >
-                                <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
-                                  <UserCheck className="h-4 w-4" /> Confirmaciones
-                                </Link>
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                className="flex-1 gap-2 font-headline h-10 shadow-sm"
-                                onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}
-                              >
-                                <Trophy className="h-4 w-4" /> Resultado
-                              </Button>
+                              <Button size="sm" variant="outline" className="flex-1 gap-2 h-10 border-primary/20 text-primary" asChild><Link href={`/dashboard/convocatorias?matchId=${match.id}`}><Users className="h-4 w-4" /> Convocatoria</Link></Button>
+                              <Button size="sm" variant="outline" className="flex-1 gap-2 h-10 border-primary/20 text-primary" asChild><Link href={`/dashboard/confirmaciones?matchId=${match.id}`}><UserCheck className="h-4 w-4" /> Confirmaciones</Link></Button>
+                              <Button size="sm" className="flex-1 gap-2 font-headline h-10" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}><Trophy className="h-4 w-4" /> Resultado</Button>
                             </div>
-                            <Button 
-                              asChild
-                              className="w-full gap-2 bg-amber-600 hover:bg-amber-700 text-white font-headline h-10"
-                            >
-                              <Link href={`/dashboard/gestion-partido-v2?matchId=${match.id}`}>
-                                <Zap className="h-4 w-4" /> Nueva gestión de partido (V2)
-                              </Link>
-                            </Button>
+                            <Button asChild className="w-full gap-2 bg-amber-600 hover:bg-amber-700 text-white font-headline h-10"><Link href={`/dashboard/gestion-partido-v2?matchId=${match.id}`}><Zap className="h-4 w-4" /> Gestión Unificada</Link></Button>
                           </div>
                         </CardContent>
                       </Card>
@@ -612,12 +533,9 @@ export default function PartidosPage() {
                   </div>
                 </div>
               )}
-
               {groupedUpcoming.later.length > 0 && (
                 <div className="space-y-4">
-                  <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 px-1">
-                    <CalendarDays className="h-3 w-3" /> MÁS ADELANTE
-                  </h3>
+                  <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-2 px-1"><CalendarDays className="h-3 w-3" /> MÁS ADELANTE</h3>
                   <div className="grid gap-3">
                     {groupedUpcoming.later.map((match) => (
                       <div key={match.id} className="flex items-center gap-4 p-4 rounded-xl border bg-white shadow-sm hover:shadow-md transition-shadow group relative">
@@ -633,42 +551,13 @@ export default function PartidosPage() {
                             <p className="font-bold text-sm truncate">vs. {match.rival_name}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-green-600" onClick={() => handleOpenGroupPreview(match)}>
-                              <Share2 className="h-4 w-4" />
-                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-green-600" onClick={() => handleOpenGroupPreview(match)}><Share2 className="h-4 w-4" /></Button>
                             <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                                  <MoreVertical className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
+                              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem asChild>
-                                   <Link href={`/dashboard/gestion-partido-v2?matchId=${match.id}`} className="text-amber-600 font-bold">
-                                      <Zap className="mr-2 h-4 w-4" /> Gestión V2
-                                   </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openEditDialog(match)}>
-                                  <Edit2 className="mr-2 h-4 w-4" /> Editar Datos
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
-                                    <Users className="mr-2 h-4 w-4" /> Convocatoria
-                                  </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
-                                    <UserCheck className="mr-2 h-4 w-4" /> Confirmaciones
-                                  </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem asChild>
-                                  <Link href={`/dashboard/alineacion?matchId=${match.id}`}>
-                                    <Layout className="mr-2 h-4 w-4" /> Alineación
-                                  </Link>
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
-                                  <Trophy className="mr-2 h-4 w-4" /> Registrar Resultado
-                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild><Link href={`/dashboard/gestion-partido-v2?matchId=${match.id}`} className="text-amber-600 font-bold"><Zap className="mr-2 h-4 w-4" /> Gestión V2</Link></DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openEditDialog(match)}><Edit2 className="mr-2 h-4 w-4" /> Editar Datos</DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}><Trophy className="mr-2 h-4 w-4" /> Registrar Resultado</DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
@@ -683,95 +572,45 @@ export default function PartidosPage() {
 
         <TabsContent value="history" className="space-y-4">
           <div className="space-y-3">
-            {historyMatchesSorted.length > 0 ? (
-              historyMatchesSorted.map((match) => (
-                <div key={match.id} className="relative overflow-hidden p-4 rounded-xl bg-white border shadow-sm hover:shadow-md transition-all group">
-                  <div className={cn(
-                    "absolute top-0 left-0 w-1.5 h-full",
-                    match.win ? "bg-green-600" : (match.goals_for === match.goals_against ? "bg-slate-400" : "bg-destructive")
-                  )} />
-                  
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 bg-slate-50/50 shrink-0">
-                         <span className="text-xl font-black text-slate-700 tabular-nums">{match.goals_for}</span>
-                         <span className="text-slate-300 font-black">:</span>
-                         <span className="text-xl font-black text-slate-700 tabular-nums">{match.goals_against}</span>
-                      </div>
-                      
-                      <div className="flex-1 overflow-hidden">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-[10px] font-black uppercase text-muted-foreground truncate">
-                            {match.date ? format(new Date(match.date), "dd MMM, yyyy", { locale: es }) : "S/F"}
-                          </span>
-                          {match.is_walkover && <Badge className="bg-amber-600 text-[8px] h-4">W.O.</Badge>}
-                        </div>
-                        <p className="font-bold text-sm truncate">vs. {match.rival_name}</p>
-                      </div>
+            {historyMatchesSorted.length > 0 ? historyMatchesSorted.map((match) => (
+              <div key={match.id} className="relative overflow-hidden p-4 rounded-xl bg-white border shadow-sm hover:shadow-md transition-all group">
+                <div className={cn("absolute top-0 left-0 w-1.5 h-full", match.win ? "bg-green-600" : (match.goals_for === match.goals_against ? "bg-slate-400" : "bg-destructive"))} />
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 bg-slate-50 shrink-0">
+                       <span className="text-xl font-black text-slate-700 tabular-nums">{match.goals_for}</span>
+                       <span className="text-slate-300 font-black">:</span>
+                       <span className="text-xl font-black text-slate-700 tabular-nums">{match.goals_against}</span>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                       <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className="h-9 gap-2 font-headline hidden sm:flex border-primary/20 text-primary hover:bg-primary/5" 
-                        onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}
-                       >
-                          <Trophy className="h-4 w-4" /> Ficha Técnica
-                       </Button>
-                       
-                       <DropdownMenu>
-                         <DropdownMenuTrigger asChild>
-                           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full">
-                             <MoreVertical className="h-4 w-4" />
-                           </Button>
-                         </DropdownMenuTrigger>
-                         <DropdownMenuContent align="end" className="w-48">
-                           <DropdownMenuLabel>Opciones</DropdownMenuLabel>
-                           <DropdownMenuItem asChild>
-                             <Link href={`/dashboard/convocatorias?matchId=${match.id}`}>
-                               <Users className="mr-2 h-4 w-4" /> Ver Convocatoria
-                             </Link>
-                           </DropdownMenuItem>
-                           <DropdownMenuItem asChild>
-                             <Link href={`/dashboard/confirmaciones?matchId=${match.id}`}>
-                               <UserCheck className="mr-2 h-4 w-4" /> Ver Confirmaciones
-                             </Link>
-                           </DropdownMenuItem>
-                           <DropdownMenuItem className="sm:hidden" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}>
-                             <Trophy className="mr-2 h-4 w-4" /> Ver Ficha Técnica
-                           </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => openEditDialog(match)}>
-                             <Edit2 className="mr-2 h-4 w-4" /> Editar Detalles
-                           </DropdownMenuItem>
-                           <DropdownMenuSeparator />
-                           <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}>
-                             <LayoutList className="mr-2 h-4 w-4" /> Ver Asistencia
-                           </DropdownMenuItem>
-                         </DropdownMenuContent>
-                       </DropdownMenu>
+                    <div className="flex-1 overflow-hidden">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-[10px] font-black uppercase text-muted-foreground truncate">{match.date ? format(new Date(match.date), "dd MMM, yyyy", { locale: es }) : "S/F"}</span>
+                        {match.is_walkover && <Badge className="bg-amber-600 text-[8px] h-4">W.O.</Badge>}
+                      </div>
+                      <p className="font-bold text-sm truncate">vs. {match.rival_name}</p>
                     </div>
                   </div>
+                  <div className="flex items-center gap-2">
+                     <Button variant="outline" size="sm" className="h-9 gap-2 font-headline hidden sm:flex border-primary/20 text-primary hover:bg-primary/5" onClick={() => { setSelectedMatch(match); setIsResultOpen(true); }}><Trophy className="h-4 w-4" /> Ficha Técnica</Button>
+                     <DropdownMenu>
+                       <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 rounded-full"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                       <DropdownMenuContent align="end" className="w-48">
+                         <DropdownMenuItem asChild><Link href={`/dashboard/convocatorias?matchId=${match.id}`}><Users className="mr-2 h-4 w-4" /> Ver Convocatoria</Link></DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => { setSelectedMatch(match); setIsAttendanceOpen(true); }}><LayoutList className="mr-2 h-4 w-4" /> Ver Asistencia</DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => openEditDialog(match)}><Edit2 className="mr-2 h-4 w-4" /> Editar Detalles</DropdownMenuItem>
+                       </DropdownMenuContent>
+                     </DropdownMenu>
+                  </div>
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-20 text-muted-foreground italic">No hay partidos jugados registrados.</div>
-            )}
+              </div>
+            )) : <div className="text-center py-20 text-muted-foreground italic">No hay partidos jugados registrados.</div>}
           </div>
         </TabsContent>
       </Tabs>
 
       <AttendanceDialog isOpen={isAttendanceOpen} onClose={() => setIsAttendanceOpen(false)} match={selectedMatch} />
       <MatchResultDialog isOpen={isResultOpen} onClose={() => setIsResultOpen(false)} match={selectedMatch} onSave={handleSaveResult} />
-      
-      {previewMsgData && (
-        <ConvocationMessageDialog 
-          isOpen={!!previewMsgData}
-          onClose={() => setPreviewMsgData(null)}
-          initialMessage={previewMsgData.body}
-          title={previewMsgData.title}
-        />
-      )}
+      {previewMsgData && <ConvocationMessageDialog isOpen={!!previewMsgData} onClose={() => setPreviewMsgData(null)} initialMessage={previewMsgData.body} title={previewMsgData.title} />}
     </div>
   );
 }

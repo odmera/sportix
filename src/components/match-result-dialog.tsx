@@ -21,13 +21,10 @@ import {
   Plus, 
   Target, 
   Zap, 
-  ShieldAlert, 
   AlertCircle,
-  Save,
   Search,
-  Hand,
   Loader2,
-  XCircle
+  ShieldAlert
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"

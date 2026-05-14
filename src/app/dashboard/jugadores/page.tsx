@@ -7,39 +7,22 @@ import {
   Search, 
   Users, 
   Activity, 
-  FileText,
   ChevronRight,
-  Filter,
   Trophy,
-  Dumbbell,
-  HeartPulse,
   Target,
   Zap,
   Shield,
   Camera,
-  Download,
-  ExternalLink,
   Edit2,
-  Phone,
-  Stethoscope,
-  Footprints,
   AlertCircle,
-  ArrowRight,
-  ArrowLeft,
   Check,
   Save,
   Minus,
-  History,
-  ShieldAlert,
   Video,
   Trash2,
-  PlusCircle,
   Loader2,
   X,
-  Hand,
-  XCircle,
-  Shirt,
-  Info
+  ShieldAlert
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -99,8 +82,6 @@ const getPositionWeight = (pos?: string): number => {
 
 const docTypes = ['Cédula', 'Pasaporte', 'Tarjeta Identidad'];
 const playerStatuses = ['Activo', 'Lesionado', 'Suspendido'];
-const feet = ['Derecho', 'Zurdo', 'Ambidiestro'];
-const shirtSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
 const calculateAge = (birthDate: string | null | undefined) => {
   if (!birthDate) return 'N/A';
@@ -113,13 +94,6 @@ const calculateAge = (birthDate: string | null | undefined) => {
   }
   return age;
 };
-
-const MOCK_UNIFORMS = Array.from({ length: 30 }, (_, i) => ({
-  number: (i + 1).toString().padStart(2, '0'),
-  size: shirtSizes[Math.floor(Math.random() * shirtSizes.length)],
-  status: Math.random() > 0.8 ? 'Lavandería' : (Math.random() > 0.5 ? 'Asignado' : 'Disponible'),
-  assignedTo: Math.random() > 0.5 ? 'Juan Pérez' : null
-}));
 
 export default function JugadoresPage() {
   const { toast } = useToast();
@@ -370,7 +344,7 @@ export default function JugadoresPage() {
                         <div className="space-y-2"><Label>Nombres *</Label><Input name="first_name" value={formValues.first_name || ''} onChange={handleInputChange} required /></div>
                         <div className="space-y-2"><Label>Apellidos *</Label><Input name="last_name" value={formValues.last_name || ''} onChange={handleInputChange} required /></div>
                         <div className="space-y-2"><Label>Apodo</Label><Input name="nickname" value={formValues.nickname || ''} onChange={handleInputChange} /></div>
-                        <div className="space-y-2"><Label>Dorsal (#)</Label><Input type="number" name="shirt_number" value={formValues.shirt_number || ''} onChange={handleInputChange} /></div>
+                        <div className="space-y-2"><Label>Dorsal (#) - Opcional</Label><Input type="number" name="shirt_number" value={formValues.shirt_number || ''} onChange={handleInputChange} /></div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-2"><Label>Doc. *</Label><Select value={formValues.doc_type} onValueChange={(v) => handleSelectChange('doc_type', v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{docTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent></Select></div>
                           <div className="space-y-2"><Label>Número *</Label><Input name="doc_num" value={formValues.doc_num || ''} onChange={handleInputChange} required /></div>
@@ -422,13 +396,16 @@ export default function JugadoresPage() {
       </Card>
 
       <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
-        <DialogContent className="max-w-3xl p-0 overflow-y-auto max-h-[95vh] rounded-[2rem] border-none shadow-2xl">
-          <DialogHeader className="sr-only"><DialogTitle>Perfil de Jugador</DialogTitle><DialogDescription>Ficha técnica completa</DialogDescription></DialogHeader>
+        <DialogContent className="max-w-3xl p-0 overflow-hidden max-h-[95vh] rounded-[2rem] border-none shadow-2xl">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Perfil de Jugador</DialogTitle>
+            <DialogDescription>Ficha técnica completa y profesional del jugador.</DialogDescription>
+          </DialogHeader>
           {viewingPlayer && (
-            <div className="flex flex-col">
+            <div className="flex flex-col h-full overflow-y-auto">
               <div className="h-40 bg-primary relative flex items-end p-6 shrink-0">
                 <div className="flex items-center gap-6 z-10 w-full">
-                  <div className="border-4 border-white rounded-full overflow-hidden shadow-2xl bg-white h-24 w-20 shrink-0">
+                  <div className="border-4 border-white rounded-full overflow-hidden shadow-2xl bg-white h-24 w-24 shrink-0">
                     <Avatar className="h-full w-full rounded-none"><AvatarImage src={viewingPlayer.photo_url} className="object-cover" /><AvatarFallback className="text-xl font-bold">{viewingPlayer.first_name[0]}</AvatarFallback></Avatar>
                   </div>
                   <div className="flex-1 text-white">
@@ -442,7 +419,7 @@ export default function JugadoresPage() {
                 </div>
                 <div className="absolute top-4 right-4"><Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-white/10 text-white" onClick={() => setIsProfileOpen(false)}><X className="h-4 w-4" /></Button></div>
               </div>
-              <div className="p-6">
+              <div className="p-6 flex-1">
                 <Tabs defaultValue="general">
                   <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 mb-6 overflow-x-auto">
                     <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary pb-2 font-bold text-xs uppercase">Información</TabsTrigger>
@@ -470,18 +447,20 @@ export default function JugadoresPage() {
                       <div className="space-y-6">
                         <div className="p-4 bg-muted/20 rounded-xl"><p className="text-[10px] font-black opacity-40 mb-2">BIOGRAFÍA</p><p className="text-sm whitespace-pre-wrap">{viewingPlayer.cv_bio || "Sin trayectoria registrada."}</p></div>
                         <div className="p-4 bg-amber-50 rounded-xl"><p className="text-[10px] font-black text-amber-600 mb-2">VITRINA</p><p className="text-sm">{viewingPlayer.cv_achievements || "Sin logros registrados."}</p></div>
-                        <div className="space-y-2"><p className="text-[10px] font-black opacity-40">MULTIMEDIA</p>{viewingPlayer.cv_videos?.map((v, i) => (<a key={i} href={v} target="_blank" className="flex items-center gap-2 p-3 bg-white border rounded-xl text-xs hover:bg-primary/5"><Video className="h-4 w-4 text-red-500" /> Highlights #{i+1} <ExternalLink className="h-3 w-3 ml-auto opacity-40" /></a>))}</div>
+                        <div className="space-y-2"><p className="text-[10px] font-black opacity-40">MULTIMEDIA</p>{viewingPlayer.cv_videos?.map((v, i) => (<a key={i} href={v} target="_blank" className="flex items-center gap-2 p-3 bg-white border rounded-xl text-xs hover:bg-primary/5"><Video className="h-4 w-4 text-red-500" /> Highlights #{i+1} <ChevronRight className="h-3 w-3 ml-auto opacity-40" /></a>))}</div>
                       </div>
                     )}
                     </ScrollArea>
                   </TabsContent>
                   <TabsContent value="history" className="space-y-3 animate-in fade-in duration-300">
-                    {playerMatches.length > 0 ? playerMatches.map(m => (
-                      <div key={m.id} onClick={() => { setActiveMatchForStats({ match: m, stats: m.stats || { match_id: m.id, player_id: viewingPlayer.id, goals: 0, assists: 0, yellow_card: false, red_card: false } }); setIsStatsDialogOpen(true); }} className="flex items-center justify-between p-4 bg-white border rounded-2xl cursor-pointer hover:shadow-md transition-all">
-                        <div className="flex flex-col"><span className="text-[10px] font-bold text-muted-foreground uppercase">{m.date ? format(new Date(m.date), "dd MMM") : 'TBD'}</span><span className="font-bold text-xs uppercase">vs. {m.rival_name}</span></div>
-                        <div className="flex gap-2">{m.stats ? <><Badge variant="secondary" className="text-[8px] bg-primary/5 text-primary">{m.stats.goals} G</Badge><Badge variant="secondary" className="text-[8px] bg-amber-50 text-amber-600">{m.stats.assists} A</Badge></> : <span className="text-[9px] italic opacity-40">Sin stats</span>}<ChevronRight className="h-4 w-4 opacity-20" /></div>
-                      </div>
-                    )) : <div className="py-10 text-center opacity-30 text-xs font-bold uppercase">Sin historial registrado</div>}
+                    <ScrollArea className="h-[400px]">
+                      {playerMatches.length > 0 ? playerMatches.map(m => (
+                        <div key={m.id} onClick={() => { setActiveMatchForStats({ match: m, stats: m.stats || { match_id: m.id, player_id: viewingPlayer.id, goals: 0, assists: 0, yellow_card: false, red_card: false } }); setIsStatsDialogOpen(true); }} className="flex items-center justify-between p-4 bg-white border rounded-2xl cursor-pointer hover:shadow-md transition-all mb-3 mx-1">
+                          <div className="flex flex-col"><span className="text-[10px] font-bold text-muted-foreground uppercase">{m.date ? format(new Date(m.date), "dd MMM") : 'TBD'}</span><span className="font-bold text-xs uppercase">vs. {m.rival_name}</span></div>
+                          <div className="flex gap-2">{m.stats ? <><Badge variant="secondary" className="text-[8px] bg-primary/5 text-primary">{m.stats.goals} G</Badge><Badge variant="secondary" className="text-[8px] bg-amber-50 text-amber-600">{m.stats.assists} A</Badge></> : <span className="text-[9px] italic opacity-40">Sin stats</span>}<ChevronRight className="h-4 w-4 opacity-20" /></div>
+                        </div>
+                      )) : <div className="py-10 text-center opacity-30 text-xs font-bold uppercase">Sin historial registrado</div>}
+                    </ScrollArea>
                   </TabsContent>
                 </Tabs>
               </div>
