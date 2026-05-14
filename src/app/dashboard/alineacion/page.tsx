@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect, useRef } from 'react'
@@ -110,7 +109,6 @@ const FORMATIONS: Record<FormationKey, FieldPosition[]> = {
   ]
 };
 
-// Helper para el orden táctico general solicitado: Portero -> Defensas -> Laterales -> Volantes -> Extremos -> Delanteros
 const getPositionWeight = (pos?: string): number => {
   if (!pos) return 99;
   if (pos === 'Portero') return 1;
@@ -123,8 +121,6 @@ const getPositionWeight = (pos?: string): number => {
   if (pos === 'Delantero') return 8;
   return 99;
 };
-
-// --- COMPONENTES AUXILIARES ---
 
 function DraggablePlayerCard({ player, isStarter = false, onRemove }: { player: Player, isStarter?: boolean, onRemove?: () => void }) {
   const {
@@ -237,8 +233,6 @@ function DroppableSlot({ position, player, onSlotClick, onRemovePlayer }: { posi
   );
 }
 
-// --- PÁGINA PRINCIPAL ---
-
 export default function AlineacionPage() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -253,7 +247,6 @@ export default function AlineacionPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  // Modal State
   const [isSelectionModalOpen, setIsSelectionModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [activeSlotId, setActiveSlotId] = useState<string | null>(null);
@@ -626,15 +619,14 @@ export default function AlineacionPage() {
                <DialogTitle className="text-white font-headline flex items-center gap-2">
                   <Share2 className="h-5 w-5 text-primary" /> Generar Placa de Alineación
                </DialogTitle>
+               <DialogDescription className="sr-only">Previsualiza y descarga la imagen de la alineación para compartirla en redes sociales.</DialogDescription>
              </DialogHeader>
 
              <div className="p-6 flex flex-col items-center gap-4 overflow-y-auto max-h-[75vh]">
-                {/* ESTO ES LO QUE SE CONVERTIRÁ EN IMAGEN */}
                 <div 
                   ref={exportRef}
                   className="w-[600px] h-[550px] bg-[#064e3b] relative overflow-hidden shadow-2xl flex flex-col items-center"
                 >
-                   {/* Header Imagen: Escudos y Nombres Compactos */}
                    <div className="z-10 w-full px-6 py-3 bg-black/70 flex items-center justify-center border-b border-white/10 gap-8">
                       <div className="flex items-center gap-2 min-w-0 max-w-[200px]">
                         <div className="h-7 w-7 rounded-lg bg-white p-1 shadow-xl border border-white/20 overflow-hidden flex items-center justify-center shrink-0">
@@ -670,9 +662,7 @@ export default function AlineacionPage() {
                    </div>
 
                    <div className="z-10 flex w-full h-[460px]">
-                      {/* LADO IZQUIERDO: CAMPO (75%) */}
                       <div className="relative w-[75%] h-full">
-                         {/* Marcas de Cancha */}
                          <div className="absolute inset-4 border-2 border-white/10 rounded-xl pointer-events-none">
                             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
                             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60%] h-[15%] border-2 border-white/10" /> 
@@ -680,14 +670,12 @@ export default function AlineacionPage() {
                             <div className="absolute top-1/2 left-0 right-0 h-[1px] bg-white/10" /> 
                          </div>
 
-                         {/* Título 11 Inicial superpuesto */}
                          <div className="absolute top-8 left-8 z-20">
                             <div className="bg-primary/95 px-4 py-1.5 rounded-sm shadow-2xl border-l-4 border-white">
                                <p className="text-[11px] font-black text-white uppercase tracking-[0.3em] italic">11 INICIAL</p>
                             </div>
                          </div>
 
-                         {/* Jugadores en Campo */}
                          {FORMATIONS[formation].map(pos => {
                            const pid = starters[pos.id];
                            const player = allPlayers.find(p => p.id === pid);
@@ -720,7 +708,6 @@ export default function AlineacionPage() {
                          })}
                       </div>
 
-                      {/* LADO DERECHO: SUPLENTES (25%) */}
                       <div className="w-[25%] bg-[#022c22] border-l border-white/10 p-4 flex flex-col">
                          <div className="mb-4">
                             <p className="text-[8px] font-black text-primary uppercase tracking-[0.2em] mb-0.5">Suplentes convocados</p>
@@ -766,7 +753,6 @@ export default function AlineacionPage() {
                       </div>
                    </div>
 
-                   {/* Footer Imagen */}
                    <div className="z-10 w-full px-8 py-2.5 bg-primary flex items-center justify-between">
                       <p className="text-[6px] font-black text-white/80 uppercase tracking-[0.5em]">SPORTIX APP</p>
                       <p className="text-[6px] font-black text-white uppercase italic tracking-widest opacity-80">{formation} ESTRATEGIA</p>
